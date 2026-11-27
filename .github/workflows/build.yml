@@ -110,11 +110,13 @@ jobs:
         with:
           name: AFTERLIFE-full-test
           path: test/*
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         with:
           name: AFTERLIFE-oauth-preview
           path: preview/*
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         with:
@@ -123,12 +125,14 @@ jobs:
             dist/*.zip
             dist/*.exe
             dist/*.sha256
+          retention-days: 7
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: test-results
           path: tests/Afterlife.Tests/TestResults
+          retention-days: 7
 
   release:
     # a pushed tag vX.Y.Z[-suffix] publishes the next GitHub release with the two zips, the installer, their SHA-256
