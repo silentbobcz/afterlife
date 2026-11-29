@@ -35,6 +35,8 @@ If the game already contains mods installed by hand, the *Scan manual mods* card
 
 A newer version reads the same settings and the same library, so your mods, profiles, load order, categories and Nexus key stay. AFTERLIFE has no self-updater: you get the new version yourself.
 
+**Knowing a new version is out**: when a newer AFTERLIFE is published on GitHub (betas count), a mark **NEW VERSION ‹version›** appears at the top of the window, next to the Nexus badge above the core mods; click it to open the release page, hover it to see your version. AFTERLIFE looks at most once a day at start; **Settings → 03 · Updates → AFTERLIFE itself** has the switch **Tell me when a new version of AFTERLIFE is out** and **CHECK NOW**, which looks at once and says the result there. The switch is on by default in the full edition and off in AFTERLIFE Offline. It only tells you: download and install the new version yourself as below. What the check sends is in [Privacy](../../PRIVACY.md#checking-for-a-new-afterlife).
+
 **First look where your library is**: **Settings → 01 · Game & library** shows the folder, with **Open in Explorer**. With a copy from a zip it is usually the folder `AFTERLIFE Library` inside the AFTERLIFE folder itself.
 
 > **Do not delete the old AFTERLIFE folder while your library is inside it.** Deleting it deletes every mod you imported. Delete an old folder only when Settings shows the library somewhere else.

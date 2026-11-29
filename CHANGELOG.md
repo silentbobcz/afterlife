@@ -2,6 +2,14 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0-beta.8
+
+- **New version notice**: AFTERLIFE tells you when a newer version is out on GitHub: a NEW VERSION mark next to the Nexus badge opens the release page; Settings › 03 Updates has the switch (on by default, off in AFTERLIFE Offline) and CHECK NOW. It only tells you and never downloads anything.
+- **Deleting a mod whose folder another program holds** no longer loses its place in the profiles: the mod stays in the library, in the game and in every profile until the folder is free. A delete cut short by a crash is repaired when the library opens.
+- **Waiting Mod Manager Download links start later too**: links that waited because the library could not open at start now start when it opens later (choosing the game folder again in Settings, REFRESH, Scan manual mods or coming back to the window), once.
+- **FOMOD groups with the same name**: in a FOMOD installer, groups with the same or an empty name no longer share one choice; each group keeps and installs its own pick, and "choose one or none" groups get a None option.
+- **Website**: the guide search uses Pagefind's Component UI, in the site's colours and fonts.
+
 ## 1.0.0-beta.7
 
 - **Library and Removed are safer**: a failed import or delete no longer leaves a folder without a record (a folder that cannot be deleted stays as `.deleting-…` and shows up among the leftover folders), deleting and size counting never follow a junction or link, a restore says why each file was skipped (a file with the same name is in the game, or its stored copy is missing or damaged) and saves its progress every 200 files.

@@ -117,10 +117,15 @@ public sealed partial class MainViewModel
 
     private static string? SafeOtherHandler() { try { return NxmProtocol.OtherHandler(); } catch (Exception) { return null; } }
 
+    /// <summary>
+    /// Settings → Game &amp; library → the game folder. After a start that left no usable library (a missing game
+    /// folder, say) a change that works is the library's opening: the checks after opening and the waiting links run.
+    /// </summary>
     private async Task ChangeGameFolderAsync(SettingsVm vm, string folder)
     {
         try
         {
+            await ReopenAfterFailedStartAsync();
             await _host.RunAsync(c => c.ChangeGameRoot(folder));
             vm.GameFolder = folder;
             vm.Message = "Game folder changed. The new folder was scanned; nothing in it was changed.";
@@ -132,7 +137,9 @@ public sealed partial class MainViewModel
         {
             vm.Message = ex.Message;
             vm.MessageTone = Tone.Block;
+            return;
         }
+        await OpenedLaterAsync(vm.Message);
     }
 
     private async Task SaveNexusKeyAsync(SettingsVm vm, string key)

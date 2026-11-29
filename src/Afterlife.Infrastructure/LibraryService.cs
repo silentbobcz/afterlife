@@ -46,7 +46,14 @@ public sealed class LibraryService
             .Where(x => x.PackageId != p.PackageId && x.LayerOfModId is null && x.ManifestDigest == p.ManifestDigest)
             .OrderBy(x => x.ImportedAt ?? DateTimeOffset.MinValue).FirstOrDefault();
         if (same is null) return r;
-        Packages.Delete(p.PackageId);
+        try { Packages.Delete(p.PackageId); }
+        catch (IOException)
+        {
+            // the fresh copy cannot go right now (something holds its folder): it stays as a mod of its own, which
+            // is what the library then holds; the duplicates check can merge the two later
+            ActivityLog.Write("import", $"{p.ModName} [{p.PackageId}] has the same files as [{same.PackageId}], but its folder is in use; kept as a second copy");
+            return r;
+        }
         return r with { Package = same, AlreadyInLibrary = true };
     }
 
@@ -134,14 +141,54 @@ public sealed class LibraryService
         }
     }
 
-    /// <summary>Removes a package that no profile wants: drops its disabled entries, then deletes it from the library.</summary>
+    /// <summary>
+    /// Removes a package that no profile wants: drops its disabled entries, then deletes it from the library.
+    /// A delete that is refused (still in the game, its folder in use) puts the entries back where they were.
+    /// </summary>
     public void RemoveFromLibrary(string packageId)
     {
         var wanted = Store.GetProfiles().Where(p => p.IsEnabled(packageId)).Select(p => p.Name).ToList();
         if (wanted.Count > 0) throw new InvalidOperationException($"switch it off first in: {string.Join(", ", wanted)}");
-        foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && p.Entries.Any(e => e.PackageId == packageId)))
-            Store.SaveProfile(p.WithoutEntry(packageId));
-        Packages.Delete(packageId);
+        string[] ids = [packageId];
+        var before = ProfilesHolding(ids);
+        foreach (var p in before) Store.SaveProfile(p.WithoutEntry(packageId));
+        try { Packages.Delete(packageId); }
+        catch
+        {
+            PutEntriesBack(before, ids, ids);
+            throw;
+        }
+    }
+
+    /// <summary>The profiles that list any of the packages, as they are now (taken before their entries are dropped).</summary>
+    private List<ProfileState> ProfilesHolding(IReadOnlyCollection<string> ids) =>
+        Store.GetProfiles().Where(p => !p.IsSystemModsOff && p.Entries.Any(e => ids.Contains(e.PackageId))).ToList();
+
+    /// <summary>
+    /// A delete was refused after the profiles had lost the packages: the refused ones get their entries back, at
+    /// the same place and on or off as before. <paramref name="dropped"/> is everything that was taken out of the
+    /// profiles in <paramref name="before"/>; what is not in <paramref name="refused"/> stays out. A failure here
+    /// is logged and never hides the refusal itself.
+    /// </summary>
+    private void PutEntriesBack(IReadOnlyList<ProfileState> before, IReadOnlyCollection<string> dropped, IReadOnlyCollection<string> refused)
+    {
+        if (refused.Count == 0) return;
+        try
+        {
+            Store.InTransaction(() =>
+            {
+                foreach (var was in before.Where(p => p.Entries.Any(e => refused.Contains(e.PackageId))))
+                {
+                    if (Store.GetProfile(was.Id) is not { } now) continue;
+                    var entries = was.Entries.Where(e => refused.Contains(e.PackageId) || !dropped.Contains(e.PackageId)).ToList();
+                    Store.SaveProfile(now with { Entries = entries, Revision = now.Revision + 1 });
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            ActivityLog.Write("delete", $"the profile entries of {Plural.Of(refused.Count, "mod")} that could not be deleted could not be put back ({ex.GetType().Name})");
+        }
     }
 
     /// <summary>Stores changed managed files as a user layer of their mod and makes the layer win those paths.</summary>
@@ -197,7 +244,8 @@ public sealed class LibraryService
     public (IReadOnlyList<string> Deleted, IReadOnlyList<(string Name, string Reason)> Kept) DeleteFromLibrary(IReadOnlyCollection<string> packageIds)
     {
         var ids = packageIds.ToHashSet();
-        foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && p.Entries.Any(e => ids.Contains(e.PackageId))))
+        var before = ProfilesHolding(ids);
+        foreach (var p in before)
         {
             var q = p;
             foreach (var id in ids) q = q.WithoutEntry(id);
@@ -205,16 +253,19 @@ public sealed class LibraryService
         }
         var deleted = new List<string>();
         var kept = new List<(string, string)>();
+        var inUse = new List<string>();
         foreach (var id in ids)
         {
             var name = Store.GetPackage(id)?.ModName ?? id;
             try { Packages.Delete(id); deleted.Add(name); }
             catch (InvalidOperationException ex)
             {
+                // still in the game: it stays switched off everywhere, so the next apply lets it go
                 kept.Add((name, ex.Message.Contains("deployed") ? "still in the game; apply first, then delete" : ex.Message));
             }
-            catch (IOException ex) { kept.Add((name, ex.Message)); } // its folder is in use: the package stays in the library
+            catch (IOException ex) { kept.Add((name, ex.Message)); inUse.Add(id); } // its folder is in use: the package stays in the library
         }
+        PutEntriesBack(before, ids, inUse); // a mod that only waits for a program to let go keeps its place in every profile
         return (deleted, kept);
     }
 
@@ -230,11 +281,22 @@ public sealed class LibraryService
         var ids = packageIds.ToHashSet();
         var names = ids.ToDictionary(id => id, id => Store.GetPackage(id)?.ModName ?? id);
         ActivityLog.Write("delete", $"delete everywhere: {string.Join(", ", names.Values)}");
+        // A folder another program holds would refuse the delete at the very end, after the game and the profiles
+        // had already let the mod go. Such a mod is left out before anything changes; the others still go.
+        var kept = new List<(string, string)>();
+        foreach (var id in ids.Where(x => !Packages.FolderIsFree(x)).ToList())
+        {
+            ids.Remove(id);
+            kept.Add((names[id], PackageLibrary.FolderInUse));
+        }
+        if (ids.Count == 0) return new DeleteOutcome([], kept, null);
         // Profiles lose the packages only once it is known that the game can let them go: a blocked plan must
         // leave every profile as it was, or the mods would stay in the game and the library but in no profile.
+        List<ProfileState> before = [];
         void DropFromProfiles() => Store.InTransaction(() =>
         {
-            foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && p.Entries.Any(e => ids.Contains(e.PackageId))))
+            before = ProfilesHolding(ids);
+            foreach (var p in before)
             {
                 var q = p;
                 foreach (var id in ids) q = q.WithoutEntry(id);
@@ -273,25 +335,29 @@ public sealed class LibraryService
                 preview = _ctx.Deployer.MakePreview(_ctx.Deployer.BuildSnapshot(target, scan), scan, null);
             }
             if (!preview.CanApply)
-                return new DeleteOutcome([], ids.Select(id => (names[id], "could not be taken out of the game: " +
-                    string.Join("; ", preview.Plan.Blockers.Concat(preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking)).Select(i => i.Message)))).ToList(), null);
+                return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "could not be taken out of the game: " +
+                    string.Join("; ", preview.Plan.Blockers.Concat(preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking)).Select(i => i.Message))))).ToList(), null);
             DropFromProfiles();
             if (!preview.Plan.IsNoop)
             {
                 exec = _ctx.Deployer.Run(preview.Snapshot, preview.Plan, progress);
                 if (exec.Status != OperationStatus.Verified)
-                    return new DeleteOutcome([], ids.Select(id => (names[id], "taking it out of the game did not finish; run recovery")).ToList(), exec);
+                    return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "taking it out of the game did not finish; run recovery"))).ToList(), exec);
             }
         }
         else DropFromProfiles();
 
         var deleted = new List<string>();
-        var kept = new List<(string, string)>();
+        var inUse = new List<string>();
         foreach (var id in ids)
         {
             try { Packages.Delete(id); deleted.Add(names[id]); }
-            catch (Exception ex) when (ex is InvalidOperationException or IOException) { kept.Add((names[id], ex.Message)); } // IOException: its folder is in use, the package stays in the library
+            catch (InvalidOperationException ex) { kept.Add((names[id], ex.Message)); }
+            catch (IOException ex) { kept.Add((names[id], ex.Message)); inUse.Add(id); } // its folder is in use, the package stays in the library
         }
+        // a program took hold of a folder after the check above: the mod is out of the game by now, but keeps its
+        // place in every profile, so the next apply or the next delete finds it where it was
+        PutEntriesBack(before, ids, inUse);
         var gone = ids.Where(id => Store.GetPackage(id) is null).ToList();
         var leftovers = _ctx.Scanner.MoveRuntimeLeftovers(gone, names);
         return new DeleteOutcome(deleted, kept, exec) { Leftovers = leftovers.Sum(l => l.Moved) };

@@ -223,20 +223,25 @@ footer { padding: 28px 24px 32px; font-size: 13px; line-height: 1.6; text-align:
 /* guide-all.html: the former ### headings, one level down */
 h4 { margin: 24px 0 8px; font: 600 16px/1.25 var(--display); color: var(--t); }
 
-/* search (Pagefind's own UI on the tokens above): top of the guide's side menu and on the contents page */
-.search { --pagefind-ui-scale: .78; --pagefind-ui-primary: var(--c); --pagefind-ui-text: var(--t); --pagefind-ui-background: var(--bg2); --pagefind-ui-border: var(--line2); --pagefind-ui-tag: var(--bg3); --pagefind-ui-border-width: 1px; --pagefind-ui-border-radius: 0; --pagefind-ui-font: var(--body); margin: 0 0 12px; }
-.search[hidden] { display: none; }
-.guide-contents .search { --pagefind-ui-scale: .9; margin: 0 0 24px; }
-.search .pagefind-ui__search-input { color: var(--t); font-family: var(--mono); }
-.search .pagefind-ui__search-input:focus { outline: 1px solid var(--c); }
-.search .pagefind-ui__search-input::placeholder { color: var(--t2); opacity: 1; }
-.search .pagefind-ui__message { color: var(--t2); font-family: var(--mono); }
-.search .pagefind-ui__result-link, .search .pagefind-ui__result-link:hover { display: inline; padding: 0; border: 0; color: var(--c); }
-.search .pagefind-ui__result-title { font-family: var(--display); }
-.search .pagefind-ui__result-excerpt { color: var(--t2); }
-.search mark { color: var(--bg); background: var(--y); }
-.search .pagefind-ui__button { color: var(--c); border-color: var(--c); background: rgba(0, 240, 255, .06); font-family: var(--mono); }
-.search .pagefind-ui__button:hover { background: rgba(0, 240, 255, .16); }
-@media (max-width: 860px) {
-  .side .search { column-span: all; }
+/* search (Pagefind Component UI on the tokens above): top of the guide's side menu and on the contents page.
+   The components reset inherited styles, so they are themed through their --pf-* variables; the few rules below
+   need Pagefind's own `:is(*, #\#)` specificity plus one class to win. The site is dark only, like the app. */
+.search {
+  --pf-text: var(--t); --pf-text-secondary: var(--t2); --pf-text-muted: var(--t2);
+  --pf-background: var(--bg2); --pf-border: var(--line2); --pf-border-focus: var(--c); --pf-hover: var(--bg3);
+  --pf-skeleton: var(--bg3); --pf-skeleton-shine: var(--line2); --pf-mark: var(--y); --pf-scroll-shadow: rgba(0, 240, 255, .08);
+  --pf-shadow-sm: none; --pf-shadow-md: none; --pf-shadow-lg: none;
+  --pf-error-bg: var(--bg2); --pf-error-border: var(--m); --pf-error-text: var(--m); --pf-error-text-secondary: var(--t2);
+  --pf-outline-focus: var(--c); --pf-outline-width: 1px; --pf-outline-offset: 1px;
+  --pf-font: var(--body); --pf-border-radius: 0; --pf-input-height: 36px; --pf-input-font-size: 16px;
+  --pf-summary-font-size: 12px; --pf-result-title-font-size: 14px; --pf-result-excerpt-font-size: 12.5px; --pf-results-gap: 6px;
+  margin: 0 0 12px;
 }
+.search[hidden] { display: none; }
+.search pagefind-summary { margin: 6px 0; }
+.guide-contents .search { margin: 0 0 24px; }
+.search :is(*, #\#):is(*, #\#):is(*, #\#) :is(.pf-input, .pf-summary) { font-family: var(--mono); }
+.search :is(*, #\#):is(*, #\#):is(*, #\#) :is(.pf-result-link, .pf-heading-link) { color: var(--c); }
+.search :is(*, #\#):is(*, #\#):is(*, #\#) .pf-heading-chip { border-radius: 0; }
+.search :is(*, #\#):is(*, #\#):is(*, #\#) .pf-result-title { font-family: var(--display); font-weight: 600; }
+

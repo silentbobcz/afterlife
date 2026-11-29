@@ -210,6 +210,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         LogPrivacy.LibraryRoot = AppSettings.ResolveLibrary(null);
         ActivityLog.Enabled = AppSettings.Load().ActivityLog;
         ActivityLog.Write("app", $"start · AFTERLIFE {AppVersion}");
+        StartAppUpdateCheck();
         await RecoverLibraryMoveAsync();
         LogPrivacy.LibraryRoot = AppSettings.ResolveLibrary(null);
         var lib = AppSettings.ResolveLibrary(null);
@@ -246,10 +247,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private Task RefreshLibrary() => RunUiAsync(async () =>
     {
         Say("Refreshing: reading the game folder and the library again…", Tone.Info);
+        await ReopenAfterFailedStartAsync();
         try { await _host.RunAsync(c => c.RefreshRequirements()); }
         catch (Exception ex) when (IsExpected(ex)) { }
         await RefreshAsync(rescan: true);
         ScanCompleted?.Invoke();
+        if (await OpenedLaterAsync("Refreshed. The library is open now; the list shows the game folder and the library as they are now.")) return;
         await FetchNexusInfoAsync(onlyMissing: true);
         await CheckUpdatesAsync(force: false);
         Say("Refreshed. The list shows the game folder and the library as they are now.", Tone.Ok);
@@ -328,7 +331,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var now = DateTimeOffset.UtcNow;
         if (now - _lastActivationScan < TimeSpan.FromSeconds(15)) return;
         _lastActivationScan = now;
-        await RunUiAsync(() => RefreshAsync(rescan: true));
+        await RunUiAsync(async () => { await RefreshAsync(rescan: true); await OpenedLaterAsync(); });
     }
 
     private async Task InitializeAsync(FirstRunVm vm)
@@ -484,6 +487,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         await RefreshAsync(rescan: true);
         ScanCompleted?.Invoke();
+        await OpenedLaterAsync();
     });
 
     private static string AppVersion => AppInfo.Version;
