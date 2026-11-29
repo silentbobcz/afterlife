@@ -20,7 +20,7 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| F12 | sub-Fable | Conflicts: the Conflict filter is empty while MODS shows conflicts; USE THIS MOD needs several clicks | ☐ waits |
+| F12 | sub-Fable | Conflicts: the Conflict filter is empty while MODS shows conflicts; USE THIS MOD needs several clicks | ▶ running: batch 10 production, Opus, 29 Nov (diagnosis first) |
 | O45 | sub-Opus | `RefreshCommand` with no binding; the first-run setup overwrites the result of the version check | ☐ waits |
 | S5 | sub-Sonnet | CI: GitHub actions off Node.js 20 | ☐ waits |
 | F-check | sub-Fable | Final check of the batch | ☐ waits for F12, O45, S5 |
