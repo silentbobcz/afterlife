@@ -5,7 +5,7 @@ Next free numbers: A42 B15 C15 D8 · packages S5 O45 F12
 
 **State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batches 6, 7 and 8 are merged into the local `main` as **1.0.0-beta.7** (beta.5 and beta.6 were never released): Conflicts grouped by the winning mod, leftover folders, restore by rename, the guide in eight pages with search, a safer library delete and restore, links that wait during a library move. Not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A41. A test build is unpacked to `D:/_AI/afterlife/sestaveni/AFTERLIFE` (each new one replaces the previous one); your library folder is shown in Settings → 01 Game & library. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`), batch 9: F11, O40, O41, O42, O43 and the final check; the start sentence is at the end of the file ("How to start"). Batch 8 is in [archiv/FRONTA-8-davka.md](archiv/FRONTA-8-davka.md).
+**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`), batch 9: F11, O40, O41, O42, O43, O44 and the final check; the start sentence is at the end of the file ("How to start"). Batch 8 is in [archiv/FRONTA-8-davka.md](archiv/FRONTA-8-davka.md).
 
 ## A. Try
 
@@ -47,7 +47,7 @@ Next free numbers: A42 B15 C15 D8 · packages S5 O45 F12
 | O41 | sub-Opus | Split `MainViewModel.Collections.cs` | ☐ waits |
 | O42 | sub-Opus | Guide search on the Pagefind Component UI | ☐ waits |
 | O43 | sub-Opus | FOMOD: groups with the same name share one choice | ☐ waits |
-| O44 | sub-Opus | ☐ reserved 29 Nov: check for a new AFTERLIFE version | ☐ |
+| O44 | sub-Opus | Check for a new AFTERLIFE version: switch and CHECK NOW in Settings, mark next to CORE MODS | ☐ waits |
 | F-check | sub-Fable | Final check of batch 9 | ☐ waits for the four above |
 
 ## Done
@@ -56,6 +56,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | O44 added to batch 9 (owner's order): AFTERLIFE checks GitHub for a newer version, a switch (on in the full edition, off in Offline) and CHECK NOW in Settings, a mark next to CORE MODS. |
 | 29 Nov | O43 (the FOMOD report from Nexus) added to batch 9; the translation wish is C14. |
 | 29 Nov | C12 and C13 decided as recommended: `main` goes to GitHub only with a release ("vydej"), so the claim marks hold only for sessions on this PC; the leftover-folder hint stays as it is. |
 | 29 Nov | Batch 9 built from the backlog: F11, O40, O41, O42. |

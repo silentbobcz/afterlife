@@ -26,9 +26,10 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 | O41 | sub-Opus | Split `MainViewModel.Collections.cs` under the size limit | ☐ waits |
 | O42 | sub-Opus | Guide search on the Pagefind Component UI | ☐ waits |
 | O43 | sub-Opus | FOMOD: groups with the same name share one choice | ☐ waits |
-| F-check | sub-Fable | Final check of the batch | ☐ waits for F11, O40, O41, O42, O43 |
+| O44 | sub-Opus | Check for a new AFTERLIFE version (GitHub), switch and CHECK NOW in Settings, mark next to CORE MODS | ☐ waits |
+| F-check | sub-Fable | Final check of the batch | ☐ waits for F11, O40, O41, O42, O43, O44 |
 
-All five packages touch different files and can run side by side. Near misses to watch when the patches are joined: F11 and O40 both may touch the code that runs when a library opens; F11 only inside `Afterlife.Infrastructure` (the library check on open), O40 only in the view model (`MainViewModel.Import.cs`, `MainViewModel.Settings.cs`). If F11 needs a call in the view model, it goes into `MainViewModel.Library.cs`, and is joined after O40.
+All six packages can run side by side; O44 and O40 both touch the view model of Settings (O40 `MainViewModel.Settings.cs`, O44 `SettingsVm.cs` and a call in `MainViewModel.Settings.cs`): join O44 after O40 there. Near misses to watch when the patches are joined: F11 and O40 both may touch the code that runs when a library opens; F11 only inside `Afterlife.Infrastructure` (the library check on open), O40 only in the view model (`MainViewModel.Import.cs`, `MainViewModel.Settings.cs`). If F11 needs a call in the view model, it goes into `MainViewModel.Library.cs`, and is joined after O40.
 
 ## F11. Library delete: crash after the rename, refused delete (`src/Afterlife.Infrastructure/Library.cs`, `LibraryService.cs`, `LibraryLeftovers.cs`)
 
@@ -84,9 +85,22 @@ Can start now. A report from Nexus: in the installer of a body mod, a step shows
 
 Done when: checks pass; the handover lists the A item steps (install a mod with a FOMOD installer whose step has two groups: each group keeps its own pick). Not verifiable outside Windows: the window. The changelog line names the fix, not the reporter.
 
+## O44. Check for a new AFTERLIFE version (new `src/Afterlife.Infrastructure/AppUpdateCheck.cs`, `AppSettings.cs`, `SettingsVm.cs`, `Views/SettingsView.xaml`, a new small control next to the CORE MODS panel, `PRIVACY.md`, `docs/guide/`)
+
+Can start now. The owner's order (29 Nov): AFTERLIFE tells the user when a newer AFTERLIFE is out; for now from the releases on GitHub, later from Nexus Mods. Settings get a switch whether to check and a CHECK NOW button; a mark shows at the top next to the CORE MODS panel. Only a notice: AFTERLIFE never downloads or installs itself.
+
+1. `AppUpdateCheck` (Infrastructure, no UI): asks `https://api.github.com/repos/silentbobcz/afterlife/releases` (not `/releases/latest`: that skips pre-releases, and every release so far is a beta), skips drafts, compares the tags (`v1.0.0-beta.8`) with `AppInfo.Version` by SemVer 2.0 including the pre-release part (beta.10 is newer than beta.9; 1.0.0 is newer than 1.0.0-beta.9), and returns the newest newer release (version, page URL) or none. A User-Agent of the app name and version only, no key or token, a short timeout, any failure (no network, rate limit, odd JSON) returns "unknown" and is written to `ActivityLog` once, never shown as an error. Keep the source behind an interface so a Nexus source can be added later without touching the UI.
+2. Settings (`AppSettings.cs`): `CheckAppVersion` (default **on** in the full edition, **off** in AFTERLIFE Offline) and the time of the last check. The automatic check runs at start at most once in 24 hours; CHECK NOW always runs and says the result in the panel ("AFTERLIFE 1.0.0-beta.9 is out" with a link, or "You have the newest version", or "Could not check: …").
+3. Settings view: a block "AFTERLIFE itself" with the switch, CHECK NOW, the current version and the line of the last result. Put it in tab 03 Updates, but in the Offline edition this block must work (today tab 03 shows a lock in Offline for the Nexus checks): either the lock moves from the tab onto the Nexus parts only, or the block goes to the tab where the version is shown; choose and say why. `SettingsView.xaml` (451 lines) may take the block; `MainWindow.xaml` (1314 lines) takes only one line that places the new control.
+4. The mark: a new small control (own `.xaml` file) next to the CORE MODS panel at the top of the window, visible only when a newer version is known: "NEW VERSION ‹version›" that opens the release page in the browser, with a tooltip of the current version. Only existing tokens and styles from `App.xaml` (no new colours; it looks like the neighbouring labels). When the mark is hidden, the layout of the top row does not move.
+5. `PRIVACY.md`: a new section that AFTERLIFE, when the switch is on, asks GitHub for the list of releases (what is sent: the request and the app version in the User-Agent; nothing about the user, the game or the mods); the line "without a Nexus key AFTERLIFE calls nowhere" becomes true again only with the switch off, say it exactly. Guide: one paragraph in `docs/guide/getting-started.md` under "Updating AFTERLIFE" and one row in `docs/guide/settings-and-data.md`. The test build edition (`OAuthPreview`) does not check.
+6. Tests: version comparison (beta.9 < beta.10 < 1.0.0, a tag without `v`, a broken tag skipped), drafts skipped, a newer pre-release found, a failure returns unknown, the 24-hour rule, Offline default off. No test calls the real GitHub (a fake handler).
+
+Done when: checks pass; the handover lists the A item steps (in a test build with a lower version: the mark appears at start, opens the release page; CHECK NOW in Settings; switch off: no request, the mark gone; Offline: off by default). Not verifiable outside Windows: the window, the look of the mark → the owner judges the look in the A item; changes to the look go to the backlog.
+
 ## F-check. Final check of the batch
 
-Runs after F11, O40, O41, O42, O43 are joined in `batch-9`, by a new sub-Fable helper that wrote none of them. Go through the commits of the batch against these packages and their handovers, most of all "not verified" and "decided itself"; F11 and the one-run rule of O40 first. Run the checks (CI on `batch-9`), fix what is wrong, list the findings. Then the production session merges into `main`, bumps the version, writes the A items to `UKOLY.md` and closes the batch (`D:/_AI/_skills/ukoly-a-fronty/references/uzavreni-davky.md`).
+Runs after F11, O40, O41, O42, O43, O44 are joined in `batch-9`, by a new sub-Fable helper that wrote none of them. Go through the commits of the batch against these packages and their handovers, most of all "not verified" and "decided itself"; F11 and the one-run rule of O40 first. Run the checks (CI on `batch-9`), fix what is wrong, list the findings. Then the production session merges into `main`, bumps the version, writes the A items to `UKOLY.md` and closes the batch (`D:/_AI/_skills/ukoly-a-fronty/references/uzavreni-davky.md`).
 
 ## How to start
 
@@ -100,6 +114,7 @@ povolej sub-agenty a proveď: Přečti D:/_AI/afterlife/repo/CLAUDE.md a D:/_AI/
 - O41 (sub-Opus): kapitoly kolekcí z MainViewModel.Collections.cs do MainViewModel.CollectionChapters.cs; hotovo, když jsou oba soubory pod 450 řádků a rozdíl je jen přesun.
 - O42 (sub-Opus): hledání v návodu na webu přes Pagefind Component UI (site/build.mjs, site/style.css); hotovo, když npm run build projde a hledání „conflict“ najde oddíl Conflicts.
 - O43 (sub-Opus): FOMOD si pamatuje výběr podle pořadí kroku a skupiny, ne podle názvu, a okno říká „choose one“ (FomodVm.cs, Fomod.cs); hotovo, když projdou testy z bodu 5.
-Pořadí: všech pět vedle sebe (různé soubory), F11 se připojí po O40, pak jeden běh CI pro batch-9.
+- O44 (sub-Opus): kontrola nové verze AFTERLIFE z vydání na GitHubu, volba a CHECK NOW v Nastavení, značka vedle CORE MODS nahoře, PRIVACY.md a návod (nový AppUpdateCheck.cs, AppSettings.cs, SettingsVm.cs, SettingsView.xaml, nový ovládací prvek); hotovo, když projdou testy z bodu 6.
+Pořadí: všech šest vedle sebe, F11 a O44 se připojí po O40, pak jeden běh CI pro batch-9.
 Nakonec nech sub-agenta Fable zkontrolovat, co ostatní sub-agenti provedli, oprav nálezy, zapiš předávky a dávku uzavři.
 ```
