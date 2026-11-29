@@ -14,9 +14,9 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
 
@@ -105,20 +105,20 @@ jobs:
           Copy-Item "dist/AFTERLIFE-$env:AFTERLIFE_VERSION-win-x64.zip" "test/AFTERLIFE-test-$sha-win-x64.zip"
           Copy-Item "dist/AFTERLIFE-$env:AFTERLIFE_VERSION-win-x64-Setup.exe" "test/AFTERLIFE-test-$sha-win-x64-Setup.exe"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.event_name == 'workflow_dispatch'
         with:
           name: AFTERLIFE-full-test
           path: test/*
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: AFTERLIFE-oauth-preview
           path: preview/*
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: AFTERLIFE-win-x64
           path: |
@@ -127,7 +127,7 @@ jobs:
             dist/*.sha256
           retention-days: 7
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-results
@@ -143,9 +143,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: AFTERLIFE-win-x64
           path: dist
@@ -172,7 +172,7 @@ jobs:
           case "$v" in *-*) echo "PRERELEASE=true" >> "$GITHUB_ENV";; *) echo "PRERELEASE=false" >> "$GITHUB_ENV";; esac
 
       - name: Publish release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           name: AFTERLIFE ${{ github.ref_name }}
           body_path: notes.md
