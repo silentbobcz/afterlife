@@ -21,13 +21,13 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| F11 | sub-Fable | Library delete: a crash after the rename, a refused delete after the profile entries went | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
-| O40 | sub-Opus | Waiting Nexus links start also when a library opens another way | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
-| O41 | sub-Opus | Split `MainViewModel.Collections.cs` under the size limit | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
-| O42 | sub-Opus | Guide search on the Pagefind Component UI | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
-| O43 | sub-Opus | FOMOD: groups with the same name share one choice | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
-| O44 | sub-Opus | Check for a new AFTERLIFE version (GitHub), switch and CHECK NOW in Settings, mark next to CORE MODS | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
-| F-check | sub-Fable | Final check of the batch | ☐ waits for F11, O40, O41, O42, O43, O44 |
+| F11 | sub-Fable | Library delete: a crash after the rename, a refused delete after the profile entries went | ✅ checked |
+| O40 | sub-Opus | Waiting Nexus links start also when a library opens another way | ✅ checked |
+| O41 | sub-Opus | Split `MainViewModel.Collections.cs` under the size limit | ✅ checked |
+| O42 | sub-Opus | Guide search on the Pagefind Component UI | ✅ checked |
+| O43 | sub-Opus | FOMOD: groups with the same name share one choice | ✅ checked |
+| O44 | sub-Opus | Check for a new AFTERLIFE version (GitHub), switch and CHECK NOW in Settings, mark next to CORE MODS | ✅ checked |
+| F-check | sub-Fable | Final check of the batch | ✅ done (29 Nov, CI green, 617 tests) |
 
 All six packages can run side by side; O44 and O40 both touch the view model of Settings (O40 `MainViewModel.Settings.cs`, O44 `SettingsVm.cs` and a call in `MainViewModel.Settings.cs`): join O44 after O40 there. Near misses to watch when the patches are joined: F11 and O40 both may touch the code that runs when a library opens; F11 only inside `Afterlife.Infrastructure` (the library check on open), O40 only in the view model (`MainViewModel.Import.cs`, `MainViewModel.Settings.cs`). If F11 needs a call in the view model, it goes into `MainViewModel.Library.cs`, and is joined after O40.
 
@@ -42,6 +42,13 @@ Can start now. Why Fable: both points are about a mod's record and its folder ge
 
 Done when: checks pass; the handover lists the A item steps (delete a mod while a file in its folder is open in another program: it stays in the library with its place in every profile). Not verifiable outside Windows: a real locked file.
 
+**Handover F11** (29 Nov, sub-Fable; checked by the production session and the final check)
+- State: done (branch `b9-f11`), merged in `e29b64f`.
+- Changed: `Library.cs` (`MoveFolder` seam, `FolderIsFree`, `RestoreInterruptedDeletes`), `Coordinator.cs` (repair on `Open`/`Initialize`, under `InstallLock`, never stops an open), `LibraryService.cs` (`PutEntriesBack`, fixes in `RemoveFromLibrary`, `DeleteFromLibrary`, `DeleteEverywhere`, `Import`), `LibraryLeftovers.cs`; 11 tests in `InterruptedDeleteTests.cs`.
+- Decided itself: point 2 option B (profiles saved and put back on a refusal); `DeleteEverywhere` probes every folder before anything changes; `Import` keeps a second copy when the duplicate cannot go; a `.deleting-` folder next to its `pkg-` folder is a leftover.
+- Verified: CI (Windows runner, a real held handle in one test). Not verified: a folder held by a real program → A38.
+- For the owner: C15 (a mod grabbed after the probe comes back switched on).
+
 ## O40. Waiting Nexus links start when a library opens another way (`src/Afterlife.App/ViewModels/MainViewModel.Import.cs`, `MainViewModel.Settings.cs`)
 
 Can start now. Background: since F10, when the library failed to open at start, the waiting links (`LinkGate`, `src/Afterlife.Infrastructure/LinkGate.cs`) start only after a successful library move or the first-run setup. A user who fixes the problem by choosing the game folder again in Settings (`ChangeGameFolderAsync`, `MainViewModel.Settings.cs:120`) or by REFRESH still sees "n Nexus links wait until a library is open".
@@ -53,6 +60,12 @@ Can start now. Background: since F10, when the library failed to open at start, 
 
 Done when: checks pass; the handover lists the A item steps (start AFTERLIFE with a game folder that does not exist, click Mod Manager Download, then set the right folder in Settings: the download starts). Not verifiable outside Windows: the window.
 
+**Handover O40** (29 Nov, sub-Opus)
+- State: done. Paths that can open the library after a failed start: game folder in Settings, REFRESH/F5, Scan manual mods → RESCAN, window activation (only when already open); move and first-run setup were handled before. `RefreshCommand` in `MainViewModel.cs` is bound nowhere (backlog).
+- Changed: `LinkGate.cs` (`NoLibrary`, `OpensLater`), `MainViewModel.Import.cs` (`ReopenAfterFailedStartAsync`, `OpenedLaterAsync`), `MainViewModel.Settings.cs`, 4 call lines in `MainViewModel.cs`; 3 tests in `LinkGateTests.cs`.
+- Decided itself: REFRESH and the game folder also retry opening the library; activation does not; a REFRESH that opens the library skips its own Nexus checks (the after-open checks run them).
+- Verified: CI, the final check traced "never twice". Not verified: the window → A43.
+
 ## O41. Split `MainViewModel.Collections.cs` (`src/Afterlife.App/ViewModels/MainViewModel.Collections.cs`)
 
 Can start now. The file has 650 lines, over the ~600 limit.
@@ -63,6 +76,10 @@ Can start now. The file has 650 lines, over the ~600 limit.
 
 Done when: checks pass and `git diff --stat -M` shows the move.
 
+**Handover O41** (29 Nov, sub-Opus)
+- State: done. `MainViewModel.Collections.cs` 650 → 438 lines, new `MainViewModel.CollectionChapters.cs` 221 lines; the moved block is byte-identical (checked with `cmp`).
+- Decided itself: the cut also takes the chapter fields, `ScrollToSelected` and `SetCollectionEnabledAsync` (the chapter methods alone left 482 lines).
+
 ## O42. Guide search on the Pagefind Component UI (`site/build.mjs`, `site/style.css`)
 
 Can start now. O39 added search with the Pagefind Default UI (`pagefind-ui.js`, `pagefind-ui.css`, `site/build.mjs:44–52`, `:201`); Pagefind recommends its Component UI now. Pagefind stays at the version in `site/package.json` (1.6.0) unless the Component UI needs a newer one; then take the newest version that is at least two weeks old and say so.
@@ -72,6 +89,12 @@ Can start now. O39 added search with the Pagefind Default UI (`pagefind-ui.js`, 
 3. `npm run build` passes, including `check-links.mjs`; a search for "conflict" in the built site finds the Conflicts section (check with the Pagefind Node API or by opening `dist/guide.html` through a local static server).
 
 Done when: the build passes and the handover says how the search was checked. Not verified: the look on a real phone → A item.
+
+**Handover O42** (29 Nov, sub-Opus)
+- State: done, Pagefind stays 1.6.0. Changed `site/build.mjs`, `site/style.css`.
+- Verified: `npm run build` with `check-links.mjs` (0 broken); a local server and a browser: "conflict" finds "Conflicts and load order" and opens the section; 375 px width without sideways scroll.
+- Decided itself: results stay a list under the field (the side menu is too narrow for a dropdown); dark only (the site has no light theme); 16 px field so a phone does not zoom.
+- Not verified: a real phone → A41.
 
 ## O43. FOMOD: groups with the same name share one choice (`src/Afterlife.App/ViewModels/Overlays/FomodVm.cs`, `src/Afterlife.Core/Fomod.cs`)
 
@@ -84,6 +107,12 @@ Can start now. A report from Nexus: in the installer of a body mod, a step shows
 5. Tests: a config with two groups of the same name and one with two empty names, each `SelectExactlyOne`: picking in one does not change the other, and the install gets both picks; a plugin name used in two groups installs from the group where it was picked.
 
 Done when: checks pass; the handover lists the A item steps (install a mod with a FOMOD installer whose step has two groups: each group keeps its own pick). Not verifiable outside Windows: the window. The changelog line names the fix, not the reporter.
+
+**Handover O43** (29 Nov, sub-Opus)
+- State: done. Picks kept by step and group position (`FomodPicks` in `Fomod.cs`), radio groups keyed by position, install looks plugins up inside their group only, group type parsed in any case. "choose one" lines were already there.
+- Decided itself: the stored format (`FomodChoice`, names only) stays, so saved and Vortex collection choices keep working; a "choose one or none" group gets a None button. Two options with the same name inside one group still share a pick.
+- Final check fix: a list of choices from a collection holds only the shown steps, so a later same-named group takes the last choice with its names (it fell back to defaults).
+- Not verified: the window, the None button's clicks → A42.
 
 ## O44. Check for a new AFTERLIFE version (new `src/Afterlife.Infrastructure/AppUpdateCheck.cs`, `AppSettings.cs`, `SettingsVm.cs`, `Views/SettingsView.xaml`, a new small control next to the CORE MODS panel, `PRIVACY.md`, `docs/guide/`)
 
@@ -98,9 +127,17 @@ Can start now. The owner's order (29 Nov): AFTERLIFE tells the user when a newer
 
 Done when: checks pass; the handover lists the A item steps (in a test build with a lower version: the mark appears at start, opens the release page; CHECK NOW in Settings; switch off: no request, the mark gone; Offline: off by default). Not verifiable outside Windows: the window, the look of the mark → the owner judges the look in the A item; changes to the look go to the backlog.
 
+**Handover O44** (29 Nov, sub-Opus)
+- State: done. New `AppUpdateCheck.cs` (`IAppReleaseSource`, `GitHubReleaseSource`, `SemVersion`), `AppUpdateVm.cs` (one shared instance), `MainViewModel.AppUpdate.cs`, `Controls/AppUpdateMark.xaml`; `AppSettings.cs`, `SettingsVm.Tabs.cs`, `SettingsView.xaml`, one line each in `MainViewModel.cs` and `MainWindow.xaml`; `PRIVACY.md`, guide; tests in `AppUpdateCheckTests.cs`.
+- Decided itself: the block sits in tab 03 and the Offline lock moved from the tab onto the Nexus parts; CHECK NOW asks GitHub even with the switch off; a failed check keeps no time (next start retries); a found version is kept between starts; only https github.com pages are opened.
+- Final check: PRIVACY paragraph about mod update checks moved back above the new heading. Noted, not changed: on the very first start the check result is overwritten by the first-run setup, so it checks again next start.
+- Not verified: the window and the look of the mark → A44.
+
 ## F-check. Final check of the batch
 
 Runs after F11, O40, O41, O42, O43, O44 are joined in `batch-9`, by a new sub-Fable helper that wrote none of them. Go through the commits of the batch against these packages and their handovers, most of all "not verified" and "decided itself"; F11 and the one-run rule of O40 first. Run the checks (CI on `batch-9`), fix what is wrong, list the findings. Then the production session merges into `main`, bumps the version, writes the A items to `UKOLY.md` and closes the batch (`D:/_AI/_skills/ukoly-a-fronty/references/uzavreni-davky.md`).
+
+**Final check** (29 Nov, a separate sub-Fable): CI green (617 tests). Found and fixed: the FOMOD collection-choice regression (O43) and the PRIVACY paragraph (O44). For the owner: C15. Low, left for the window test: None button clicks (A42). `/code-review` was not available in this session; the final check reviewed the whole diff instead.
 
 ## How to start
 
