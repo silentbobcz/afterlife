@@ -5,7 +5,7 @@ Next free numbers: A42 B15 C15 D8 · packages S5 O44 F12
 
 **State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batches 6, 7 and 8 are merged into the local `main` as **1.0.0-beta.7** (beta.5 and beta.6 were never released): Conflicts grouped by the winning mod, leftover folders, restore by rename, the guide in eight pages with search, a safer library delete and restore, links that wait during a library move. Not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A41. A test build is unpacked to `D:/_AI/afterlife/sestaveni/AFTERLIFE` (each new one replaces the previous one); your library folder is shown in Settings → 01 Game & library. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`), batch 9: F11, O40, O41, O42 and the final check; the start sentence is at the end of the file ("How to start"). Batch 8 is in [archiv/FRONTA-8-davka.md](archiv/FRONTA-8-davka.md).
+**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`), batch 9: F11, O40, O41, O42, O43 and the final check; the start sentence is at the end of the file ("How to start"). Batch 8 is in [archiv/FRONTA-8-davka.md](archiv/FRONTA-8-davka.md).
 
 ## A. Try
 
@@ -30,7 +30,7 @@ Next free numbers: A42 B15 C15 D8 · packages S5 O44 F12
 
 | # | What | About | Možnosti | State |
 |---|---|---|---|---|
-| C14 | ☐ reserved 29 Nov: translation of the app | | | ☐ |
+| C14 | Translation of the app | A wish from Nexus: Chinese, at least the Settings page. AFTERLIFE has no localization today: every text is in the code and the zip carries English only. | 1 zatím nic, na Nexusu odpovědět, že překlad teď v plánu není (doporučuji: překlad jen Nastavení by vypadal napůl a překlad celé aplikace je velká přestavba stovek textů, které se pak musí udržovat v každém jazyce). 2 zavést překlad celé aplikace: texty do souborů s překlady a přepínač jazyka, překlady by mohla dodávat komunita; samostatná velká dávka, nejdřív plán ke schválení. | ☐ waits |
 
 ## D. Deliver
 
@@ -46,7 +46,7 @@ Next free numbers: A42 B15 C15 D8 · packages S5 O44 F12
 | O40 | sub-Opus | Waiting Nexus links start also when a library opens another way | ☐ waits |
 | O41 | sub-Opus | Split `MainViewModel.Collections.cs` | ☐ waits |
 | O42 | sub-Opus | Guide search on the Pagefind Component UI | ☐ waits |
-| O43 | sub-Opus | ☐ reserved 29 Nov: FOMOD groups with the same name | ☐ |
+| O43 | sub-Opus | FOMOD: groups with the same name share one choice | ☐ waits |
 | F-check | sub-Fable | Final check of batch 9 | ☐ waits for the four above |
 
 ## Done
@@ -55,6 +55,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | O43 (the FOMOD report from Nexus) added to batch 9; the translation wish is C14. |
 | 29 Nov | C12 and C13 decided as recommended: `main` goes to GitHub only with a release ("vydej"), so the claim marks hold only for sessions on this PC; the leftover-folder hint stays as it is. |
 | 29 Nov | Batch 9 built from the backlog: F11, O40, O41, O42. |
 | 29 Nov | Batch 8 made and closed (`archiv/FRONTA-8-davka.md`), merged into the local `main` as 1.0.0-beta.7: F9, F10, O37, O38, S4, O39; CI green (559 tests). The final check found that a refused delete stopped the other deletes, that links were lost when a move failed unexpectedly, and junction tests that could pass without a junction; all fixed. Steps in A38–A41. C13 stays open. |

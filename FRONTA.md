@@ -25,9 +25,10 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 | O40 | sub-Opus | Waiting Nexus links start also when a library opens another way | ☐ waits |
 | O41 | sub-Opus | Split `MainViewModel.Collections.cs` under the size limit | ☐ waits |
 | O42 | sub-Opus | Guide search on the Pagefind Component UI | ☐ waits |
-| F-check | sub-Fable | Final check of the batch | ☐ waits for F11, O40, O41, O42 |
+| O43 | sub-Opus | FOMOD: groups with the same name share one choice | ☐ waits |
+| F-check | sub-Fable | Final check of the batch | ☐ waits for F11, O40, O41, O42, O43 |
 
-All four packages touch different files and can run side by side. Near misses to watch when the patches are joined: F11 and O40 both may touch the code that runs when a library opens; F11 only inside `Afterlife.Infrastructure` (the library check on open), O40 only in the view model (`MainViewModel.Import.cs`, `MainViewModel.Settings.cs`). If F11 needs a call in the view model, it goes into `MainViewModel.Library.cs`, and is joined after O40.
+All five packages touch different files and can run side by side. Near misses to watch when the patches are joined: F11 and O40 both may touch the code that runs when a library opens; F11 only inside `Afterlife.Infrastructure` (the library check on open), O40 only in the view model (`MainViewModel.Import.cs`, `MainViewModel.Settings.cs`). If F11 needs a call in the view model, it goes into `MainViewModel.Library.cs`, and is joined after O40.
 
 ## F11. Library delete: crash after the rename, refused delete (`src/Afterlife.Infrastructure/Library.cs`, `LibraryService.cs`, `LibraryLeftovers.cs`)
 
@@ -71,9 +72,21 @@ Can start now. O39 added search with the Pagefind Default UI (`pagefind-ui.js`, 
 
 Done when: the build passes and the handover says how the search was checked. Not verified: the look on a real phone → A item.
 
+## O43. FOMOD: groups with the same name share one choice (`src/Afterlife.App/ViewModels/Overlays/FomodVm.cs`, `src/Afterlife.Core/Fomod.cs`)
+
+Can start now. A report from Nexus: in the installer of a body mod, a step shows several options but only one can be picked. The installer file of that mod is not at hand. Probable cause: the choices are kept by the names of the step and the group (`FomodVm._picked` keyed by `(Step, Group)`, `FomodVm.cs:19`; the radio buttons share `GroupKey => step + "|" + group.Name`, `:178`), so two groups with the same or an empty name share one choice and their buttons switch each other off.
+
+1. Key the choices by the position of the step and the group (index), not by their names: `_picked`, `IsPicked`, the toggle at `:80`, the count at `:121`, the jump to the first pick at `:70` and the radio `GroupKey`. Names stay only for display.
+2. Check the way back to the installer (`:56` and what `Fomod.cs` does with the choices): if the install also finds groups or plugins by name, two groups of the same name or two plugins of the same name in different groups must still install what was picked; key that by position too.
+3. The group type (`Fomod.cs:192`): an unknown or missing `type` falls back to `SelectAny`, which is right by the FOMOD schema; check that the parser reads `type` from the `group` element in every form the schema allows (case, whitespace) and leave the fallback.
+4. Clarity in the window: a `SelectExactlyOne` or `SelectAtMostOne` group shows round buttons and the line "choose one" (or "choose one or none"); `SelectAtLeastOne` "choose at least one". Check what the window shows today and change only what is missing (`FomodVm.cs` and its view).
+5. Tests: a config with two groups of the same name and one with two empty names, each `SelectExactlyOne`: picking in one does not change the other, and the install gets both picks; a plugin name used in two groups installs from the group where it was picked.
+
+Done when: checks pass; the handover lists the A item steps (install a mod with a FOMOD installer whose step has two groups: each group keeps its own pick). Not verifiable outside Windows: the window. The changelog line names the fix, not the reporter.
+
 ## F-check. Final check of the batch
 
-Runs after F11, O40, O41, O42 are joined in `batch-9`, by a new sub-Fable helper that wrote none of them. Go through the commits of the batch against these packages and their handovers, most of all "not verified" and "decided itself"; F11 and the one-run rule of O40 first. Run the checks (CI on `batch-9`), fix what is wrong, list the findings. Then the production session merges into `main`, bumps the version, writes the A items to `UKOLY.md` and closes the batch (`D:/_AI/_skills/ukoly-a-fronty/references/uzavreni-davky.md`).
+Runs after F11, O40, O41, O42, O43 are joined in `batch-9`, by a new sub-Fable helper that wrote none of them. Go through the commits of the batch against these packages and their handovers, most of all "not verified" and "decided itself"; F11 and the one-run rule of O40 first. Run the checks (CI on `batch-9`), fix what is wrong, list the findings. Then the production session merges into `main`, bumps the version, writes the A items to `UKOLY.md` and closes the batch (`D:/_AI/_skills/ukoly-a-fronty/references/uzavreni-davky.md`).
 
 ## How to start
 
@@ -86,6 +99,7 @@ povolej sub-agenty a proveď: Přečti D:/_AI/afterlife/repo/CLAUDE.md a D:/_AI/
 - O40 (sub-Opus): čekající odkazy z Nexusu se spustí i po úspěšné změně složky hry nebo REFRESH, nikdy dvakrát (MainViewModel.Import.cs, MainViewModel.Settings.cs); hotovo, když projdou testy z bodu 4.
 - O41 (sub-Opus): kapitoly kolekcí z MainViewModel.Collections.cs do MainViewModel.CollectionChapters.cs; hotovo, když jsou oba soubory pod 450 řádků a rozdíl je jen přesun.
 - O42 (sub-Opus): hledání v návodu na webu přes Pagefind Component UI (site/build.mjs, site/style.css); hotovo, když npm run build projde a hledání „conflict“ najde oddíl Conflicts.
-Pořadí: všechny čtyři vedle sebe (různé soubory), F11 se připojí po O40, pak jeden běh CI pro batch-9.
+- O43 (sub-Opus): FOMOD si pamatuje výběr podle pořadí kroku a skupiny, ne podle názvu, a okno říká „choose one“ (FomodVm.cs, Fomod.cs); hotovo, když projdou testy z bodu 5.
+Pořadí: všech pět vedle sebe (různé soubory), F11 se připojí po O40, pak jeden běh CI pro batch-9.
 Nakonec nech sub-agenta Fable zkontrolovat, co ostatní sub-agenti provedli, oprav nálezy, zapiš předávky a dávku uzavři.
 ```
