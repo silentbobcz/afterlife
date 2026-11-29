@@ -210,6 +210,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         LogPrivacy.LibraryRoot = AppSettings.ResolveLibrary(null);
         ActivityLog.Enabled = AppSettings.Load().ActivityLog;
         ActivityLog.Write("app", $"start · AFTERLIFE {AppVersion}");
+        StartAppUpdateCheck();
         await RecoverLibraryMoveAsync();
         LogPrivacy.LibraryRoot = AppSettings.ResolveLibrary(null);
         var lib = AppSettings.ResolveLibrary(null);

@@ -308,6 +308,7 @@
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource O}" Text="! BUILD CHANGED" Margin="0,0,12,0"
                                                Visibility="{Binding BuildChanged, Converter={StaticResource BoolToVis}}" fx:Fx.Loop="Flicker" />
+                                    <c:AppUpdateMark Margin="0,0,12,0" VerticalAlignment="Center" />
                                     <Button Cursor="Hand" Command="{Binding OpenNexusStatusCommand}" ToolTip="Nexus Mods account (Settings)" AutomationProperties.Name="{Binding NexusBadge}">
                                         <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
                                         <Border BorderThickness="1" Padding="6,1" BorderBrush="{Binding NexusTone, Converter={StaticResource ToneBrush}}">
