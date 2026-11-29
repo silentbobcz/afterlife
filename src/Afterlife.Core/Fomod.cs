@@ -76,7 +76,10 @@ public sealed record FomodConfig(string Name, string? Image, IReadOnlyList<Fomod
         for (var i = 0; i <= step; i++)
             for (var j = 0; j < Steps[i].Groups.Count && (i < step || j < group); j++)
                 if (Eq(Steps[i].Name, s.Name) && Eq(Steps[i].Groups[j].Name, g.Name)) nth++;
-        return choices.Where(x => Eq(x.Step, s.Name) && Eq(x.Group, g.Name)).Skip(nth).FirstOrDefault();
+        // A list from elsewhere holds only the steps that were shown, and steps shown in turn often share their
+        // names: a group past the end of the list takes the last choice with its names.
+        var same = choices.Where(x => Eq(x.Step, s.Name) && Eq(x.Group, g.Name)).ToList();
+        return same.Count > nth ? same[nth] : same.LastOrDefault();
     }
 
     public static IReadOnlyList<FomodPlugin> Defaults(FomodGroup g)

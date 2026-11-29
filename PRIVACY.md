@@ -16,11 +16,11 @@ AFTERLIFE connects to Nexus Mods, only for features you use, and to GitHub to se
 
 Every request identifies itself as AFTERLIFE with its version, as Nexus Mods asks applications to do. Without a Nexus key and with **Tell me when a new version of AFTERLIFE is out** switched off, AFTERLIFE makes no network requests at all, except opening links in your browser when you click them and asking GitHub when you press **CHECK NOW** yourself.
 
+Update checks for your mods run at start and then once an hour: one request for all mods, then file lists only for mods that changed. Mod details are cached for 7 days.
+
 ## Checking for a new AFTERLIFE
 
 **Settings → 03 · Updates → Tell me when a new version of AFTERLIFE is out** is on by default in the full edition and off in AFTERLIFE Offline; the test build never checks. While it is on, AFTERLIFE asks GitHub for the list of its releases (`api.github.com/repos/silentbobcz/afterlife/releases`) at start, at most once in 24 hours, and again whenever you press **CHECK NOW**. What is sent: that request and the version of AFTERLIFE in its User-Agent header. Nothing about you, your game or your mods, no key and no token. GitHub sees your IP address, as with any web request; its [privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) applies. AFTERLIFE only tells you a new version is out: it never downloads or installs anything. Switched off, no request is made unless you press **CHECK NOW**.
-
-Update checks run at start and then once an hour: one request for all mods, then file lists only for mods that changed. Mod details are cached for 7 days.
 
 ## What stays on your PC
 
