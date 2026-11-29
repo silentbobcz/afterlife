@@ -20,13 +20,13 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| F9 | sub-Fable | Library and Removed: order of steps, no walking through junctions, restore messages, manifest written along the way | ☐ waits |
-| F10 | sub-Fable | Nexus links wait while the library moves and never run against a library that did not open | ☐ waits |
-| O37 | sub-Opus | Move `Lookup` out of `Overview.cs` into its own file | ☐ waits |
-| O38 | sub-Opus | LOAD BEFORE finds the winning mod by id, not by name | ☐ waits |
-| S4 | sub-Sonnet | One format for file sizes everywhere | ☐ waits |
-| O39 | sub-Opus | Search in the guide on the website (Pagefind) | ☐ waits |
-| F-check | sub-Fable | Final check of the batch | ☐ waits |
+| F9 | sub-Fable | Library and Removed: order of steps, no walking through junctions, restore messages, manifest written along the way | ▶ running: batch 8 production, Opus, 29 Nov 12:50 |
+| F10 | sub-Fable | Nexus links wait while the library moves and never run against a library that did not open | ▶ running: batch 8 production, Opus, 29 Nov 12:50 |
+| O37 | sub-Opus | Move `Lookup` out of `Overview.cs` into its own file | ▶ running: batch 8 production, Opus, 29 Nov 12:50 |
+| O38 | sub-Opus | LOAD BEFORE finds the winning mod by id, not by name | ▶ running: batch 8 production, Opus, 29 Nov 12:50 |
+| S4 | sub-Sonnet | One format for file sizes everywhere | ▶ running: batch 8 production, Opus, 29 Nov 12:50 |
+| O39 | sub-Opus | Search in the guide on the website (Pagefind) | ▶ running: batch 8 production, Opus, 29 Nov 12:50 |
+| F-check | sub-Fable | Final check of the batch | ▶ running: batch 8 production, Opus, 29 Nov 12:50 |
 
 All six packages touch different files and can run side by side. Near misses to watch when the patches are joined: S4 formats sizes and must not touch `Storage.SizeOf` in `Quarantine.cs` (F9 changes how sizes are counted); F9 may touch `LibraryLeftovers.cs` only for the `.deleting-` names, S4 only for its `Mb` helper, so join S4 after F9 there. Version: the production session bumps to `1.0.0-beta.7` once for the batch.
 
