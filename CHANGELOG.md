@@ -2,6 +2,15 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0-beta.6
+
+- **Conflicts grouped by the mod that wins**: the Conflicts tab in MOD DETAILS groups the files by the mod that wins them now. WIN ALL n AGAINST ‹MOD› makes the selected mod win exactly the files of that group in one click, LOAD BEFORE ‹MOD› appears once per group where `.archive` files are involved, big groups show five files and "show all", and the files this mod already wins are folded at the end.
+- **Leftover folders in the library**: Settings › Game & library shows folders in the library that belong to no mod, with their count and size, and deletes them after one question. Each folder is checked again right before it goes; one in use by another program is kept and reported, and nothing is offered while AFTERLIFE is busy with the library or for anything changed in the last ten minutes.
+- **Restoring from Removed is near instant on the same disk**: files go back by one rename each, without being read. The list of a removal is written to disk before it replaces the old one, a file whose place in Removed is taken no longer stops the whole removal (it stays in the game and is listed as skipped), and a restore cut short is finished by the next one.
+- **Mod Manager Download during the first scan**: a link clicked while the library is still being scanned now waits until it is ready, so its message is no longer covered by "Ready". When the setup refuses the Nexus key, a waiting link says why first and then asks for the key.
+- **Faster deployment plan**: building what goes into the game groups and sorts the files of the mods once instead of twice.
+- **Website**: the user guide is eight chapter pages with a side menu, previous and next links and an "Everything on one page" version; old links to sections of the guide still lead to the right place. The home page's links to the guide, the FAQ and the screenshots stay on the site, and an unknown address gets a "Page not found" page instead of the home page.
+
 ## 1.0.0-beta.5
 
 - **Moving files to Removed is much faster on the same disk**: when the library sits on the same disk as the game, files you take out of the game (Scan manual mods, leftovers, files of a deleted mod) are moved in one step instead of being copied and checked three times, so tens of gigabytes take a fraction of the time. On another disk, or when a file is locked or changed meanwhile, AFTERLIFE falls back to the careful copy as before; restoring works the same.
