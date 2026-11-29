@@ -374,9 +374,7 @@ public sealed partial class MainViewModel
             foreach (var f in batch.Files.Take(9)) AddBreachLine($"> RESTORE {f.Path}", Tone.Info);
             EndBreach(r.Skipped.Count == 0, $"{Plural.Of(r.Moved, "file")} restored");
             await RefreshAsync();
-            Say(r.Skipped.Count == 0 ? $"{batch.Label} is back in the game."
-                : $"Restored {Plural.Of(r.Moved, "file")}. Skipped {r.Skipped.Count} because a file with the same name is in the game now: {string.Join(", ", r.Skipped.Take(3))}.",
-                r.Skipped.Count == 0 ? Tone.Ok : Tone.Warn);
+            Say(r.RestoreMessage(batch.Label), r.Skipped.Count == 0 ? Tone.Ok : Tone.Warn);
         }
         catch { EndBreach(false, "stopped"); throw; }
     });

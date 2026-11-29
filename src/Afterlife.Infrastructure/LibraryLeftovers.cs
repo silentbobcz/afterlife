@@ -33,8 +33,13 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
     /// <summary>Shown where a folder holds nothing a name can be read from.</summary>
     public const string NoName = "no name found";
 
-    // exactly what PackageLibrary creates; a folder somebody copied or renamed by hand is never ours to judge
-    private static readonly Regex IdPattern = new("^pkg-[0-9a-f]{12}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    // Exactly what PackageLibrary creates, also under the name a folder carries while its mod is being deleted
+    // (a delete that could not finish leaves it so); a folder somebody copied or renamed by hand is never ours to judge.
+    private static readonly Regex IdPattern = new("^(" + Regex.Escape(LibraryPaths.DeletingPrefix) + ")?pkg-[0-9a-f]{12}$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    /// <summary>The package a folder name stands for: the name itself, or what follows the deleting prefix.</summary>
+    private static string PackageOf(string folder) =>
+        folder.StartsWith(LibraryPaths.DeletingPrefix, StringComparison.OrdinalIgnoreCase) ? folder[LibraryPaths.DeletingPrefix.Length..] : folder;
 
     private const string Busy = "AFTERLIFE is working with the library, or its records could not be read";
 
@@ -58,7 +63,7 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
                 foreach (var dir in Directory.EnumerateDirectories(paths.Packages))
                 {
                     var id = Path.GetFileName(dir);
-                    if (!IdPattern.IsMatch(id) || used.Contains(id)) continue;
+                    if (!IdPattern.IsMatch(id) || used.Contains(PackageOf(id))) continue;
                     if (Inspect(paths.PackageRoot(id)) is { HasLink: false } tree && !IsYoung(tree))
                         found.Add(new LeftoverFolder(id, ReadName(paths.PackageRoot(id)), tree.Bytes, tree.Newest));
                 }
@@ -117,7 +122,7 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
         // the records are read again for every folder: a mod recorded since the list was shown keeps its files
         var used = UsedIds();
         if (used is null) return (null, Keep(Busy));
-        if (used.Contains(id)) return (null, Keep("it belongs to a mod now"));
+        if (used.Contains(PackageOf(id))) return (null, Keep("it belongs to a mod now"));
         var tree = Inspect(root);
         if (tree is null) return (null, Keep("it could not be read"));
         if (tree.HasLink) return (null, Keep("it holds a link to another place"));
