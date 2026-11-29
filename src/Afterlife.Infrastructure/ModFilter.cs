@@ -17,13 +17,25 @@ public static class ModFilter
     public const string Core = "block:core", Collection = "block:collection", Mods = "block:mods";
     public static string Tag(string label) => "tag:" + label;
 
+    // The three "needs attention" marks. The filter and the counts in the chapter headers both ask here, so a
+    // header never shows a number the filter cannot find.
+
+    /// <summary>A newer file is offered on Nexus.</summary>
+    public static bool NeedsUpdate(ModOverview o) => o.Update is not null;
+
+    /// <summary>A file conflict waits for a winner; a file lost to a chosen winner is decided, not a conflict.</summary>
+    public static bool NeedsConflict(ModOverview o) => o.State == ModState.Conflict;
+
+    /// <summary>Held back by a missing requirement, or a required mod is not in the library or not switched on.</summary>
+    public static bool NeedsMissing(ModOverview o) => o.State == ModState.MissingRequirement || o.Missing.Count > 0;
+
     public static HashSet<string> Facets(ModOverview o, ModBlock block, IEnumerable<string> tags)
     {
         var f = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { o.Wanted ? On : Off };
         if (o.State is ModState.PendingAdd or ModState.PendingUpdate or ModState.PendingRemoval) f.Add(Pending);
-        if (o.Update is not null) f.Add(Update);
-        if (o.State == ModState.Conflict) f.Add(Conflict);
-        if (o.State == ModState.MissingRequirement || o.Missing.Count > 0) f.Add(Missing);
+        if (NeedsUpdate(o)) f.Add(Update);
+        if (NeedsConflict(o)) f.Add(Conflict);
+        if (NeedsMissing(o)) f.Add(Missing);
         f.Add(block switch { ModBlock.Core => Core, ModBlock.Collection => Collection, _ => Mods });
         foreach (var t in tags) f.Add(Tag(t));
         return f;

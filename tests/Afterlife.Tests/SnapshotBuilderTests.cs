@@ -120,6 +120,56 @@ public class SnapshotBuilderTests
         }
     }
 
+    private static ProfileState On(params string[] ids) =>
+        ids.Aggregate(ProfileState.Create("test", "Test"), (p, id) => p.WithEntry(id, true));
+
+    private const string SharedArchive = "archive/pc/mod/shared.archive";
+
+    /// <summary>
+    /// Two mods bring the same archive path with different content. The game folder holds one file per path, so the
+    /// order of the mods and the archive order cannot decide it: both stay out until a winner is chosen.
+    /// </summary>
+    [Fact]
+    public void The_order_does_not_decide_a_same_path_archive_conflict_and_a_winner_choice_does()
+    {
+        var none = new Dictionary<string, string>();
+        foreach (var order in new[] { new[] { "K", "I" }, new[] { "I", "K" } })
+        {
+            var profile = On(order) with { ArchiveOrder = new ArchiveOrderSettings(true, ["shared.archive"], true, false) };
+
+            var undecided = SnapshotBuilder.Build(Inputs(profile, none), "s");
+            Assert.Empty(undecided.IncludedPackages);
+            Assert.Equal(["I", "K"], undecided.ExcludedPackages.Order());
+            Assert.Empty(undecided.Files);
+            Assert.Equal(2, undecided.Issues.Count(i => i.Kind == IssueKind.FileConflict));
+
+            foreach (var winner in order)
+            {
+                var decided = SnapshotBuilder.Build(Inputs(profile.WithWinner(SharedArchiveKey, winner), none), "s");
+                Assert.Empty(decided.ExcludedPackages);
+                Assert.Equal(winner, decided.Files.Single(f => f.Path == SharedArchive).OwnerPackageId);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_rule_naming_a_switched_off_winner_is_ignored()
+    {
+        var none = new Dictionary<string, string>();
+        // J has the path too, but it is off: the rule that names it decides nothing between K and I
+        var profile = On("K", "I").WithEntry("J", false).WithWinner(SharedArchiveKey, "J");
+
+        var snapshot = SnapshotBuilder.Build(Inputs(profile, none), "s");
+
+        Assert.Equal(["I", "K"], snapshot.ExcludedPackages.Order());
+        Assert.Empty(snapshot.Files);
+
+        // switched on again, the same rule counts: J wins, and K (same content as J) and I stay in
+        var on = SnapshotBuilder.Build(Inputs(profile.WithEntry("J", true), none), "s");
+        Assert.Empty(on.ExcludedPackages);
+        Assert.Equal("J", on.Files.Single(f => f.Path == SharedArchive).OwnerPackageId);
+    }
+
     private static List<string> Describe(IEnumerable<DesiredFile> files) =>
         files.Select(f => $"{f.Path}|{f.Hash}|{f.Size}|{f.OwnerPackageId}|{f.StoredPath}|{string.Join(",", f.Providers)}").ToList();
 

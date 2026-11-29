@@ -10,9 +10,6 @@ public sealed record ConflictGroup(ConflictGroupKind Kind, string? WinnerId, str
 {
     public int Count => Files.Count;
 
-    /// <summary>Files the load order decides (an <c>.archive</c> directly in <c>archive/pc/mod</c>).</summary>
-    public int ArchiveCount => Files.Count(f => LoadOrder.IsOrderedArchive(f.Path));
-
     public IReadOnlyList<string> Paths => Files.Select(f => f.Path).ToList();
 
     /// <summary>WIN ALL n AGAINST ‹MOD›: another mod wins more than one file.</summary>
@@ -20,12 +17,6 @@ public sealed record ConflictGroup(ConflictGroupKind Kind, string? WinnerId, str
 
     /// <summary>USE THIS MOD FOR THESE n FILES: more than one file whose providers are all held back.</summary>
     public bool OffersUseForThese => Kind == ConflictGroupKind.HeldBack && Count > 1;
-
-    /// <summary>One LOAD BEFORE for the whole group; a one-file group keeps it on its row instead.</summary>
-    public bool OffersGroupLoadBefore => OffersWinAll && ArchiveCount > 0;
-
-    /// <summary>LOAD BEFORE on the row: the only file of a group, an ordered archive another mod wins.</summary>
-    public bool OffersRowLoadBefore => Kind == ConflictGroupKind.OtherMod && Count == 1 && ArchiveCount == 1;
 
     /// <summary>The files shown before "show all n"; the files this mod wins are folded as a whole instead.</summary>
     public IReadOnlyList<ConflictInfo> Shown => Kind == ConflictGroupKind.ThisMod ? Files : Files.Take(ConflictGrouping.FoldAfter).ToList();
@@ -37,6 +28,8 @@ public sealed record ConflictGroup(ConflictGroupKind Kind, string? WinnerId, str
 /// <summary>
 /// The Conflicts tab of MOD DETAILS groups the files of the selected mod by the mod that wins them now, so one click
 /// can win against one mod. Grouping and every text of the tab live here; pure, so it is tested without the window.
+/// A file with the same path is decided only by the winner choice, for an <c>.archive</c> too: the game folder holds
+/// one file per path, so the load order has nothing to choose between. The tab therefore offers no reordering.
 /// </summary>
 public static class ConflictGrouping
 {
@@ -99,16 +92,15 @@ public static class ConflictGrouping
 
     public static string Header(ConflictGroup g) => Who(g) + " " + Wins(g);
 
+    /// <summary>Under a group another mod wins: where the decision is made.</summary>
+    public const string WinnerChoiceDecides = "only the winner choice decides · the load order does not";
+
     /// <summary>The line under the header; null for a one-file group of another mod or of nobody.</summary>
     public static string? Line(ConflictGroup g)
     {
         if (g.Kind == ConflictGroupKind.ThisMod) return "nothing to do · click to see them";
         if (g.Count < 2) return null;
-        if (g.Kind == ConflictGroupKind.HeldBack) return "the mods that provide them are held back";
-        var k = g.ArchiveCount;
-        return k == g.Count ? "all .archive · load order decides"
-            : k > 0 ? $"{k} of {g.Count} are .archive · load order decides only those"
-            : "no .archive · only the winner choice decides";
+        return g.Kind == ConflictGroupKind.HeldBack ? "the mods that provide them are held back" : WinnerChoiceDecides;
     }
 
     /// <summary>The group button: WIN ALL n AGAINST ‹MOD›, or USE THIS MOD FOR THESE n FILES for the held-back group.</summary>
@@ -125,30 +117,46 @@ public static class ConflictGrouping
         ? $"{mod} now wins {g.Count} conflicting {Plural.Word(g.Count, "file")}. Apply to update the game."
         : $"{mod} now wins {Plural.Of(g.Count, "file")} against {Who(g)}. Apply to update the game.";
 
-    public static string LoadBeforeLabel(string winnerName) => "LOAD BEFORE " + Upper(winnerName);
+    public const string WinnerChosen = "Winner chosen. Apply to update the game.";
 
-    public static string LoadBeforeTip(ConflictGroup g, string mod)
+    /// <summary>
+    /// What is left for a mod that is still in conflict after a winner choice: how many of its files have no winner
+    /// yet and which button takes them. <paramref name="conflicts"/> are the conflicts of the mod after the choice.
+    /// </summary>
+    public static string StillUndecided(string mod, IReadOnlyList<ConflictInfo> conflicts)
     {
-        var k = g.ArchiveCount;
-        var head = $"Moves {mod} just before {Who(g)} in the load order (into its category if it has another one).";
-        return k == g.Count
-            ? $"{head} Then it wins all {g.Count} .archive {Plural.Word(g.Count, "file")}."
-            : $"{head} That decides the {k} .archive {Plural.Word(k, "file")} only; for the other {g.Count - k} use WIN ALL.";
+        var left = conflicts.Count(c => c.Undecided);
+        if (left == 0) return $"{mod} is still held back by a conflict; see its Conflicts tab.";
+        var groups = Group(conflicts);
+        var all = ShowUseForAll(groups) ? $", or {UseForAllLabel(LosingPaths(groups).Count)} at the top of the tab" : "";
+        return $"{mod} is still held back: {Plural.Of(left, "more file")} {Plural.Word(left, "has", "have")} no winner yet. "
+            + $"Press USE THIS MOD on {(left == 1 ? "that file" : "each of them")}{all}.";
     }
+
+    /// <summary>The status line after USE THIS MOD on one row.</summary>
+    public static string WinnerChosenStatus(string mod, IReadOnlyList<ConflictInfo> conflicts, bool stillInConflict) =>
+        stillInConflict ? "Winner chosen. " + StillUndecided(mod, conflicts) : WinnerChosen;
 
     public static string ShowAllLabel(ConflictGroup g) => $"show all {g.Count}";
 
     /// <summary>
     /// The text under a path: "this mod wins · also in A, B"; "now from Winner" with "· also in X" when a third mod
-    /// has the file too; for the held-back group "now from nobody (held back) · provided by A, B".
+    /// has the file too; for the held-back group "now from nobody (held back) · provided by A, B". A chosen winner
+    /// that another conflict still holds back is "chosen", not "now from": its file is not in the game yet.
     /// </summary>
     public static string RowDetail(ConflictInfo c, ConflictGroup g, string mod)
     {
-        if (c.ThisModWins) return $"this mod wins · also in {string.Join(", ", c.Providers.Where(n => n != mod))}";
+        const string waits = "in the game once its other conflicts are decided";
+        if (c.ThisModWins)
+        {
+            var mine = c.WinnerHeldBack ? "this mod is chosen · " + waits : "this mod wins";
+            return $"{mine} · also in {string.Join(", ", c.Providers.Where(n => n != mod))}";
+        }
         if (g.Kind == ConflictGroupKind.HeldBack) return $"now from nobody (held back) · provided by {string.Join(", ", c.Providers)}";
         var winner = Who(g);
         var others = c.Providers.Where(n => n != mod && n != winner).ToList();
-        return others.Count == 0 ? $"now from {winner}" : $"now from {winner} · also in {string.Join(", ", others)}";
+        var now = c.WinnerHeldBack ? $"{winner} is chosen · {waits}" : $"now from {winner}";
+        return others.Count == 0 ? now : $"{now} · also in {string.Join(", ", others)}";
     }
 
     /// <summary>Mod names are upper-cased inside buttons.</summary>

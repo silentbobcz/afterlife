@@ -5,7 +5,7 @@ namespace Afterlife.App.ViewModels;
 
 /// <summary>
 /// Moving mods in the load order without the mouse: Ctrl+Up / Down by one row, Ctrl+Home / End to the start or
-/// end of the section, and LOAD BEFORE in the Conflicts tab of the details.
+/// end of the section.
 /// </summary>
 public sealed partial class MainViewModel
 {
@@ -33,15 +33,4 @@ public sealed partial class MainViewModel
         if (order.SequenceEqual(current)) return;
         await ApplyLayoutAsync(_layout, order, "Load order changed.");
     });
-
-    /// <summary>
-    /// The row of the mod <paramref name="winnerId"/> (the package that now wins the file) when a mod can be moved
-    /// before it; the rule is <see cref="LoadBeforeRule.Target{T}"/>. Null with mods off or for a null id.
-    /// </summary>
-    public ModRowVm? LoadBeforeTarget(string modId, string? winnerId) =>
-        IsModsOff ? null : LoadBeforeRule.Target(Mods, m => new LoadBeforeSlot(m.PackageId, m.CanToggle, m.IsCore,
-            m.Overview.Package.LayerOfModId is not null, m.InModsBlock, m.InNewBlock), modId, winnerId);
-
-    /// <summary>Moves a mod to just before another one, into its category if that is another one (like a drop on its row).</summary>
-    public Task LoadBeforeAsync(string modId, string otherId) => MoveModsAsync([modId], otherId, after: false);
 }

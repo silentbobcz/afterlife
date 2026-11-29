@@ -69,6 +69,63 @@ public class ModFilterTests
         Assert.Contains(ModFilter.Off, off);
         Assert.Contains(ModFilter.Core, off);
     }
+
+    [Fact]
+    public void The_conflict_facet_and_the_header_count_ask_the_same_question()
+    {
+        const string shared = "archive/pc/mod/shared.archive";
+        using var t = new TestEnv();
+        var a = t.ImportZip("A", (shared, "A"), ("archive/pc/mod/a.archive", "a"));
+        var b = t.ImportZip("B", (shared, "B"), ("archive/pc/mod/b.archive", "b"));
+        var c = t.ImportZip("C", ("archive/pc/mod/c.archive", "c"));
+        var ids = new[] { a.PackageId, b.PackageId, c.PackageId };
+        var profile = t.C.SelectedProfile.Id;
+        t.C.SetEnabledMany(profile, ids, true);
+
+        // what the header counts (NeedsConflict) is what the filter finds (the facet), for every mod
+        List<string> InConflict()
+        {
+            var mods = OverviewBuilder.Build(t.C).Mods;
+            Assert.All(mods, m =>
+            {
+                var f = ModFilter.Facets(m, ModBlock.Mods, []);
+                Assert.Equal(ModFilter.NeedsConflict(m), f.Contains(ModFilter.Conflict));
+                Assert.Equal(ModFilter.NeedsMissing(m), f.Contains(ModFilter.Missing));
+                Assert.Equal(ModFilter.NeedsUpdate(m), f.Contains(ModFilter.Update));
+            });
+            return mods.Where(ModFilter.NeedsConflict).Select(m => m.Package.PackageId).Order().ToList();
+        }
+
+        Assert.Equal(new[] { a.PackageId, b.PackageId }.Order().ToList(), InConflict());
+
+        t.C.UpdateSelected(p => p.WithWinner(GamePath.Parse(shared).Key, a.PackageId));
+        Assert.Empty(InConflict());
+        t.ApplyOk();
+
+        // all off, apply, all on: the choice is kept, so nothing is in conflict and nothing is counted
+        t.C.SetEnabledMany(profile, ids, false);
+        t.ApplyOk();
+        Assert.Empty(InConflict());
+        t.C.SetEnabledMany(profile, ids, true);
+        Assert.Empty(InConflict());
+        t.ApplyOk();
+        Assert.Empty(InConflict());
+        Assert.Equal("A", t.Read(shared));
+    }
+
+    [Fact]
+    public void A_mod_held_back_for_a_requirement_counts_as_missing()
+    {
+        var p = new PackageManifest("x", "mod-x", "X", "1.0", PackageOrigin.Manual, null, "d",
+            [new PackageFile("a", "archive/pc/mod/x.archive", "h", 1)], [], [], null, null, null, null, null, DateTimeOffset.UnixEpoch);
+        ModOverview With(ModState state) => new(p, true, false, false, state, "", Tone.Neutral, false, "", [], [], [], []);
+
+        Assert.True(ModFilter.NeedsMissing(With(ModState.MissingRequirement)));
+        Assert.False(ModFilter.NeedsMissing(With(ModState.Deployed)));
+        Assert.True(ModFilter.NeedsConflict(With(ModState.Conflict)));
+        Assert.False(ModFilter.NeedsConflict(With(ModState.HeldBack)));
+        Assert.False(ModFilter.NeedsUpdate(With(ModState.Conflict)));
+    }
 }
 
 public class ModSortTests

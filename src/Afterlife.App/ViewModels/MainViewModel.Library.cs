@@ -162,15 +162,24 @@ public sealed partial class MainViewModel
     {
         await _host.RunAsync(c => c.UpdateSelected(p => paths.Aggregate(p, (acc, path) => acc.WithWinner(GamePath.Parse(path).Key, packageId))));
         await RefreshAsync();
-        Say(status ?? $"{name} now wins {paths.Count} conflicting {Plural.Word(paths.Count, "file")}. Apply to update the game.", Tone.Info);
+        var text = status ?? $"{name} now wins {paths.Count} conflicting {Plural.Word(paths.Count, "file")}. Apply to update the game.";
+        var left = StillInConflict(packageId);
+        if (left is null) Say(text, Tone.Info);
+        else Say(text + " " + ConflictGrouping.StillUndecided(left.Package.ModName, left.Conflicts), Tone.Warn);
     });
 
     public Task SetWinnerAsync(string path, string packageId) => RunUiAsync(async () =>
     {
         await _host.RunAsync(c => c.UpdateSelected(p => p.WithWinner(GamePath.Parse(path).Key, packageId)));
         await RefreshAsync();
-        Say("Winner chosen. Apply to update the game.", Tone.Info);
+        var left = StillInConflict(packageId);
+        if (left is null) Say(ConflictGrouping.WinnerChosen, Tone.Info);
+        else Say(ConflictGrouping.WinnerChosenStatus(left.Package.ModName, left.Conflicts, stillInConflict: true), Tone.Warn);
     });
+
+    /// <summary>The mod when it is still in conflict after a winner choice, so the status can say what is left.</summary>
+    private ModOverview? StillInConflict(string packageId) =>
+        _overview?.Mods.FirstOrDefault(m => m.Package.PackageId == packageId && ModFilter.NeedsConflict(m));
 
     public Task RemoveFromLibraryAsync(string packageId, string name) => DeleteManyAsync([packageId]);
 

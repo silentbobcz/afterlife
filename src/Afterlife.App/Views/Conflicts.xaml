@@ -4,7 +4,7 @@
     <!-- Conflicts tab of MOD DETAILS (ConflictsVm): the files of the selected mod grouped by the mod that wins them now,
          as in variant 1 of docs/previews/conflicts-per-mod.html. -->
 
-    <!-- one file: path, who has it, USE THIS MOD; LOAD BEFORE only in a one-file group -->
+    <!-- one file: path, who has it, USE THIS MOD -->
     <DataTemplate x:Key="ConflictRowTemplate" DataType="{x:Type vm:ConflictVm}">
         <Border Margin="0,0,0,6" Padding="12,8" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1">
             <StackPanel>
@@ -12,12 +12,8 @@
                 <TextBlock Margin="0,2,0,0" Style="{StaticResource Meta}" FontSize="11.5" Text="{Binding Detail}" />
                 <WrapPanel Margin="0,6,0,0" Orientation="Horizontal"
                            Visibility="{Binding UseThis, Converter={StaticResource NullToVis}}">
-                    <Button Margin="0,0,8,0" Style="{StaticResource AccentButton}" Command="{Binding UseThis}" Content="USE THIS MOD" />
-                    <Button MaxWidth="300" Style="{StaticResource AccentButton}" Command="{Binding LoadBefore}"
-                            ToolTip="Moves this mod just before the mod that wins this file in the load order (into its category if it has another one)"
-                            Visibility="{Binding LoadBefore, Converter={StaticResource NullToVis}}">
-                        <TextBlock Text="{Binding LoadBeforeLabel}" TextTrimming="CharacterEllipsis" />
-                    </Button>
+                    <Button Style="{StaticResource AccentButton}" Command="{Binding UseThis}" Content="USE THIS MOD"
+                            ToolTip="The file of this mod goes into the game for this path. Apply to update the game." />
                 </WrapPanel>
             </StackPanel>
         </Border>
@@ -60,10 +56,6 @@
                         <Button Margin="0,0,8,8" MaxWidth="300" Style="{StaticResource AccentButton}" Command="{Binding WinAllCommand}" ToolTip="{Binding WinAllTip}"
                                 Visibility="{Binding WinAllCommand, Converter={StaticResource NullToVis}}">
                             <TextBlock Text="{Binding WinAllLabel}" TextTrimming="CharacterEllipsis" />
-                        </Button>
-                        <Button Margin="0,0,8,8" MaxWidth="300" Style="{StaticResource AccentButton}" Command="{Binding LoadBeforeCommand}" ToolTip="{Binding LoadBeforeTip}"
-                                Visibility="{Binding LoadBeforeCommand, Converter={StaticResource NullToVis}}">
-                            <TextBlock Text="{Binding LoadBeforeLabel}" TextTrimming="CharacterEllipsis" />
                         </Button>
                     </WrapPanel>
                     <ItemsControl ItemsSource="{Binding Shown}" ItemTemplate="{StaticResource ConflictRowTemplate}" Focusable="False" />

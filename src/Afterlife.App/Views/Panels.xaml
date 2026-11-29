@@ -477,9 +477,9 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <ContentControl Focusable="False" VerticalAlignment="Center">
-                    <TextBlock Style="{StaticResource Mono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource T}" Text="LOAD BEFORE" />
+                    <TextBlock Style="{StaticResource Mono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource T}" Text="CONFLICTS" />
                 </ContentControl>
-                <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Text="In the Conflicts tab of a mod: puts it just before the mod that wins a conflicting .archive file, so it wins that file instead." />
+                <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Text="When two mods bring a file with the same path, the Conflicts tab of a mod chooses the winner: USE THIS MOD for one file, WIN ALL for the files one other mod wins. The load order does not decide these files." />
             </Grid>
             <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>

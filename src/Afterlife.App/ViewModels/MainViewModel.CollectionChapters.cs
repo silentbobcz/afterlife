@@ -29,9 +29,10 @@ public sealed partial class MainViewModel
         {
             var inChapter = rows.Where(inIt).ToList();
             ICommand Show(Func<ModRowVm, bool> f) => new RelayCommand(() => ShowInChapter(inChapter.FirstOrDefault(f)));
-            static bool Upd(ModRowVm r) => r.Overview.Update is not null;
-            static bool Con(ModRowVm r) => r.Overview.State == ModState.Conflict; // a file lost to a chosen winner is decided, not a conflict
-            static bool Mis(ModRowVm r) => r.Overview.Missing.Count > 0;
+            // the same three questions the filter panel asks, so a count always equals what its filter shows
+            static bool Upd(ModRowVm r) => ModFilter.NeedsUpdate(r.Overview);
+            static bool Con(ModRowVm r) => ModFilter.NeedsConflict(r.Overview);
+            static bool Mis(ModRowVm r) => ModFilter.NeedsMissing(r.Overview);
             vm.Updates = inChapter.Count(Upd); vm.Conflicts = inChapter.Count(Con); vm.Missing = inChapter.Count(Mis);
             vm.ShowUpdateCommand = Show(Upd); vm.ShowConflictCommand = Show(Con); vm.ShowMissingCommand = Show(Mis);
             vm.WatchRows(inChapter.Where(Visible).ToList()); // the header selects what the search shows

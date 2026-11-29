@@ -5,8 +5,8 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Afterlife.App.ViewModels;
 
-/// <summary>One conflicting file: USE THIS MOD on every file another mod or nobody wins; LOAD BEFORE only in a one-file group.</summary>
-public sealed record ConflictVm(string Path, string Detail, bool ThisModWins, ICommand? UseThis, ICommand? LoadBefore = null, string? LoadBeforeLabel = null);
+/// <summary>One conflicting file: USE THIS MOD on every file another mod or nobody wins.</summary>
+public sealed record ConflictVm(string Path, string Detail, bool ThisModWins, ICommand? UseThis);
 
 /// <summary>
 /// The Conflicts tab of MOD DETAILS: the files of the selected mod grouped by the mod that wins them now
@@ -39,7 +39,7 @@ public sealed class ConflictsVm
         : "Same file path in more than one mod. Archive contents are not analyzed.";
 }
 
-/// <summary>The files one winner has: header, the line under it, WIN ALL and LOAD BEFORE for the group, the rows with "show all n".</summary>
+/// <summary>The files one winner has: header, the line under it, WIN ALL for the group, the rows with "show all n".</summary>
 public sealed partial class ConflictGroupVm : ObservableObject
 {
     public ConflictGroupVm(ConflictGroup g, string modId, string modName, MainViewModel main)
@@ -58,25 +58,12 @@ public sealed partial class ConflictGroupVm : ObservableObject
             WinAllLabel = ConflictGrouping.WinAllLabel(g);
             WinAllTip = ConflictGrouping.WinAllTip(g, modName);
         }
-        // the winner must be a mod this one can sit next to (LoadBeforeTarget); otherwise no button
-        var target = g.OffersGroupLoadBefore || g.OffersRowLoadBefore ? main.LoadBeforeTarget(modId, g.WinnerId) : null;
-        ICommand? loadBefore = target is null ? null : new AsyncRelayCommand(() => main.LoadBeforeAsync(modId, target.PackageId));
-        string? loadBeforeLabel = target is null ? null : ConflictGrouping.LoadBeforeLabel(ConflictGrouping.Who(g));
-        if (g.OffersGroupLoadBefore && loadBefore is not null)
-        {
-            LoadBeforeCommand = loadBefore;
-            LoadBeforeLabel = loadBeforeLabel;
-            LoadBeforeTip = ConflictGrouping.LoadBeforeTip(g, modName);
-        }
-        var rowLoadBefore = g.OffersRowLoadBefore ? loadBefore : null;
 
         ConflictVm Row(ConflictInfo c) => new(
             c.Path,
             ConflictGrouping.RowDetail(c, g, modName),
             c.ThisModWins,
-            c.ThisModWins ? null : new AsyncRelayCommand(() => main.SetWinnerAsync(c.Path, modId)),
-            rowLoadBefore,
-            rowLoadBefore is null ? null : loadBeforeLabel);
+            c.ThisModWins ? null : new AsyncRelayCommand(() => main.SetWinnerAsync(c.Path, modId)));
         Shown = g.Shown.Select(Row).ToList();
         Folded = g.Folded.Select(Row).ToList();
         ShowAllLabel = ConflictGrouping.ShowAllLabel(g);
@@ -93,9 +80,6 @@ public sealed partial class ConflictGroupVm : ObservableObject
     public ICommand? WinAllCommand { get; }
     public string? WinAllLabel { get; }
     public string? WinAllTip { get; }
-    public ICommand? LoadBeforeCommand { get; }
-    public string? LoadBeforeLabel { get; }
-    public string? LoadBeforeTip { get; }
 
     public IReadOnlyList<ConflictVm> Shown { get; }
     public IReadOnlyList<ConflictVm> Folded { get; }
