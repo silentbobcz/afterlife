@@ -20,14 +20,14 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty, grafika-cyberpunk (sources in `D:/
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| O33 | sub-Opus | Split the user guide into eight web pages | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
-| O34 | sub-Opus | Conflicts tab grouped by the winning mod (B12, variant 1) | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
-| F7 | sub-Fable | Leftover folders of the library: find, show in Settings, delete after one question (B13, variant 1) | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
-| F8 | sub-Fable | Removed: restore by rename on the same disk, safer manifest, occupied target | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
-| O35 | sub-Opus | Snapshot sorts and groups the files once instead of twice (E11) | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
-| O36 | sub-Opus | Leftovers of O29: links during the first scan, the reason a key was refused | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
-| S3 | sub-Sonnet | A 404 page for the website | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
-| F-check | sub-Fable | Final check of the batch | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
+| O33 | sub-Opus | Split the user guide into eight web pages | ✅ checked |
+| O34 | sub-Opus | Conflicts tab grouped by the winning mod (B12, variant 1) | ✅ checked |
+| F7 | sub-Fable | Leftover folders of the library: find, show in Settings, delete after one question (B13, variant 1) | ✅ checked |
+| F8 | sub-Fable | Removed: restore by rename on the same disk, safer manifest, occupied target | ✅ checked |
+| O35 | sub-Opus | Snapshot sorts and groups the files once instead of twice (E11) | ✅ checked |
+| O36 | sub-Opus | Leftovers of O29: links during the first scan, the reason a key was refused | ✅ checked |
+| S3 | sub-Sonnet | A 404 page for the website | ✅ checked |
+| F-check | sub-Fable | Final check of the batch | ✅ checked |
 
 O33, O34, F7, F8, O35 and O36 touch different files and can run side by side. S3 changes `site/` like O33: start it after O33 is committed. O34 returns its text for the guide; the production session puts it into the Conflicts section of the right chapter after O33.
 
@@ -137,3 +137,21 @@ Nakonec nech sub-agenta Fable zkontrolovat, co ostatní sub-agenti provedli (F7 
 ```
 
 One package by hand: "Read `D:/_AI/afterlife/repo/FRONTA.md` and do package O34."
+
+## Handovers (29 November, production session)
+
+Checks for the whole batch: CI on `batch-7` (`dotnet test`, build of both editions); the first two runs failed on O34 (plural, test data, see O34), the third is the reference. `/code-review` found two things (an upper-case plural on the F7 dialog button, conflict paths parsed twice), both fixed.
+
+**O33** (sub-Opus) — done. Commits 0395ced, a6e5832 (Conflicts text from O34). Checklist of plan 8 all ticked: build 0 broken (15 pages with S3, 540 links, 33 old anchors), redirects tried on a local server, no sideways scroll at 375 px, chapters under 12 kB, nothing under `src/` or `tests/`. Decided: the contents lists only `##` sections (to stay near 3 kB; it is 3090 B), "section N" became named links, three FAQ lines reworded, a `Next: [Contents]` line in the last chapter, an `h4` rule, a size rule for chapters in `CLAUDE.md`. Found outside: home page links to the guide, FAQ and screenshots were GitHub blob links (404) on `main`; fixed in `build.mjs` and guarded by the link check. Not verified: Cloudflare (`/guide` vs `/guide.html`), the old pages.dev address → A33.
+
+**O34** (sub-Opus) — done, fixed in production. Commits a232fd9, f526a05, 3 later fixes. The grouping, texts, WIN ALL path and XAML bindings passed the final check. CI and the production session found that the overview only listed files with identical content plus the one path that blocked a mod, so a file lost to a chosen winner vanished and the groups could hardly form: `OverviewBuilder.Conflicts` now lists every path an enabled mod shares with another enabled mod, with the snapshot's owner as winner; the collection chapter counts a mod as a conflict only by its state. Also: `FILEs` in two labels, and the end-to-end test used tweak files, which need TweakXL. Decided by the helper: biggest group first, line under the header only for groups over one file, "show all" opens once, LOAD BEFORE per group needs an archive. Not verified: the window → A35. `Overview.cs` is 680 lines (over the 600 rule; split in the backlog).
+
+**F7** (sub-Fable) — done; checked by the production session by diff and CI. Commit 174c996 + plural fix. Safety: only `pkg-` + 12 hex folders; id matched without case against records and every reference (profiles, ledger, last 3 generations, collections); nothing listed without a readable store, with an unfinished operation, under the install lock, for anything changed in 10 minutes or holding a link; delete re-checks each folder and opens every file exclusively first, deletes non-recursively, logs to `ActivityLog`. Gap: `PackageLibrary.Import` takes no install lock (the coordinator runs one call at a time; 10 minutes and the re-check cover it). Not verified: the window, Explorer, a real library → A36.
+
+**F8** (sub-Fable) — done; checked by the production session by diff and CI. Commit a9664e6. Restore by one rename on the same volume (size checked, no read), else copy, hash, no-overwrite move; a target that already holds the removed content settles the entry (finishes a restore cut short); manifest flushed before its rename; an occupied place in the batch skips that file; a path given twice is stored once. Production fix: the junction check now runs before the occupied-target check. Two F6 tests and one scan test adapted to the new behaviour. Reads per file: restore by rename 0, by copy 2. Not verified: speed on a real disk, two drives → A37.
+
+**O35** (sub-Opus) — done. Commit 15fab85. Output identical (final check traced it line by line); one grouping and sort fewer per build; new `SnapshotBuilderTests`, no existing test changed.
+
+**O36** (sub-Opus) — done. Commit ad64ac7 + f526a05. Links wait until `LibraryOpenedAsync`; a refused setup key: one message, reason first. Final check found that a failing first scan after the setup left links queued for the session; fixed. Not verified: the window → A31 (steps updated).
+
+**S3** (sub-Sonnet) — done. Commit 1ec72cb. `dist/404.html` with root-absolute links and noindex; the link check enforces both. Not verified: Cloudflare serving it → A33.

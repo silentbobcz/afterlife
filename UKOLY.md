@@ -1,11 +1,11 @@
 # AFTERLIFE: what waits for you
 
 Last change: 29 November 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A34 B15 C13 D8 · packages S4 O37 F9
+Next free numbers: A38 B15 C13 D8 · packages S4 O37 F9
 
-**State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batch 6 is merged into the local `main` as **1.0.0-beta.5** (faster move to Removed, links from the first-run setup, texts, two refactors), not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A32. The Nexus login button stays hidden until the Client ID arrives (D7).
+**State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batches 6 and 7 are merged into the local `main` as **1.0.0-beta.6** (beta.5 was never released): Conflicts grouped by the winning mod, leftover folders, restore by rename, the guide in eight pages, a 404 page. Not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A37. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`): batch 7, built 29 November, not started yet (guide split O33, Conflicts tab O34, leftover folders F7, restore by rename F8, O35, O36, 404 page S3). The start sentence is at the end of that file; paste it into a new session with Claude Opus.
+**Queue for the models:** no batch runs; notes wait in `ZASOBNIK.md` (outside the repository). Batch 7 is in `archiv/FRONTA-7-davka.md`.
 
 ## A. Try
 
@@ -15,9 +15,12 @@ Next free numbers: A34 B15 C13 D8 · packages S4 O37 F9
 | A28 | One window with Mod Manager Download (O28) | Test build of the full edition (`AFTERLIFE-full-test`) and Nexus Mods | 1. Spusť AFTERLIFE normálně a rychle za sebou klikni na Mod Manager Download u tří různých modů: zůstane jedno okno a přijdou tři stažení. 2. Zavři AFTERLIFE, spusť ho pravým tlačítkem přes „Spustit jako správce“ a zopakuj to. Napiš, jestli se otevřelo druhé okno nebo se objevila hláška „AFTERLIFE is already running…“. | ☐ waits for a build |
 | A29 | Login through Nexus Mods (OAuth) | When the Client ID arrives (D7): Settings → Nexus Mods → LOG IN WITH NEXUS MODS | 1. Klikni na tlačítko a v prohlížeči AFTERLIFE povol. 2. Záložka prohlížeče napíše, že je AFTERLIFE přihlášený; Nastavení ukáže tvoje jméno a Premium. 3. Stáhni jeden mod a spusť kontrolu aktualizací. 4. Na nexusmods.com (API Access) AFTERLIFE odeber a spusť ho znovu: ukáže „no key“ a chce nové přihlášení. Napiš, kde se to zaseklo. | ☐ waits for D7 |
 | A30 | Several files from one Nexus page side by side | Test build of the full edition (`AFTERLIFE-full-test`) and Nexus Mods | 1. Z <https://www.nexusmods.com/cyberpunk2077/mods/38654?tab=files> stáhni přes Mod Manager Download „Cyberpunk Hair Overhaul“ a potom „Hairstyles“: oba zůstanou v knihovně, druhý pod názvem souboru. 2. Totéž s „Mandy - Main“ a „Mandy - Overhaul“ ze stránky 39571. 3. Klikni na UPDATE u modu s aktualizací: stará verze se nahradí jako dřív. 4. Ze stránky, kde už jednu variantu máš (třeba <https://www.nexusmods.com/cyberpunk2077/mods/39464?tab=files>), stáhni druhou: první musí zůstat. Napiš, jestli se nějaký mod ztratil nebo se okno zeptalo „NEWER VERSION, OR A FILE OF ITS OWN?“ a kde. | ☐ waits for a build |
-| A31 | A link clicked during the first-run setup (O29) | Test build of the full edition, fresh settings (rename the folder `%APPDATA%\AFTERLIFE` first and rename it back afterwards) | 1. Dokud je otevřený panel SET UP AFTERLIFE, klikni na nexusmods.com u nějakého modu na Mod Manager Download. 2. Vyplň složky a platný klíč k Nexusu a stiskni Start. 3. Po zavření panelu je ve spodním řádku „Downloading …“ a mod přijde do NEW. Bez klíče hláška požádá o klíč a otevře se Nastavení (důvod, proč byl zadaný klíč odmítnut, se pak neukáže; známá věc). | ☐ waits for a build |
+| A31 | A link clicked during the first-run setup (O29) | Test build of the full edition, fresh settings (rename the folder `%APPDATA%\AFTERLIFE` first and rename it back afterwards) | 1. Dokud je otevřený panel SET UP AFTERLIFE, klikni na nexusmods.com u nějakého modu na Mod Manager Download. 2. Vyplň složky a platný klíč k Nexusu a stiskni Start. 3. Po zavření panelu je ve spodním řádku „Downloading …“ a mod přijde do NEW. Totéž s neplatným klíčem (např. „abc“): hláška začne „The Nexus key was not saved: <důvod>.“, pokračuje prosbou o klíč a otevře se Nastavení. Při běžném startu klikni na Mod Manager Download ještě během skenování: po „Ready“ přijde „Downloading …“ a nic ho nepřepíše. | ☐ waits for a build |
 | A32 | Taking over a large manual mod is fast (F6) | Test build → Scan manual mods; Removed list | 1. S knihovnou na stejném disku jako hra převezmi nebo odeber velký ručně instalovaný mod (několik GB): má to trvat zhruba jako jedno přečtení souborů a soubory zmizí ze složky hry. 2. Obnov tu dávku ze seznamu Removed: všechny soubory jsou zpátky (obnova pořád kopíruje, je pomalejší). 3. Máš-li knihovnu na jiném disku: totéž pořád funguje, jen pomalu jako dřív. | ☐ waits for a build |
-| A33 | The guide as several pages on the web (O33) | <https://afterlife.silentbob.cz/guide.html> after the push to `main` | Kroky přijdou s předávkou O33 (nové stránky, staré odkazy z aplikace a z FAQ). | ☐ waits for O33 |
+| A33 | The guide as several pages on the web, the 404 page (O33, S3) | <https://afterlife.silentbob.cz> after the push to `main` | 1. Otevři `/guide.html#updating-afterlife`: má skončit na „Updating AFTERLIFE“ v kapitole Getting started; `/guide` i `/guide.html` ukážou obsah. 2. V aplikaci „Full guide on the web ↗“ otevře obsah; na úvodní stránce „Read the guide“ zůstane na webu. 3. Otevři nesmyslnou adresu (např. `/xyz`): má přijít stránka „Page not found“ s odkazy, ne úvodní stránka. | ☐ waits for the push |
+| A35 | Conflicts grouped by the winning mod (O34) | Test build → a mod that loses files to three mods → MOD DETAILS → Conflicts | 1. Nahoře USE THIS MOD FOR ALL n FILES, pod ním skupiny „‹Mod› wins n files“ (největší první), dole sbalené „This mod wins …“; skupina nad 5 souborů má „show all n“. 2. U jedné skupiny klikni WIN ALL n AGAINST ‹MOD›: její soubory přejdou do „This mod wins“, ostatní skupiny se nezmění. Zopakuj pro další dva mody. 3. APPLY: ve hře jsou soubory tvého modu. Napiš, co vypadá jinak nebo je oříznuté. | ☐ waits for a build |
+| A36 | Leftover folders of the library (F7) | Test build → Settings → 01 Game & library | 1. Se zavřeným AFTERLIFE zkopíruj v knihovně ve složce `packages` jednu složku `pkg-…` a přejmenuj kopii na `pkg-0123456789ab`. 2. Po 10 minutách otevři Nastavení: oranžový rámeček „Leftover folders in the library: 1 folder · …“; DELETE LEFTOVERS… ukáže složku a větu, že se maže natrvalo; Cancel ji nechá. 3. Smaž ji: hláška „Deleted 1 leftover folder…“, rámeček zmizí, všechny mody fungují a APPLY nehlásí chybějící soubory. | ☐ waits for a build |
+| A37 | Restore from Removed is fast (F8) | Test build → Removed list; library on the same disk as the game | 1. Odeber velký ručně instalovaný mod (několik GB) a obnov tu dávku: má to trvat vteřiny a soubory jsou zpět. 2. Odeber jeden soubor, vlož do hry jiný se stejným názvem a obnov: AFTERLIFE ho přeskočí a tvůj soubor nechá; dávka zůstane v seznamu. 3. S knihovnou na jiném disku obnova funguje, jen pomaleji. | ☐ waits for a build |
 
 ## C. Decide (one answer is enough)
 
@@ -35,13 +38,7 @@ Next free numbers: A34 B15 C13 D8 · packages S4 O37 F9
 
 | # | Model | What | State |
 |---|---|---|---|
-| O33 | sub-Opus | Split the user guide into eight web pages | ☐ waiting (batch 7) |
-| O34 | sub-Opus | Conflicts tab grouped by the winning mod (B12) | ☐ waiting |
-| F7 | sub-Fable | Leftover folders of the library (B13) | ☐ waiting |
-| F8 | sub-Fable | Restore from Removed by rename, safer manifest | ☐ waiting |
-| O35 | sub-Opus | Snapshot groups the files once (E11) | ☐ waiting |
-| O36 | sub-Opus | Leftovers of O29 | ☐ waiting |
-| S3 | sub-Sonnet | A 404 page for the website | ☐ waits for O33 |
+No batch runs.
 
 ## Done
 
@@ -49,6 +46,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | Batch 7 made and closed (`archiv/FRONTA-7-davka.md`), merged into the local `main` as 1.0.0-beta.6: O33, O34, F7, F8, O35, O36, S3, CI green. The final check and `/code-review` found a link queue that never drained after a failed first scan and an upper-case plural; CI and the production session found that the Conflicts tab hid files lost to a chosen winner, now fixed (every shared path is listed). Steps in A31, A33, A35, A36, A37. |
 | 29 Nov | Batch 7 built from the backlog: O33 (carried over), O34 (B12), F7 (B13), F8, O35, O36, S3. Packages of batch 6 are in `archiv/FRONTA-6-davka.md`. |
 | 29 Nov | B12 decided as recommended (variant 1): the Conflicts tab groups the files by the mod that wins them, with one WIN ALL n AGAINST ‹MOD› and one LOAD BEFORE per group. Code in the next batch (backlog). |
 | 29 Nov | B14 decided, all as recommended: chapters as in section 3 of the plan, the look as in the preview, on a phone the side menu is a full block above the text, the current chapter shows its `##` and `###` sections. O33 can start. |
