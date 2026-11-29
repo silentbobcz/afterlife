@@ -242,7 +242,7 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
     private static bool IsSharingViolation(Exception ex) =>
         ex is IOException && (ex.HResult & 0xFFFF) is 32 or 33; // ERROR_SHARING_VIOLATION, ERROR_LOCK_VIOLATION
 
-    private static string Mb(long bytes) => (bytes / (double)(1L << 20)).ToString("0.0", CultureInfo.InvariantCulture) + " MB";
+    private static string Mb(long bytes) => ByteSize.Format(bytes);
 
     // ---------- a name from the files ----------
 

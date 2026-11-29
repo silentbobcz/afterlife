@@ -357,13 +357,7 @@ public sealed partial class DetailsVm : ObservableObject
     public IReadOnlyList<string> Files { get; }
     public IReadOnlyList<FileFolderVm> FileFolders { get; }
 
-    private static string SizeText(long b) => b switch
-    {
-        >= 1L << 30 => $"{b / (double)(1L << 30):0.0} GB",
-        >= 1L << 20 => $"{b / (double)(1L << 20):0.0} MB",
-        >= 1L << 10 => $"{b / 1024.0:0} KB",
-        _ => $"{b} B",
-    };
+    private static string SizeText(long b) => ByteSize.Format(b);
     public IReadOnlyList<LineVm> Issues { get; }
     public bool HasRequirements => Requirements.Count > 0;
     public bool HasConflicts => ConflictsTab.HasConflicts;
