@@ -1,7 +1,8 @@
 # AFTERLIFE: co čeká na tebe
 
 Naposledy upraveno: 25. 11. 2026. Když něco vyřídíš, napiš číslo úkolu (třeba „A18 hotovo“ nebo „C11 první možnost“) v kterémkoli vláknu.
-Další volná čísla: A31 B12 C12 D8 · balíky S2 O29 F6
+Další volná čísla: A34 B15 C12 D8 · balíky S3 O34 F7
+☐ rezervováno 29. 11.: A31–A33, B12–B14 a balíky S2, O29–O33, F6 pro 6. dávku
 
 **Stav (25. 11.):** poslední běžné vydání je **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>): víc souborů z jedné stránky Nexusu se už navzájem nenahrazuje (hlášení z Nexusu, A30; beta.3 to opravila jen zčásti, beta.4 nahrazuje jen po UPDATE nebo při jistotě) a přihlášení k Nexus Mods je přepsané ze starého SSO na OAuth 2.0 s PKCE, jak to Nexus chce u nových aplikací. Tlačítko LOG IN WITH NEXUS MODS zůstává skryté, dokud Nexus nevydá Client ID (D7); osobní klíč funguje dál. Pro podporu Nexusu je samostatně vydaný jen zkušební zip **1.0.0-beta.OAUTH2.1** (<https://github.com/silentbobcz/afterlife/releases/tag/1.0.0-beta.OAUTH2.1>), žádná plná edice ani Offline. Na Nexus Mods je zatím beta.1 (D6). Všechno je v `main`, žádná pracovní větev nezůstala.
 
