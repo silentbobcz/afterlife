@@ -5,7 +5,7 @@ Next free numbers: A34 B15 C12 D8 · packages S3 O34 F7
 
 **State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batch 6 is merged into the local `main` as **1.0.0-beta.5** (faster move to Removed, links from the first-run setup, texts, two refactors), not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A32. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`): batch 6 is done and archived, only O33 (split of the guide) is left and starts after your answer to B14. The start sentence is at the end of that file.
+**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`): batch 6 is done and archived, only O33 (split of the guide) is left; B14 is answered, so it can start. The start sentence is at the end of that file.
 
 ## A. Try
 
@@ -24,8 +24,6 @@ Next free numbers: A34 B15 C12 D8 · packages S3 O34 F7
 | # | What | Where | Co mám rozhodnout | State |
 |---|---|---|---|---|
 | B12 | Conflicts tab: win against one mod for all its files (wish from Nexus) | `D:/_AI/afterlife/repo/docs/previews/conflicts-per-mod.html` (double click; hover buttons for tooltips, all texts in the table at the end) | Kterou variantu: 1 soubory seskupené podle modu, který je teď vyhrává, u každého modu jedno WIN ALL n AGAINST ‹MOD› a jedno LOAD BEFORE (doporučuji: jedno kliknutí na mod; stojí to jednu úroveň navíc v úzkém panelu); 2 dnešní seznam s filtrovacími štítky nahoře (nejmenší změna; dvě kliknutí, LOAD BEFORE dál u každého řádku). Kód přijde v příští dávce. | ☐ waits |
-| B13 | Leftover folders in the library (review finding S5) | `D:/_AI/afterlife/repo/docs/previews/library-leftovers.html` (double click); the line sits in Settings › Game & library | Co s nimi AFTERLIFE udělá: 1 ukáže počet a velikost, DELETE LEFTOVERS… se jednou zeptá se seznamem a smaže (doporučuji: nic se nesmaže bez tvého pohledu); 2 jen ukáže, mazání ručně v Průzkumníku (nejméně kódu; snadno se vybere špatná složka); 3 smaže je sám při startu (žádné kliknutí; chyba by mohla smazat skutečný mod). Jméno a příčina v řádcích dialogu budou jen tam, kde je kód dokáže zjistit. | ☐ waits |
-| B14 | The guide split into eight web pages | `D:/_AI/afterlife/repo/docs/previews/guide-pages.html` (double click; three screens, CSS list at the end); chapters in section 3 of [docs/plans/guide-split.md](docs/plans/guide-split.md) | 1. Kapitoly: schválit tabulku v oddíle 3 (doporučuji), nebo napiš, co přesunout. 2. Vzhled: schválit (doporučuji), nebo napiš, co změnit. 3. Boční menu na telefonu: celý blok nad textem (doporučuji), nebo jedno tlačítko „Chapters“. 4. Aktuální kapitola v menu ukazuje oddíly `##` i `###` (doporučuji), nebo jen `##`. O33 začne po tvé odpovědi. | ☐ waits |
 
 ## D. Deliver
 
@@ -43,7 +41,7 @@ Next free numbers: A34 B15 C12 D8 · packages S3 O34 F7
 | F6 | sub-Fable | Move to Removed by rename on the same disk | ✅ done |
 | O31 | sub-Opus | Previews for B12 and B13 | ✅ done |
 | O32 | sub-Opus | Preview for B14 | ✅ done |
-| O33 | sub-Opus | Split the user guide into eight web pages | ☐ waits for B14 |
+| O33 | sub-Opus | Split the user guide into eight web pages | ☐ ready (B14 answered) |
 
 ## Done
 
@@ -51,6 +49,8 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | B14 decided, all as recommended: chapters as in section 3 of the plan, the look as in the preview, on a phone the side menu is a full block above the text, the current chapter shows its `##` and `###` sections. O33 can start. |
+| 29 Nov | B13 decided as recommended (variant 1): AFTERLIFE shows leftover folders of the library in Settings with count and size, DELETE LEFTOVERS… asks once with the list and deletes. Code in the next batch (backlog). |
 | 29 Nov | Batch 6 made and closed (`archiv/FRONTA-6-davka.md`), merged into the local `main` as 1.0.0-beta.5: S2, O29, O30, F6 in code (CI green), previews O31 and O32 for B12, B13, B14. The final check found no bugs; preview nits fixed. Old archives of batches 2 and 3 removed. |
 | 29 Nov | Batch 6 built from the backlog: plural in log messages, links from the first-run setup, two refactors, faster move to Removed, three previews (B12, B13, B14) and the split of the guide (plan in `docs/plans/guide-split.md`). |
 | 29 Nov | Decided: `UKOLY.md` and `FRONTA.md` in the repository are written in English; the backlog outside the repository stays Czech. |

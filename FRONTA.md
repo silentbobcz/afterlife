@@ -1,6 +1,6 @@
 # AFTERLIFE: queue for the models (batch 6, remainder)
 
-Batch 6 was made and closed on 29 November 2026 (`archiv/FRONTA-6-davka.md`); only O33 is left, it waits for the owner's answer to B14. What waits for the owner is in [UKOLY.md](UKOLY.md).
+Batch 6 was made and closed on 29 November 2026 (`archiv/FRONTA-6-davka.md`); only O33 is left; B14 was answered on 29 November with all recommended options (chapters as in section 3 of the plan, the look as in the preview, side menu as a full block above the text on a phone, `##` and `###` sections of the current chapter in the menu). What waits for the owner is in [UKOLY.md](UKOLY.md).
 Next free numbers: the counter is in the header of `UKOLY.md` (the one in `main` counts).
 
 Clone: `D:/_AI/afterlife/repo`, stays on `main`. Work in your own worktree started from the local `main` (`git worktree add <folder> -b <branch> main`).
@@ -14,11 +14,11 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty, grafika-cyberpunk (sources in `D:/
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| O33 | sub-Opus | Split the user guide into eight web pages | ☐ waits for B14 |
+| O33 | sub-Opus | Split the user guide into eight web pages | ☐ ready (B14 answered) |
 
 ## O33. Split the user guide into eight web pages (`docs/USER-GUIDE.md`, `docs/guide/`, `site/`)
 
-Waits for B14. The whole plan, with the table of chapters, the build changes, the links to update and the acceptance checklist, is [docs/plans/guide-split.md](docs/plans/guide-split.md); it is part of this package. Take over whatever the owner changed in B14 (list of chapters, look) before starting.
+B14 answered (all recommended, see the header). The whole plan, with the table of chapters, the build changes, the links to update and the acceptance checklist, is [docs/plans/guide-split.md](docs/plans/guide-split.md); it is part of this package. Take over whatever the owner changed in B14 (list of chapters, look) before starting.
 
 1. `site/legacy-anchors.json` from the untouched guide (plan 5.5, 7.1).
 2. Move the sections into `docs/guide/*.md`, shrink `docs/USER-GUIDE.md` to the contents, run the lost-text check (plan 3, 7.2).
@@ -31,7 +31,7 @@ Done when: every line of the checklist is ticked or marked "not verified" with a
 
 ## How to start
 
-After B14 is answered, a new session with Claude Opus, medium reasoning:
+A new session with Claude Opus, medium reasoning:
 
 ```
 /alt:alt /kohn:kohn /afterlife:afterlife /ukoly-a-fronty:ukoly-a-fronty /grafika-cyberpunk:grafika-cyberpunk
