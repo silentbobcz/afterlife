@@ -366,6 +366,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (IsExpected(ex))
         {
             vm.Warning = ex.Message;
+            // the setup window is already closed and the library is open (the first scan failed): say why and start the links that waited
+            if (!_libraryOpened && _host.IsOpen && Overlay is null) await LibraryOpenedAsync(ex.Message, Tone.Block);
         }
     }
 

@@ -82,7 +82,7 @@ public static class ConflictGrouping
     public static IReadOnlyList<string> LosingPaths(IReadOnlyList<ConflictGroup> groups) =>
         groups.Where(g => g.Kind != ConflictGroupKind.ThisMod).SelectMany(g => g.Paths).ToList();
 
-    public static string UseForAllLabel(int n) => $"USE THIS MOD FOR ALL {n} {Plural.Word(n, "FILE")}";
+    public static string UseForAllLabel(int n) => $"USE THIS MOD FOR ALL {n} {Plural.Word(n, "FILE", "FILES")}";
 
     public static string UseForAllTip(string mod) => $"{mod} gets every file it shares with other mods. Apply to update the game.";
 
@@ -113,7 +113,7 @@ public static class ConflictGrouping
 
     /// <summary>The group button: WIN ALL n AGAINST ‹MOD›, or USE THIS MOD FOR THESE n FILES for the held-back group.</summary>
     public static string WinAllLabel(ConflictGroup g) => g.Kind == ConflictGroupKind.HeldBack
-        ? $"USE THIS MOD FOR THESE {g.Count} {Plural.Word(g.Count, "FILE")}"
+        ? $"USE THIS MOD FOR THESE {g.Count} {Plural.Word(g.Count, "FILE", "FILES")}"
         : $"WIN ALL {g.Count} AGAINST {Upper(Who(g))}";
 
     public static string WinAllTip(ConflictGroup g, string mod) => g.Kind == ConflictGroupKind.HeldBack
