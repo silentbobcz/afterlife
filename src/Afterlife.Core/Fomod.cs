@@ -34,28 +34,49 @@ public sealed record FomodChoice(string Step, string Group, IReadOnlyList<string
 public sealed record FomodConfig(string Name, string? Image, IReadOnlyList<FomodFile> Required, IReadOnlyList<FomodStep> Steps, IReadOnlyList<FomodPattern> Conditional)
 {
     /// <summary>The steps shown for the given choices (visibility depends on flags set by earlier steps).</summary>
-    public IReadOnlyList<FomodStep> VisibleSteps(IReadOnlyList<FomodChoice> choices)
+    public IReadOnlyList<FomodStep> VisibleSteps(IReadOnlyList<FomodChoice> choices) =>
+        VisibleStepIndices(choices).Select(i => Steps[i]).ToList();
+
+    /// <summary>Positions in <see cref="Steps"/> of the steps shown for the given choices.</summary>
+    public IReadOnlyList<int> VisibleStepIndices(IReadOnlyList<FomodChoice> choices)
     {
-        var result = new List<FomodStep>();
+        var result = new List<int>();
         var flags = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var step in Steps)
+        for (var i = 0; i < Steps.Count; i++)
         {
-            if (step.Visible is { } v && !v.IsMet(flags)) continue;
-            result.Add(step);
-            foreach (var p in Selected(step, choices)) foreach (var f in p.SetsFlags) flags[f.Name] = f.Value;
+            if (Steps[i].Visible is { } v && !v.IsMet(flags)) continue;
+            result.Add(i);
+            foreach (var p in Selected(i, choices)) foreach (var f in p.SetsFlags) flags[f.Name] = f.Value;
         }
         return result;
     }
 
-    /// <summary>Plugins chosen in a step; groups without a stored choice use the default.</summary>
-    public static IEnumerable<FomodPlugin> Selected(FomodStep step, IReadOnlyList<FomodChoice> choices)
+    /// <summary>Plugins chosen in the step at this position; groups without a stored choice use the default.</summary>
+    public IEnumerable<FomodPlugin> Selected(int step, IReadOnlyList<FomodChoice> choices)
     {
-        foreach (var g in step.Groups)
+        var groups = Steps[step].Groups;
+        for (var gi = 0; gi < groups.Count; gi++)
         {
-            var c = choices.FirstOrDefault(x => Eq(x.Step, step.Name) && Eq(x.Group, g.Name));
+            var g = groups[gi];
+            var c = ChoiceFor(step, gi, choices);
             var picked = c is null ? Defaults(g) : g.Plugins.Where(p => c.Plugins.Any(n => Eq(n, p.Name))).ToList();
             foreach (var p in picked.Concat(g.Plugins.Where(p => p.Type == FomodPluginType.Required)).Distinct()) yield return p;
         }
+    }
+
+    /// <summary>
+    /// The stored choice of the group at this position. Choices carry only names, and names may repeat or be empty,
+    /// so the n-th group with the same step and group names takes the n-th choice with those names.
+    /// </summary>
+    public FomodChoice? ChoiceFor(int step, int group, IReadOnlyList<FomodChoice> choices)
+    {
+        var s = Steps[step];
+        var g = s.Groups[group];
+        var nth = 0;
+        for (var i = 0; i <= step; i++)
+            for (var j = 0; j < Steps[i].Groups.Count && (i < step || j < group); j++)
+                if (Eq(Steps[i].Name, s.Name) && Eq(Steps[i].Groups[j].Name, g.Name)) nth++;
+        return choices.Where(x => Eq(x.Step, s.Name) && Eq(x.Group, g.Name)).Skip(nth).FirstOrDefault();
     }
 
     public static IReadOnlyList<FomodPlugin> Defaults(FomodGroup g)
@@ -76,7 +97,7 @@ public sealed record FomodConfig(string Name, string? Image, IReadOnlyList<Fomod
     {
         var files = new List<FomodFile>(Required);
         var flags = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var step in VisibleSteps(choices))
+        foreach (var step in VisibleStepIndices(choices))
             foreach (var p in Selected(step, choices))
             {
                 files.AddRange(p.Files);
@@ -88,6 +109,60 @@ public sealed record FomodConfig(string Name, string? Image, IReadOnlyList<Fomod
     }
 
     private static bool Eq(string a, string b) => string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// The picks of one run of an installer, kept by the position of the step and the group: two groups with the same
+/// (or an empty) name keep their own picks. Names are used only to read and write <see cref="FomodChoice"/>.
+/// </summary>
+public sealed class FomodPicks
+{
+    private readonly FomodConfig _config;
+    private readonly HashSet<string>[][] _sets;
+
+    public FomodPicks(FomodConfig config, IReadOnlyList<FomodChoice>? initial = null)
+    {
+        _config = config;
+        _sets = config.Steps.Select((s, si) => s.Groups.Select((g, gi) =>
+        {
+            var c = initial is null ? null : config.ChoiceFor(si, gi, initial);
+            var names = c is null ? FomodConfig.Defaults(g).Select(p => p.Name) : c.Plugins;
+            var required = g.Plugins.Where(p => p.Type == FomodPluginType.Required).Select(p => p.Name);
+            return new HashSet<string>(names.Concat(required), StringComparer.OrdinalIgnoreCase);
+        }).ToArray()).ToArray();
+    }
+
+    public bool IsPicked(int step, int group, string plugin) => _sets[step][group].Contains(plugin);
+
+    /// <summary>How many of the group's own options are picked.</summary>
+    public int Count(int step, int group) =>
+        _config.Steps[step].Groups[group].Plugins.Select(p => p.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count(_sets[step][group].Contains);
+
+    /// <summary>Turns an option on or off by the rules of its group; a required option stays on.</summary>
+    public void Pick(int step, int group, FomodPlugin p, bool on)
+    {
+        var g = _config.Steps[step].Groups[group];
+        var set = _sets[step][group];
+        if (p.Type == FomodPluginType.Required && !on) return;
+        if (g.Type is FomodGroupType.SelectExactlyOne or FomodGroupType.SelectAtMostOne)
+        {
+            if (on) { set.Clear(); set.Add(p.Name); }
+            else if (g.Type == FomodGroupType.SelectAtMostOne) set.Remove(p.Name);
+        }
+        else if (on) set.Add(p.Name);
+        else set.Remove(p.Name);
+    }
+
+    /// <summary>The None option of a "choose one or none" group: clears it.</summary>
+    public void PickNone(int step, int group)
+    {
+        if (_config.Steps[step].Groups[group].Type == FomodGroupType.SelectAtMostOne) _sets[step][group].Clear();
+    }
+
+    /// <summary>One choice per group in config order, so <see cref="FomodConfig.ChoiceFor"/> finds each again.</summary>
+    public IReadOnlyList<FomodChoice> Choices() =>
+        _config.Steps.SelectMany((s, si) => s.Groups.Select((g, gi) => new FomodChoice(s.Name, g.Name,
+            g.Plugins.Where(p => _sets[si][gi].Contains(p.Name)).Select(p => p.Name).ToList()))).ToList();
 }
 
 public static class Fomod
@@ -188,8 +263,12 @@ public static class Fomod
         return Enum.TryParse<FomodPluginType>(name, true, out var t) ? t : FomodPluginType.Optional;
     }
 
-    private static FomodGroupType GroupType(string? t) =>
-        Enum.TryParse<FomodGroupType>(t, true, out var g) ? g : FomodGroupType.SelectAny;
+    /// <summary>The group type by name (any case, spaces around ignored); unknown or missing is SelectAny, as the schema says.</summary>
+    private static FomodGroupType GroupType(string? t)
+    {
+        var name = t?.Trim();
+        return Enum.GetValues<FomodGroupType>().FirstOrDefault(g => string.Equals(g.ToString(), name, StringComparison.OrdinalIgnoreCase), FomodGroupType.SelectAny);
+    }
 
     private static List<FomodFile> Files(XElement? e)
     {

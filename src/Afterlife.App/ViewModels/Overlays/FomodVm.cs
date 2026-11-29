@@ -10,26 +10,23 @@ namespace Afterlife.App.ViewModels;
 
 /// <summary>Base for modal panels shown over the main window.</summary>
 
-/// <summary>The mod's own installer (FOMOD), step by step, in AFTERLIFE's look. Returns the choices or null.</summary>
+/// <summary>
+/// The mod's own installer (FOMOD), step by step, in AFTERLIFE's look. Returns the choices or null.
+/// Picks are kept by the position of the step and the group (<see cref="FomodPicks"/>); names are only shown.
+/// </summary>
 public sealed partial class FomodVm : OverlayVm
 {
     private readonly TaskCompletionSource<IReadOnlyList<FomodChoice>?> _tcs = new();
     private readonly FomodConfig _config;
     private readonly Func<string, byte[]?> _image;
-    private readonly Dictionary<(string Step, string Group), HashSet<string>> _picked = new();
+    private readonly FomodPicks _picks;
 
     public FomodVm(string fileName, FomodConfig config, Func<string, byte[]?> image, IReadOnlyList<FomodChoice>? initial = null)
     {
         FileName = fileName;
         _config = config;
         _image = image;
-        foreach (var s in config.Steps)
-            foreach (var g in s.Groups)
-            {
-                var c = initial?.FirstOrDefault(x => string.Equals(x.Step, s.Name, StringComparison.OrdinalIgnoreCase) && string.Equals(x.Group, g.Name, StringComparison.OrdinalIgnoreCase));
-                var names = c is null ? FomodConfig.Defaults(g).Select(p => p.Name) : c.Plugins;
-                _picked[(s.Name, g.Name)] = new HashSet<string>(names.Concat(g.Plugins.Where(p => p.Type == FomodPluginType.Required).Select(p => p.Name)), StringComparer.OrdinalIgnoreCase);
-            }
+        _picks = new FomodPicks(config, initial);
         Build();
     }
 
@@ -49,43 +46,45 @@ public sealed partial class FomodVm : OverlayVm
     public bool IsLast => Index >= Steps.Count - 1;
     public string NextLabel => IsLast ? "INSTALL" : "NEXT";
 
-    private IReadOnlyList<FomodStep> Steps => _config.VisibleSteps(Choices());
+    /// <summary>Positions in the config of the steps shown for the current picks.</summary>
+    private IReadOnlyList<int> Steps => _config.VisibleStepIndices(Choices());
 
-    public IReadOnlyList<FomodChoice> Choices() =>
-        _config.Steps.SelectMany(s => s.Groups.Select(g => new FomodChoice(s.Name, g.Name,
-            g.Plugins.Where(p => _picked[(s.Name, g.Name)].Contains(p.Name)).Select(p => p.Name).ToList()))).ToList();
+    public IReadOnlyList<FomodChoice> Choices() => _picks.Choices();
 
     private void Build()
     {
         var steps = Steps;
         if (steps.Count == 0) { StepName = "No options"; Groups = []; return; }
         if (Index >= steps.Count) Index = steps.Count - 1;
-        var step = steps[Index];
+        var si = steps[Index];
+        var step = _config.Steps[si];
         StepName = step.Name;
         StepCounter = $"STEP {Index + 1} / {steps.Count}";
-        Groups = step.Groups.Select(g => new FomodGroupVm(this, step.Name, g)).ToList();
+        Groups = step.Groups.Select((g, gi) => new FomodGroupVm(this, si, gi, g)).ToList();
         OnPropertyChanged(nameof(CanBack));
         OnPropertyChanged(nameof(IsLast));
         OnPropertyChanged(nameof(NextLabel));
-        var first = step.Groups.SelectMany(g => g.Plugins).FirstOrDefault(p => _picked.Any(k => k.Key.Step == step.Name && k.Value.Contains(p.Name)))
+        var first = step.Groups.SelectMany((g, gi) => g.Plugins.Where(p => _picks.IsPicked(si, gi, p.Name))).FirstOrDefault()
                     ?? step.Groups.SelectMany(g => g.Plugins).FirstOrDefault();
         Show(first);
         Problem = null;
     }
 
-    internal bool IsPicked(string step, string group, string plugin) => _picked[(step, group)].Contains(plugin);
+    internal bool IsPicked(int step, int group, string plugin) => _picks.IsPicked(step, group, plugin);
 
-    internal void Pick(string step, FomodGroup g, FomodPlugin p, bool on)
+    internal int PickedCount(int step, int group) => _picks.Count(step, group);
+
+    internal void Pick(int step, int group, FomodPlugin p, bool on)
     {
-        var set = _picked[(step, g.Name)];
-        if (p.Type == FomodPluginType.Required && !on) return;
-        if (g.Type is FomodGroupType.SelectExactlyOne or FomodGroupType.SelectAtMostOne)
-        {
-            if (on) { set.Clear(); set.Add(p.Name); }
-            else if (g.Type == FomodGroupType.SelectAtMostOne) set.Remove(p.Name);
-        }
-        else if (on) set.Add(p.Name); else set.Remove(p.Name);
+        _picks.Pick(step, group, p, on);
         Show(p);
+        foreach (var gv in Groups) gv.Refresh();
+    }
+
+    internal void PickNone(int step, int group)
+    {
+        _picks.PickNone(step, group);
+        Show(null);
         foreach (var gv in Groups) gv.Refresh();
     }
 
@@ -115,12 +114,15 @@ public sealed partial class FomodVm : OverlayVm
     {
         var steps = Steps;
         if (steps.Count == 0) return null;
-        var step = steps[Index];
-        foreach (var g in step.Groups)
+        var si = steps[Index];
+        var groups = _config.Steps[si].Groups;
+        for (var gi = 0; gi < groups.Count; gi++)
         {
-            var n = _picked[(step.Name, g.Name)].Count;
-            if (g.Type == FomodGroupType.SelectExactlyOne && n != 1) return $"Choose one option in \"{g.Name}\".";
-            if (g.Type == FomodGroupType.SelectAtLeastOne && n < 1) return $"Choose at least one option in \"{g.Name}\".";
+            var g = groups[gi];
+            var n = _picks.Count(si, gi);
+            var where = string.IsNullOrWhiteSpace(g.Name) ? $"group {gi + 1}" : $"\"{g.Name.Trim()}\"";
+            if (g.Type == FomodGroupType.SelectExactlyOne && n != 1) return $"Choose one option in {where}.";
+            if (g.Type == FomodGroupType.SelectAtLeastOne && n < 1) return $"Choose at least one option in {where}.";
         }
         return null;
     }
@@ -149,7 +151,7 @@ public sealed partial class FomodVm : OverlayVm
 
 public sealed partial class FomodGroupVm : ObservableObject
 {
-    public FomodGroupVm(FomodVm owner, string step, FomodGroup g)
+    public FomodGroupVm(FomodVm owner, int step, int group, FomodGroup g)
     {
         Name = g.Name;
         Rule = g.Type switch
@@ -161,7 +163,11 @@ public sealed partial class FomodGroupVm : ObservableObject
             _ => "choose any",
         };
         var radio = g.Type is FomodGroupType.SelectExactlyOne or FomodGroupType.SelectAtMostOne;
-        Options = g.Plugins.Select(p => new FomodOptionVm(owner, step, g, p, radio)).ToList();
+        var options = g.Plugins.Select(p => new FomodOptionVm(owner, step, group, g, p, radio)).ToList();
+        // A radio button cannot be clicked off, so "choose one or none" gets its own None button.
+        if (g.Type == FomodGroupType.SelectAtMostOne && !g.Plugins.Any(p => p.Type == FomodPluginType.Required))
+            options.Add(new FomodOptionVm(owner, step, group, g, null, radio));
+        Options = options;
     }
 
     public string Name { get; }
@@ -170,14 +176,16 @@ public sealed partial class FomodGroupVm : ObservableObject
     public void Refresh() { foreach (var o in Options) o.Refresh(); }
 }
 
-public sealed partial class FomodOptionVm(FomodVm owner, string step, FomodGroup group, FomodPlugin plugin, bool radio) : ObservableObject
+/// <summary>One option of a group; a null plugin is the None button of a "choose one or none" group.</summary>
+public sealed partial class FomodOptionVm(FomodVm owner, int step, int groupIndex, FomodGroup group, FomodPlugin? plugin, bool radio) : ObservableObject
 {
-    public string Name => plugin.Name;
+    public string Name => plugin?.Name ?? "None";
     public bool IsRadio => radio;
     public bool IsCheck => !radio;
-    public string GroupKey => step + "|" + group.Name;
-    public bool IsEnabled => plugin.Type is not (FomodPluginType.NotUsable or FomodPluginType.Required) && group.Type != FomodGroupType.SelectAll;
-    public string? Badge => plugin.Type switch
+    /// <summary>Radio buttons of one group switch each other off; the key is the group's position, never its name.</summary>
+    public string GroupKey => $"fomod|{step}|{groupIndex}";
+    public bool IsEnabled => plugin is null || (plugin.Type is not (FomodPluginType.NotUsable or FomodPluginType.Required) && group.Type != FomodGroupType.SelectAll);
+    public string? Badge => plugin?.Type switch
     {
         FomodPluginType.Recommended => "RECOMMENDED",
         FomodPluginType.Required => "REQUIRED",
@@ -187,8 +195,13 @@ public sealed partial class FomodOptionVm(FomodVm owner, string step, FomodGroup
 
     public bool IsChecked
     {
-        get => owner.IsPicked(step, group.Name, plugin.Name);
-        set { owner.Pick(step, group, plugin, value); OnPropertyChanged(); }
+        get => plugin is null ? owner.PickedCount(step, groupIndex) == 0 : owner.IsPicked(step, groupIndex, plugin.Name);
+        set
+        {
+            if (plugin is not null) owner.Pick(step, groupIndex, plugin, value);
+            else if (value) owner.PickNone(step, groupIndex);
+            OnPropertyChanged();
+        }
     }
 
     public void Refresh() => OnPropertyChanged(nameof(IsChecked));
