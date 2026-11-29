@@ -41,6 +41,22 @@ const chapterOf = new Map(guide.map(g => [g.to, g]));
 const servedPages = new Set([...pages.map(p => p.to), allPage.to]);
 
 const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// Search (Pagefind, built into dist/pagefind by `npm run build`): a hidden field that shows itself only when the index
+// loads, so dist/index.html opened from the disk (file:, where the index cannot load) shows no dead field.
+const searchBox = '<div class="search" hidden><div id="search"></div></div>';
+const searchScript = `<script src="pagefind/pagefind-ui.js"></script>
+<script>
+(function () {
+  var box = document.querySelector('.search');
+  if (!box || location.protocol === 'file:' || typeof PagefindUI === 'undefined') return;
+  import('./pagefind/pagefind.js').then(function () {
+    new PagefindUI({ element: '#search', showSubResults: true, showImages: false, translations: { placeholder: 'Search the guide' } });
+    box.hidden = false;
+  }).catch(function () {});
+})();
+</script>
+`;
+
 const plain = html => html.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 
 /** The anchor GitHub gives a heading, so links written for GitHub work here too. */
@@ -120,14 +136,14 @@ function guideSide(page, rendered) {
     return `<li class="on"><a href="${g.to}" aria-current="page">${escapeHtml(g.title)}</a>\n<div class="sub">${sub}</div></li>`;
   }).join('\n');
   const foot = page.all ? '<a class="side-all" href="guide.html">Contents</a>' : '<a class="side-all" href="guide-all.html">Everything on one page</a>';
-  return `<nav class="side guide" aria-label="Guide"><div class="side-title">// GUIDE</div>\n<ol class="chapters">\n${items}\n</ol>\n${foot}\n</nav>`;
+  return `<nav class="side guide" aria-label="Guide"><div class="side-title">// GUIDE</div>\n${searchBox}\n<ol class="chapters">\n${items}\n</ol>\n${foot}\n</nav>`;
 }
 
 function pager(page) {
   const prev = page.index === 0 ? { to: 'guide.html', title: 'Contents' } : guide[page.index - 1];
   const next = guide[page.index + 1];
   const link = (cls, label, p) => `<a class="${cls}" href="${p.to}"><span>${label}</span>${escapeHtml(p.title)}</a>`;
-  return `<nav class="pager" aria-label="Chapters">${link('prev', '‹ Previous', prev)}${next ? link('next', 'Next ›', next) : ''}</nav>`;
+  return `<nav class="pager" aria-label="Chapters" data-pagefind-ignore>${link('prev', '‹ Previous', prev)}${next ? link('next', 'Next ›', next) : ''}</nav>`;
 }
 
 /** guide.html keeps the old one-page anchors alive: #updating-afterlife goes to the chapter that holds it now. */
@@ -159,7 +175,7 @@ function shell(page, { title, html, sections }, rendered) {
   const kicker = page.notFound ? '404' : page.group === 'guide' ? `GUIDE · CHAPTER ${page.index + 1} OF ${guide.length}` : page.all ? 'GUIDE · EVERYTHING ON ONE PAGE' : page.nav.toUpperCase();
   const heading = home
     ? `<header class="hero"><img class="hero-logo" src="assets/logo.png" alt="" width="112" height="112"><div><div class="wordmark" data-text="AFTERLIFE">AFTERLIFE</div><div class="kicker">MOD MANAGER FOR CYBERPUNK 2077 <span class="cursor"></span></div><h1>${escapeHtml(title)}</h1></div></header>`
-    : `<div class="kicker page-kicker">// AFTERLIFE · ${escapeHtml(kicker)}</div><h1>${escapeHtml(title)}</h1>`;
+    : `<div class="kicker page-kicker" data-pagefind-ignore>// AFTERLIFE · ${escapeHtml(kicker)}</div><h1>${escapeHtml(title)}</h1>`;
   const pageTitle = page.notFound ? 'Page not found · AFTERLIFE' : home ? 'AFTERLIFE · mod manager for Cyberpunk 2077'
     : page.group === 'guide' ? `${title} · AFTERLIFE guide`
     : page.all ? 'Everything on one page · AFTERLIFE guide' : `${title} · AFTERLIFE`;
@@ -168,6 +184,9 @@ function shell(page, { title, html, sections }, rendered) {
     : `${describe}: user guide, FAQ, changelog and privacy.`;
   const extraHead = page.all ? '<meta name="robots" content="noindex">\n<link rel="canonical" href="guide.html">\n'
     : page.notFound ? '<meta name="robots" content="noindex">\n' : '';
+  const search = page.group === 'guide' || page.all || page.contents;
+  // only the guide chapters and the FAQ are indexed (guide-all.html repeats the chapters, the rest is not the guide)
+  const indexed = page.group === 'guide' || page.to === 'faq.html';
   const wrap = side ? ' with-side' : page.contents ? ' guide-contents' : '';
   const after = page.group === 'guide' ? '\n' + pager(page)
     : page.contents ? '\n<p class="cta"><a class="btn" href="guide-all.html">Everything on one page</a></p>' : '';
@@ -179,19 +198,19 @@ function shell(page, { title, html, sections }, rendered) {
 <title>${escapeHtml(pageTitle)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 ${extraHead}<link rel="icon" href="${base}assets/logo.png">
-<link rel="stylesheet" href="${base}style.css">
+${search ? '<link rel="stylesheet" href="pagefind/pagefind-ui.css">\n' : ''}<link rel="stylesheet" href="${base}style.css">
 </head>
 <body>
 <div class="top"><a class="brand" href="${base}index.html"><img src="${base}assets/logo.png" alt="" width="28" height="28">AFTERLIFE</a><nav class="main">${nav}<a href="${source}">GitHub</a></nav></div>
 <div class="wrap${wrap}${home ? ' home' : ''}">
 ${side}
-<main>
+<main${indexed ? ' data-pagefind-body' : ''}>
 ${heading}
-${html}${after}
+${page.contents ? searchBox + '\n' : ''}${html}${after}
 </main>
 </div>
 <footer><div class="foot-brand">AFTERLIFE <span>// free &amp; open source</span></div>© 2026 Silentbobcz · MIT License · AFTERLIFE is an unofficial fan work and is not approved or endorsed by CD PROJEKT RED. Cyberpunk 2077 is a trademark of CD PROJEKT S.A. Nexus Mods is a trademark of Black Tree Gaming Ltd.</footer>
-${page.contents ? legacyScript() : ''}</body>
+${page.contents ? legacyScript() : ''}${search ? searchScript : ''}</body>
 </html>
 `;
 }

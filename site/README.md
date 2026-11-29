@@ -12,6 +12,22 @@ npm run build
 
 The result is `site/dist` (not committed). Open `dist/index.html` in a browser to look at it.
 
+## Search
+
+The guide chapters and the FAQ can be searched from a field at the top of the guide's side menu and on the contents
+page. `npm run build` runs [Pagefind](https://pagefind.app) on `dist` after `build.mjs`: it indexes only the main text
+marked `data-pagefind-body` (the chapters and `faq.html`; the start page, changelog, privacy page and `guide-all.html`
+stay out) and writes the index and Pagefind's own search UI to `dist/pagefind`, before `check-links.mjs` checks the
+links. Search needs the site served over HTTP (Cloudflare Pages, or locally `npx pagefind --site dist --serve`); a page
+opened from the disk (`file:`) cannot load the index, so the field stays hidden there. The look of the field comes from
+the tokens in `style.css`.
+
+## Third-party software
+
+The site is built with [marked](https://github.com/markedjs/marked) (MIT) and searched with
+[Pagefind](https://github.com/Pagefind/pagefind) (MIT). The fonts Chakra Petch and JetBrains Mono are under the SIL Open
+Font License (`OFL-*.txt` next to them in `dist/assets`).
+
 ## Cloudflare Pages
 
 Connect the repository and set:
