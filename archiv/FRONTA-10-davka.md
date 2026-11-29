@@ -20,10 +20,10 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| F12 | sub-Fable | Conflicts: one source for the Conflict count, USE THIS MOD that visibly takes, no LOAD BEFORE on the tab | ▶ running: batch 10 production, Opus, 29 Nov |
-| O45 | sub-Opus | `RefreshCommand` with no binding; the first-run setup overwrites the result of the version check | ▶ running: batch 10 production, Opus, 29 Nov |
-| S5 | sub-Sonnet | CI: GitHub actions off Node.js 20 | ▶ running: batch 10 production, Opus, 29 Nov |
-| F-check | sub-Fable | Final check of the batch | ☐ waits for F12, O45, S5 |
+| F12 | sub-Fable | Conflicts: one source for the Conflict count, USE THIS MOD that visibly takes, no LOAD BEFORE on the tab | ✅ checked |
+| O45 | sub-Opus | `RefreshCommand` with no binding; the first-run setup overwrites the result of the version check | ✅ checked |
+| S5 | sub-Sonnet | CI: GitHub actions off Node.js 20 | ✅ checked |
+| F-check | sub-Fable | Final check of the batch | ✅ done (29 Nov, CI green, 623 tests) |
 
 All three packages can run side by side; they touch different files. Near miss: F12 may need a call in a `MainViewModel.*.cs` partial and O45 changes `MainViewModel.cs` and `MainViewModel.Settings.cs`; if F12 needs `MainViewModel.cs` itself, join it after O45.
 
@@ -41,6 +41,13 @@ Diagnosis (29 Nov, read-only): both Nexus reports (beta.4) are fixed in the curr
 
 Done when: checks pass. A items for the owner: the header count equals the Conflict filter after the off/on sequence; USE THIS MOD on one row moves it under "This mod wins" and the status says how many are left; USE THIS MOD FOR ALL n FILES in one click; no text on the tab says load order decides. A40 (LOAD BEFORE in conflicts) is cancelled: move it to Done with that note. Not verifiable outside Windows: the window and the real game.
 
+**Handover F12** (29 Nov, sub-Fable; checked by the production session and the final check)
+- State: done, `dee1709` on `batch-10`.
+- Changed: `ModFilter.cs` (`Needs*`), `Overview.cs`/`OverviewLookup.cs` (`ChosenWinner`, `ConflictInfo.WinnerHeldBack/Undecided`), `ConflictGroups.cs` (status texts, no LOAD BEFORE), `ConflictsVm.cs`, `MainViewModel.Library.cs`, `MainViewModel.OrderKeys.cs`, `MainViewModel.CollectionChapters.cs`, `Conflicts.xaml`, `Panels.xaml`, guide chapter; `LoadBeforeRule.cs` and its tests deleted.
+- Decided itself: LoadBeforeRule removed (the tab was its only user); identical shared files do not count as "left"; WIN ALL / FOR ALL add the same "still held back" sentence; the header Missing count also counts state MissingRequirement.
+- Final check: three texts still said the load order decides conflicts (drag help, load list header, guide); fixed in `fbae745`. A chosen winner that is not deployed while another mod is (three-mod case) and `FlipText` after a reorder: to the backlog.
+- Not verified: the window and the real game → A45; A40 cancelled.
+
 ## O45. Loose ends in the view model: `RefreshCommand`, first-run setup and the version check (`src/Afterlife.App/ViewModels/MainViewModel.cs`, `MainViewModel.Settings.cs`, the first-run setup view model, `SettingsVm.cs`)
 
 Can start now.
@@ -52,6 +59,10 @@ Can start now.
 
 Done when: checks pass; nothing visible changes for the owner (no A item needed unless step 1 binds a button).
 
+**Handover O45** (29 Nov, sub-Opus)
+- State: done, `fb2e390`. `RefreshCommand` removed (unused; REFRESH and F5 use `RefreshLibraryCommand`); setup and library move save through `AppSettings.SaveLibraryRoot` (fresh Load + `with`); `Load/Save` take an optional file for tests.
+- Decided itself: the first-run setup keeps every other saved field instead of resetting them. No A item (nothing visible).
+
 ## S5. CI: GitHub actions off Node.js 20 (`.github/workflows/build.yml`)
 
 Can start now.
@@ -61,6 +72,9 @@ Can start now.
 3. Change nothing else in the workflow (rules in `D:/_AI/_skills/kohn/references/github.md`: one build per version, artifact retention as it is).
 
 Done when: the CI run of the batch (`gh workflow run build.yml --ref batch-10`, started once by the production session) is green, makes the same artifacts as before (Offline zip, `AFTERLIFE-full-test`) and shows no Node.js 20 warning.
+
+**Handover S5** (29 Nov, sub-Sonnet)
+- State: done, `83e1041`: checkout v7, setup-dotnet v6, upload-artifact v7, download-artifact v8, action-gh-release v3 (all node24); inputs unchanged. CI green; the release job runs only on a tag (first real test at the next release).
 
 ## F-check
 
