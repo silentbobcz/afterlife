@@ -32,6 +32,8 @@ const pages = [
   ...guide,
 ];
 const allPage = { to: 'guide-all.html', all: true };
+// Cloudflare Pages serves 404.html for any unknown path, at any depth, so everything on it is linked from the root.
+const missingPage = { to: '404.html', notFound: true };
 
 // Markdown files that are pages here keep working as links; every other relative link goes to the repository.
 const pageOf = new Map(pages.map(p => [path.posix.normalize(p.file), p.to]));
@@ -147,23 +149,25 @@ function legacyScript() {
 }
 
 function shell(page, { title, html, sections }, rendered) {
+  const base = page.notFound ? '/' : '';
   const isGuide = page.group === 'guide' || page.all || page.contents;
-  const nav = pages.filter(p => p.nav).map(p => `<a href="${p.to}"${p === page || (isGuide && p.contents) ? ' class="on"' : ''}>${p.nav}</a>`).join('');
+  const nav = pages.filter(p => p.nav).map(p => `<a href="${base}${p.to}"${p === page || (isGuide && p.contents) ? ' class="on"' : ''}>${p.nav}</a>`).join('');
   let side = '';
   if (page.group === 'guide' || page.all) side = guideSide(page, rendered);
   else if (page.toc && sections.length) side = `<nav class="side" aria-label="Sections"><div class="side-title">// ${escapeHtml(page.nav.toUpperCase())}</div>${sections.filter(s => s.level === 2).map(s => `<a href="#${s.id}">${escapeHtml(s.text)}</a>`).join('')}</nav>`;
   const home = page.to === 'index.html';
-  const kicker = page.group === 'guide' ? `GUIDE · CHAPTER ${page.index + 1} OF ${guide.length}` : page.all ? 'GUIDE · EVERYTHING ON ONE PAGE' : page.nav.toUpperCase();
+  const kicker = page.notFound ? '404' : page.group === 'guide' ? `GUIDE · CHAPTER ${page.index + 1} OF ${guide.length}` : page.all ? 'GUIDE · EVERYTHING ON ONE PAGE' : page.nav.toUpperCase();
   const heading = home
     ? `<header class="hero"><img class="hero-logo" src="assets/logo.png" alt="" width="112" height="112"><div><div class="wordmark" data-text="AFTERLIFE">AFTERLIFE</div><div class="kicker">MOD MANAGER FOR CYBERPUNK 2077 <span class="cursor"></span></div><h1>${escapeHtml(title)}</h1></div></header>`
     : `<div class="kicker page-kicker">// AFTERLIFE · ${escapeHtml(kicker)}</div><h1>${escapeHtml(title)}</h1>`;
-  const pageTitle = home ? 'AFTERLIFE · mod manager for Cyberpunk 2077'
+  const pageTitle = page.notFound ? 'Page not found · AFTERLIFE' : home ? 'AFTERLIFE · mod manager for Cyberpunk 2077'
     : page.group === 'guide' ? `${title} · AFTERLIFE guide`
     : page.all ? 'Everything on one page · AFTERLIFE guide' : `${title} · AFTERLIFE`;
-  const description = page.group === 'guide' ? `${title}: a chapter of the AFTERLIFE user guide. ${describe}.`
+  const description = page.notFound ? `This page does not exist. ${describe}.` : page.group === 'guide' ? `${title}: a chapter of the AFTERLIFE user guide. ${describe}.`
     : page.all ? `The whole AFTERLIFE user guide on one page. ${describe}.`
     : `${describe}: user guide, FAQ, changelog and privacy.`;
-  const extraHead = page.all ? '<meta name="robots" content="noindex">\n<link rel="canonical" href="guide.html">\n' : '';
+  const extraHead = page.all ? '<meta name="robots" content="noindex">\n<link rel="canonical" href="guide.html">\n'
+    : page.notFound ? '<meta name="robots" content="noindex">\n' : '';
   const wrap = side ? ' with-side' : page.contents ? ' guide-contents' : '';
   const after = page.group === 'guide' ? '\n' + pager(page)
     : page.contents ? '\n<p class="cta"><a class="btn" href="guide-all.html">Everything on one page</a></p>' : '';
@@ -174,11 +178,11 @@ function shell(page, { title, html, sections }, rendered) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(pageTitle)}</title>
 <meta name="description" content="${escapeHtml(description)}">
-${extraHead}<link rel="icon" href="assets/logo.png">
-<link rel="stylesheet" href="style.css">
+${extraHead}<link rel="icon" href="${base}assets/logo.png">
+<link rel="stylesheet" href="${base}style.css">
 </head>
 <body>
-<div class="top"><a class="brand" href="index.html"><img src="assets/logo.png" alt="" width="28" height="28">AFTERLIFE</a><nav class="main">${nav}<a href="${source}">GitHub</a></nav></div>
+<div class="top"><a class="brand" href="${base}index.html"><img src="${base}assets/logo.png" alt="" width="28" height="28">AFTERLIFE</a><nav class="main">${nav}<a href="${source}">GitHub</a></nav></div>
 <div class="wrap${wrap}${home ? ' home' : ''}">
 ${side}
 <main>
@@ -190,6 +194,12 @@ ${html}${after}
 ${page.contents ? legacyScript() : ''}</body>
 </html>
 `;
+}
+
+/** 404.html: the short text and the way back; its links start at the root because it is served at any depth. */
+function renderMissing() {
+  const links = [['index.html', 'Home'], ['guide.html', 'Guide contents'], ['faq.html', 'FAQ']].map(([to, text]) => `<a class="btn" href="/${to}">${text}</a>`).join(' ');
+  return { title: 'Page not found', html: `<p>This page does not exist.</p>\n<p class="cta">${links}</p>`, sections: [] };
 }
 
 /** guide-all.html: every chapter under one h1, the chapter title as h2, links between chapters inside the page. */
@@ -208,10 +218,11 @@ for (const g of guide)
   if (rendered.get(g).title !== g.title) throw new Error(`${g.file}: title "${rendered.get(g).title}" is not "${g.title}" in build.mjs`);
 for (const page of pages) fs.writeFileSync(path.join(out, page.to), shell(page, rendered.get(page), rendered));
 fs.writeFileSync(path.join(out, allPage.to), shell(allPage, renderAll(rendered), rendered));
+fs.writeFileSync(path.join(out, missingPage.to), shell(missingPage, renderMissing(), rendered));
 fs.copyFileSync(path.join(here, 'style.css'), path.join(out, 'style.css'));
 fs.cpSync(path.join(here, 'screenshots'), path.join(out, 'screenshots'), { recursive: true });
 fs.copyFileSync(path.join(repo, 'branding/out/afterlife-logo-transparent-512.png'), path.join(out, 'assets/logo.png'));
 const fonts = path.join(repo, 'src/Afterlife.App/Assets/Fonts');
 for (const f of ['ChakraPetch-Regular.ttf', 'ChakraPetch-SemiBold.ttf', 'ChakraPetch-Bold.ttf', 'JetBrainsMono.ttf', 'OFL-ChakraPetch.txt', 'OFL-JetBrainsMono.txt'])
   fs.copyFileSync(path.join(fonts, f), path.join(out, 'assets', f));
-console.log(`${pages.length + 1} pages in ${path.relative(repo, out)}`);
+console.log(`${pages.length + 2} pages in ${path.relative(repo, out)}`);

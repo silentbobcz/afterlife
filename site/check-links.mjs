@@ -26,7 +26,9 @@ function check(from, link, what) {
   if (github && fs.existsSync(path.join(dist, decode(github[1])))) broken.push(`${from}: ${what} "${link}" (the site serves ${github[1]} itself)`);
   if (/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(link)) return; // https:, mailto:, data: and the like
   const [target, frag] = link.replace(/&amp;/g, '&').split('#');
-  const file = target === '' ? from : path.posix.normalize(path.posix.join(path.posix.dirname(from), decode(target.split('?')[0])));
+  // a link from the root (/style.css, /) is what 404.html needs: it is served at any depth
+  const rooted = target.startsWith('/') ? target.slice(1) || 'index.html' : null;
+  const file = rooted ? path.posix.normalize(decode(rooted.split('?')[0])) : target === '' ? from : path.posix.normalize(path.posix.join(path.posix.dirname(from), decode(target.split('?')[0])));
   const full = path.join(dist, file);
   if (file.startsWith('..') || !fs.existsSync(full)) { broken.push(`${from}: ${what} "${link}" (no file ${file})`); return; }
   if (fs.statSync(full).isDirectory()) { broken.push(`${from}: ${what} "${link}" (a folder)`); return; }
@@ -46,6 +48,13 @@ if (keys.length < LEGACY_HEADINGS) broken.push(`legacy-anchors.json: ${keys.leng
 for (const k of keys) check('guide.html', legacy[k], `old anchor #${k} ->`);
 const contents = fs.existsSync(path.join(dist, 'guide.html')) ? fs.readFileSync(path.join(dist, 'guide.html'), 'utf8') : '';
 if (!contents.includes(JSON.stringify(legacy))) broken.push('guide.html: the map of old anchors is missing or differs from legacy-anchors.json');
+if (!fs.existsSync(path.join(dist, '404.html'))) broken.push('404.html is missing');
+else {
+  const missing = fs.readFileSync(path.join(dist, '404.html'), 'utf8');
+  if (!missing.includes('name="robots" content="noindex"')) broken.push('404.html is not marked noindex');
+  for (const m of missing.matchAll(/\s(?:href|src)="([^"]*)"/g))
+    if (!/^([a-z][a-z0-9+.-]*:|\/)/i.test(m[1])) broken.push(`404.html: "${m[1]}" is not root-absolute and breaks at a nested URL`);
+}
 if (fs.existsSync(path.join(dist, 'guide'))) broken.push('dist/guide exists: /guide and /guide/ would mean two different pages');
 
 for (const b of broken) console.log('BROKEN ' + b);
