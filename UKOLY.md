@@ -1,49 +1,64 @@
-# AFTERLIFE: co čeká na tebe
+# AFTERLIFE: what waits for you
 
-Naposledy upraveno: 25. 11. 2026. Když něco vyřídíš, napiš číslo úkolu (třeba „A18 hotovo“ nebo „C11 první možnost“) v kterémkoli vláknu.
-Další volná čísla: A34 B15 C12 D8 · balíky S3 O34 F7
-☐ rezervováno 29. 11.: A31–A33, B12–B14 a balíky S2, O29–O33, F6 pro 6. dávku
+Last change: 29 November 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision); the backlog `ZASOBNIK.md` outside the repository stays Czech.
+Next free numbers: A34 B15 C12 D8 · packages S3 O34 F7
 
-**Stav (25. 11.):** poslední běžné vydání je **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>): víc souborů z jedné stránky Nexusu se už navzájem nenahrazuje (hlášení z Nexusu, A30; beta.3 to opravila jen zčásti, beta.4 nahrazuje jen po UPDATE nebo při jistotě) a přihlášení k Nexus Mods je přepsané ze starého SSO na OAuth 2.0 s PKCE, jak to Nexus chce u nových aplikací. Tlačítko LOG IN WITH NEXUS MODS zůstává skryté, dokud Nexus nevydá Client ID (D7); osobní klíč funguje dál. Pro podporu Nexusu je samostatně vydaný jen zkušební zip **1.0.0-beta.OAUTH2.1** (<https://github.com/silentbobcz/afterlife/releases/tag/1.0.0-beta.OAUTH2.1>), žádná plná edice ani Offline. Na Nexus Mods je zatím beta.1 (D6). Všechno je v `main`, žádná pracovní větev nezůstala.
+**State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>): several files from one Nexus page no longer replace each other (A30), and the Nexus Mods login is rewritten from the old SSO to OAuth 2.0 with PKCE. The button LOG IN WITH NEXUS MODS stays hidden until Nexus issues a Client ID (D7); the personal key works as before. For Nexus support there is a separate test zip **1.0.0-beta.OAUTH2.1** (<https://github.com/silentbobcz/afterlife/releases/tag/1.0.0-beta.OAUTH2.1>). Nexus Mods carries the Offline zip of beta.4. Everything is in `main`.
 
-**Fronta modelů:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`), 5. dávka: O28 (odkaz nxm otevíral další okna) je hotový a v `main`, čeká na vyzkoušení A28. Čtvrtá dávka je v `archiv/FRONTA-4-davka.md`. Napiš „sestavení“, až budeš chtít zkušební verzi k A24 až A30. Odložené věci a přání z Nexusu čekají na příští dávku v zásobníku mimo repozitář.
+**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`), batch 6, built 29 November, not started yet. The start sentence is at the end of that file (section How to start); paste it into a new session with Claude Opus. Write "sestavení" when you want a test build for A24 to A32.
 
-## A. Vyzkoušet
+## A. Try
 
-| # | Co | Kde to najdu | Co mám udělat | Stav |
+| # | What | Where | What to do | State |
 |---|---|---|---|---|
-| A24 | Import load listu s účtem zdarma | Zkušební sestavení plné edice → LIST & ORDER → IMPORT ORDER | Jen pokud máš po ruce účet Nexus bez Premium: 1. Načti load list, ve kterém chybí mod se souborem z Nexusu. 2. Klikni „Get from Nexus, page by page“ a na stránce Mod Manager Download. 3. Po posledním souboru LOAD THE LIST AGAIN. Napiš, kde se to zadrhlo. | ☐ čeká na sestavení |
-| A28 | Jedno okno při Mod Manager Download (O28) | Zkušební sestavení plné edice (`AFTERLIFE-full-test`) a Nexus Mods | 1. Spusť AFTERLIFE normálně a u tří různých modů rychle za sebou klikni na Mod Manager Download: má zůstat jedno okno a přijít tři stažení. 2. AFTERLIFE zavři, spusť ho pravým tlačítkem „Spustit jako správce“ a zopakuj to. Napiš, jestli se otevřelo druhé okno nebo se objevilo hlášení „AFTERLIFE is already running…“. | ☐ čeká na sestavení |
-| A29 | Přihlášení přes Nexus Mods (OAuth) | Až přijde Client ID (D7): Nastavení → Nexus Mods → LOG IN WITH NEXUS MODS | 1. Klikni na tlačítko, v prohlížeči AFTERLIFE schval. 2. Karta v prohlížeči má napsat, že je AFTERLIFE přihlášený, a v Nastavení má být tvoje jméno a Premium. 3. Stáhni jeden mod a spusť kontrolu aktualizací. 4. Na nexusmods.com (API Access) AFTERLIFE odvolej a spusť ho znovu: má ukázat „no key“ a chtít nové přihlášení. Napiš, kde se to zadrhlo. | ☐ čeká na D7 |
-| A30 | Víc souborů z jedné stránky Nexusu vedle sebe | Zkušební sestavení plné edice (`AFTERLIFE-full-test`) a Nexus Mods | 1. Ze stránky <https://www.nexusmods.com/cyberpunk2077/mods/38654?tab=files> stáhni přes Mod Manager Download „Cyberpunk Hair Overhaul“ a potom „Hairstyles“: v knihovně mají zůstat oba, druhý pod jménem souboru. 2. Totéž s „Mandy - Main“ a „Mandy - Overhaul“ ze stránky 39571. 3. U modu, který má aktualizaci, klikni na UPDATE: stará verze se má nahradit jako dřív. 4. Ze stránky, kde už máš jednu variantu modu (třeba <https://www.nexusmods.com/cyberpunk2077/mods/39464?tab=files>), stáhni přes Mod Manager Download druhou: první musí zůstat. Napiš, jestli se některý mod ztratil, nebo jestli se okno zeptalo „NEWER VERSION, OR A FILE OF ITS OWN?“ a u čeho. | ☐ čeká na sestavení |
+| A24 | Import of a load list with a free account | Test build of the full edition → LIST & ORDER → IMPORT ORDER | Only if you have a Nexus account without Premium at hand: 1. Load a load list that misses a mod with a file from Nexus. 2. Click "Get from Nexus, page by page" and Mod Manager Download on the page. 3. After the last file LOAD THE LIST AGAIN. Write where it got stuck. | ☐ waits for a build |
+| A28 | One window with Mod Manager Download (O28) | Test build of the full edition (`AFTERLIFE-full-test`) and Nexus Mods | 1. Start AFTERLIFE normally and click Mod Manager Download on three different mods quickly: one window stays and three downloads arrive. 2. Close AFTERLIFE, start it with the right button "Run as administrator" and repeat. Write whether a second window opened or the message "AFTERLIFE is already running…" appeared. | ☐ waits for a build |
+| A29 | Login through Nexus Mods (OAuth) | When the Client ID arrives (D7): Settings → Nexus Mods → LOG IN WITH NEXUS MODS | 1. Click the button and approve AFTERLIFE in the browser. 2. The browser tab says AFTERLIFE is logged in; Settings show your name and Premium. 3. Download one mod and run the update check. 4. On nexusmods.com (API Access) revoke AFTERLIFE and start it again: it shows "no key" and asks for a new login. Write where it got stuck. | ☐ waits for D7 |
+| A30 | Several files from one Nexus page side by side | Test build of the full edition (`AFTERLIFE-full-test`) and Nexus Mods | 1. From <https://www.nexusmods.com/cyberpunk2077/mods/38654?tab=files> download "Cyberpunk Hair Overhaul" and then "Hairstyles" with Mod Manager Download: both stay in the library, the second under the file name. 2. The same with "Mandy - Main" and "Mandy - Overhaul" from page 39571. 3. Click UPDATE on a mod with an update: the old version is replaced as before. 4. From a page where you already have one variant (for example <https://www.nexusmods.com/cyberpunk2077/mods/39464?tab=files>) download a second one: the first must stay. Write whether a mod got lost or the window asked "NEWER VERSION, OR A FILE OF ITS OWN?" and where. | ☐ waits for a build |
+| A31 | A link clicked during the first-run setup (O29) | Test build of the full edition, fresh settings | Steps come with the handover of O29. | ☐ waits for O29 |
+| A32 | Taking over a large manual mod is fast (F6) | Test build → Scan manual mods | Steps come with the handover of F6. | ☐ waits for F6 |
+| A33 | The guide as several pages on the web (O33) | <https://afterlife.silentbob.cz/guide.html> after the push to `main` | Steps come with the handover of O33 (new pages, old links from the app and from the FAQ). | ☐ waits for O33 |
 
-## D. Dodat
+## B. Think over and decide
 
-| # | Co | Kde to vezmu | Stav |
+| # | What | Where | What to decide | State |
+|---|---|---|---|---|
+| B12 | Conflicts tab: win against one mod for all its files (wish from Nexus) | `D:/_AI/afterlife/repo/docs/previews/conflicts-per-mod.html` (double click) | Which variant: 1 files grouped by the mod that wins them (recommended), or 2 today's list with filter chips. Code follows in the next batch. | ☐ waits for O31 |
+| B13 | Leftover folders in the library (review finding S5) | `D:/_AI/afterlife/repo/docs/previews/library-leftovers.html` (double click) | What AFTERLIFE does with them: 1 shows them and deletes after one question (recommended, safe default), 2 only shows, 3 deletes by itself at start. Code follows in the next batch. | ☐ waits for O31 |
+| B14 | The guide split into eight web pages | `D:/_AI/afterlife/repo/docs/previews/guide-pages.html` (double click); the list of chapters is section 3 of [docs/plans/guide-split.md](docs/plans/guide-split.md) | 1. Is the list of chapters right (what belongs together)? 2. Is the look right (side menu, previous and next, contents page)? O33 starts after your yes. | ☐ waits for O32 |
+
+## D. Deliver
+
+| # | What | Where to get it | State |
 |---|---|---|---|
-| D6 | Nahrát Offline zip 1.0.0-beta.4 na Nexus Mods | `AFTERLIFE-Offline-1.0.0-beta.4-win-x64.zip` z vydání na GitHubu (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>); text změn pro Nexus jsi dostal ve vlákně, které vydání dělalo. | ☐ čeká |
-| D7 | Client ID pro OAuth od Nexus Mods | Odpověď podpory Nexusu na e-mail z 25. 11. (vlákno „Application registration… AFTERLIFE“). Vlož ID do vlákna, které na AFTERLIFE pracuje; doplní se do `NexusOAuth.cs` a tlačítko pro přihlášení se objeví všem. Adresa pro návrat, kterou mají zaregistrovat: `http://127.0.0.1:47213/callback`. | ☐ čeká na Nexus |
-| D1 | Odpověď pisatele komentáře | Komentáře u AFTERLIFE na Nexus Mods: snímek maximalizovaného okna, rozlišení a měřítko, příklad vypnutého modu, názvy ZIPů, pohledy, které chce. Vlož ji do vlákna, které na AFTERLIFE pracuje. | ☐ čeká |
-| D4 | Log s chybou redscriptu (nepovinné, zpřesní balík O22) | `<složka hry>/r6/logs/redscript_rCURRENT.log` z doby, kdy skripty nefungovaly (hra ho při dalším spuštění přepíše). Vlož text do vlákna, které frontu vyrábí; cesty se jménem uživatele se před uložením do repozitáře odstraní. | ☐ čeká |
-| D5 | Odpověď pisatele o „30 oknech“ (nepovinné, zpřesní O28) | Nexus Mods, komentář o oknech při stahování: běží AFTERLIFE jako správce? A poslední záznam z `%LOCALAPPDATA%\AFTERLIFE\logs\error-….log`, pokud existuje. Vlož do vlákna s O28. | ☐ čeká |
+| D7 | Client ID for OAuth from Nexus Mods | The answer of Nexus support to the e-mail of 25 November (thread "Application registration… AFTERLIFE"). Paste the ID into a session working on AFTERLIFE; it goes into `NexusOAuth.cs` and the login button appears for everyone. The return address they should register: `http://127.0.0.1:47213/callback`. | ☐ waits for Nexus |
 
+## Queue for the models
 
-## Hotovo
+| # | Model | What | State |
+|---|---|---|---|
+| S2 | sub-Sonnet | Five log messages with "(s)" | ☐ waiting |
+| O29 | sub-Opus | Links from the first-run setup | ☐ waiting |
+| O30 | sub-Opus | Split two long methods (refactor) | ☐ waiting |
+| F6 | sub-Fable | Move to Removed by rename on the same disk | ☐ waiting |
+| O31 | sub-Opus | Previews for B12 and B13 | ☐ waiting |
+| O32 | sub-Opus | Preview for B14 | ☐ waiting |
+| O33 | sub-Opus | Split the user guide into eight web pages | ☐ waits for B14 |
 
-Starší řádky jsou v [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md).
+## Done
 
-| Kdy | Co |
+Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
+
+| When | What |
 |---|---|
-| 24. 11. | **1.0.0-beta.2 vydána**: tag `v1.0.0-beta.2`, vydání má instalátor a zip plné edice a Offline zip. Proti beta.1 přibyl blok NEW, okno chyby redscriptu, přesun knihovny, jedno okno při Mod Manager Download (O28, na Windows nevyzkoušeno, A28) a oprava kontroly aktualizací při startu (prázdná odpověď Nexusu na požadavky modu ji dřív zastavila). |
-| 23. 11. | A23 uzavřeno bez zkoušky (rozhodnutí uživatele): přesun knihovny (MOVE… v Nastavení) zůstává v aplikaci, kryjí ho testy, v okně a na skutečné knihovně ověřen není. |
-| 23. 11. | Vyzkoušeno na zkušebním sestavení `380579e`: A22 (RedFileSystem už nehlásí chybějící RedData), A25 (nové popisky a hlášky), A26 (okno chyby redscriptu) a A27 (blok NEW) v pořádku. |
-| 23. 11. | Čtvrtá dávka uzavřena a celá v `main`: přibylo okno chyby redscriptu (O24, zkouší se v A26) a blok NEW (O27, zkouší se v A27). Fronta je v archivu. |
-| 23. 11. | B10 rozhodnuto: blok NEW je ve výchozím stavu nahoře, jde přesunout mezi bloky (nad a pod kolekce a MODS) a mod v něm se načítá tam, kde NEW stojí; žádný vypínač v Nastavení (kdo NEW nechce, použije MOVE ALL TO MODS). Kód je balík O27. |
-| 23. 11. | B11 schváleno podle doporučení: tlačítko ANALYZE REDSCRIPT ERROR je první řádek nabídky LIST & ORDER; log se čte sám po návratu ze hry a při startu, jen když je novější než naposledy zpracovaný. Kód je balík O24. |
-| 23. 11. | Čtvrtá dávka vyrobena a sloučena do `main`: návrh kategorie NEW (B10), přesun knihovny (A23), rozbor chyby redscriptu bez okna a náhled okna (B11), fronta stránek pro účty zdarma u IMPORT ORDER (A24), počítadlo „pracuji“ a sdílený klient HTTP, texty (A25). Zbývá O24 po B11. |
-| 23. 11. | A21 schváleno: úvodní stránka webu se dvěma edicemi a oddíl Updating AFTERLIFE v návodu. D3 hotovo: Offline zip 1.0.0-beta.1 a nový popis jsou na Nexus Mods. |
-| 23. 11. | Opraveno v `main` (`2317e5b`): volitelný požadavek z Nexusu se pozná podle slova „optional“ kdekoli v poznámce, RedFileSystem už nehlásí „missing: RedData“. Ve hře neověřeno, přijde s dalším sestavením. |
-| 23. 11. | **1.0.0-beta.1 vydána** (C8, C11): sloučeno vše včetně lišty se zaškrtnutými mody a nabídky LIST & ORDER, tag `v1.0.0-beta.1`, vydání má instalátor a zip plné edice a Offline zip. Třetí dávka fronty je uzavřená a v archivu. |
-| 23. 11. | A18 (lišta APPLY při zaškrtnutých modech), A19 (nabídka LIST & ORDER) a A20 (instalátor) zkontrolovány a schváleny. Instalátor ani odinstalátor nemažou knihovnu ani nastavení; ověřeno i zkušební instalací a odinstalací. |
-| 23. 11. | A15 (dialog při vypnutí modu), A16 (export a import load listu) a A17 (odkaz na web v patičce, doplněný rychlý návod) schváleny. A15 a A16 jsou v `main`, A17 ve větvi vydání. |
-| 23. 11. | O20, O18 a O19 hotové ve větvi `beta1-release`: workflow vyrábí instalátor a zip plné edice a Offline zip; README, návod, FAQ a web říkají, co se kde stahuje; nový oddíl Updating AFTERLIFE. Nainstalovaná kopie nenabízí knihovnu ve vlastní složce. Zkouší se v A20 a A21. |
+| 29 Nov | Batch 6 built from the backlog: plural in log messages, links from the first-run setup, two refactors, faster move to Removed, three previews (B12, B13, B14) and the split of the guide (plan in `docs/plans/guide-split.md`). |
+| 29 Nov | Decided: `UKOLY.md` and `FRONTA.md` in the repository are written in English; the backlog outside the repository stays Czech. |
+| 29 Nov | Batch 5 closed and archived (`archiv/FRONTA-5-davka.md`): O28 is in `main` since beta.2, tried in A28; its leftover (links during the first-run setup) is package O29. |
+| 29 Nov | D6 done: the Offline zip 1.0.0-beta.4 is on Nexus Mods. |
+| 29 Nov | D1, D4 and D5 closed, the answers will not come: the commenter's screenshots and wishes (D1), the redscript log (D4) and the answer about "30 windows" (D5). The packages they would have refined are finished without them. |
+| 24 Nov | **1.0.0-beta.2 released**: tag `v1.0.0-beta.2`. Against beta.1: the NEW block, the redscript error window, moving the library, one window with Mod Manager Download (O28, not tried on Windows, A28) and a fix of the update check at start. |
+| 23 Nov | A23 closed without a trial (owner's decision): moving the library (MOVE… in Settings) stays in the app, covered by tests, not verified in the window or on a real library. |
+| 23 Nov | Tried on test build `380579e`: A22 (RedFileSystem no longer reports a missing RedData), A25 (new labels and messages), A26 (redscript error window) and A27 (NEW block) are fine. |
+| 23 Nov | Batch 4 closed, all in `main`: the redscript error window (O24) and the NEW block (O27). |
+| 23 Nov | B10 decided: the NEW block is on top by default, can be moved among the blocks, and a mod in it loads where NEW stands; no switch in Settings (MOVE ALL TO MODS for those who do not want it). |
+| 23 Nov | B11 approved as recommended: ANALYZE REDSCRIPT ERROR is the first row of the LIST & ORDER menu; the log is read by itself after the return from the game and at start, only when it is newer than the last one handled. |
