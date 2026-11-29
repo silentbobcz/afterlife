@@ -41,6 +41,17 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
     private static string PackageOf(string folder) =>
         folder.StartsWith(LibraryPaths.DeletingPrefix, StringComparison.OrdinalIgnoreCase) ? folder[LibraryPaths.DeletingPrefix.Length..] : folder;
 
+    /// <summary>
+    /// Whether a folder belongs to something the store knows. A folder under the deleting name does not when the
+    /// package's own folder is there too: the record points to that one (a delete cut short leaves only one of them).
+    /// </summary>
+    private bool IsUsed(HashSet<string> used, string folder)
+    {
+        var package = PackageOf(folder);
+        if (!used.Contains(package)) return false;
+        return package.Length == folder.Length || !Directory.Exists(paths.PackageRoot(package));
+    }
+
     private const string Busy = "AFTERLIFE is working with the library, or its records could not be read";
 
     /// <summary>The clock, replaceable in tests.</summary>
@@ -63,7 +74,7 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
                 foreach (var dir in Directory.EnumerateDirectories(paths.Packages))
                 {
                     var id = Path.GetFileName(dir);
-                    if (!IdPattern.IsMatch(id) || used.Contains(PackageOf(id))) continue;
+                    if (!IdPattern.IsMatch(id) || IsUsed(used, id)) continue;
                     if (Inspect(paths.PackageRoot(id)) is { HasLink: false } tree && !IsYoung(tree))
                         found.Add(new LeftoverFolder(id, ReadName(paths.PackageRoot(id)), tree.Bytes, tree.Newest));
                 }
@@ -122,7 +133,7 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
         // the records are read again for every folder: a mod recorded since the list was shown keeps its files
         var used = UsedIds();
         if (used is null) return (null, Keep(Busy));
-        if (used.Contains(PackageOf(id))) return (null, Keep("it belongs to a mod now"));
+        if (IsUsed(used, id)) return (null, Keep("it belongs to a mod now"));
         var tree = Inspect(root);
         if (tree is null) return (null, Keep("it could not be read"));
         if (tree.HasLink) return (null, Keep("it holds a link to another place"));
