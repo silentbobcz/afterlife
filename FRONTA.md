@@ -20,9 +20,9 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| F12 | sub-Fable | Conflicts: one source for the Conflict count, USE THIS MOD that visibly takes, no LOAD BEFORE on the tab | ▶ running: batch 10 production, Opus, 29 Nov (diagnosis first) |
-| O45 | sub-Opus | `RefreshCommand` with no binding; the first-run setup overwrites the result of the version check | ☐ waits |
-| S5 | sub-Sonnet | CI: GitHub actions off Node.js 20 | ☐ waits |
+| F12 | sub-Fable | Conflicts: one source for the Conflict count, USE THIS MOD that visibly takes, no LOAD BEFORE on the tab | ▶ running: batch 10 production, Opus, 29 Nov |
+| O45 | sub-Opus | `RefreshCommand` with no binding; the first-run setup overwrites the result of the version check | ▶ running: batch 10 production, Opus, 29 Nov |
+| S5 | sub-Sonnet | CI: GitHub actions off Node.js 20 | ▶ running: batch 10 production, Opus, 29 Nov |
 | F-check | sub-Fable | Final check of the batch | ☐ waits for F12, O45, S5 |
 
 All three packages can run side by side; they touch different files. Near miss: F12 may need a call in a `MainViewModel.*.cs` partial and O45 changes `MainViewModel.cs` and `MainViewModel.Settings.cs`; if F12 needs `MainViewModel.cs` itself, join it after O45.
