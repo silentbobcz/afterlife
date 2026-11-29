@@ -1,7 +1,7 @@
 # AFTERLIFE: what waits for you
 
 Last change: 29 November 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A42 B15 C14 D8 · packages S5 O43 F12
+Next free numbers: A42 B15 C15 D8 · packages S5 O44 F12
 
 **State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batches 6, 7 and 8 are merged into the local `main` as **1.0.0-beta.7** (beta.5 and beta.6 were never released): Conflicts grouped by the winning mod, leftover folders, restore by rename, the guide in eight pages with search, a safer library delete and restore, links that wait during a library move. Not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A41. A test build is unpacked to `D:/_AI/afterlife/sestaveni/AFTERLIFE` (each new one replaces the previous one); your library folder is shown in Settings → 01 Game & library. The Nexus login button stays hidden until the Client ID arrives (D7).
 
@@ -26,6 +26,12 @@ Next free numbers: A42 B15 C14 D8 · packages S5 O43 F12
 | A40 | LOAD BEFORE with two mods of the same name (O38) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` → MOD DETAILS → Conflicts | 1. Měj v MODS dva mody stejného jména a třetí, který s nimi sdílí `.archive`. 2. U třetího klikni v Conflicts na LOAD BEFORE u skupiny vítěze. 3. Zkontroluj, že se přesunul těsně před ten z obou, který soubor opravdu vyhrává. | ☐ waits for a build |
 | A41 | Search in the guide on the web (O39) | <https://afterlife.silentbob.cz/guide.html> after the push to `main` | 1. Napiš do pole „conflict“ a klikni na „Conflicts and load order“: otevře tu sekci. 2. Zkus totéž v bočním menu kapitoly a na telefonu (pole je nahoře v bloku menu). | ☐ waits for the push |
 
+## C. Decide (one answer is enough)
+
+| # | What | About | Možnosti | State |
+|---|---|---|---|---|
+| C14 | ☐ reserved 29 Nov: translation of the app | | | ☐ |
+
 ## D. Deliver
 
 | # | What | Where to get it | State |
@@ -40,6 +46,7 @@ Next free numbers: A42 B15 C14 D8 · packages S5 O43 F12
 | O40 | sub-Opus | Waiting Nexus links start also when a library opens another way | ☐ waits |
 | O41 | sub-Opus | Split `MainViewModel.Collections.cs` | ☐ waits |
 | O42 | sub-Opus | Guide search on the Pagefind Component UI | ☐ waits |
+| O43 | sub-Opus | ☐ reserved 29 Nov: FOMOD groups with the same name | ☐ |
 | F-check | sub-Fable | Final check of batch 9 | ☐ waits for the four above |
 
 ## Done
