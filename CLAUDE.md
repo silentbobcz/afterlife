@@ -8,7 +8,7 @@ Mod manager for Cyberpunk 2077. C# .NET 10, WPF + CommunityToolkit.Mvvm, SQLite,
 - `FRONTA.md` (English): the current batch of work packages. Between batches the file does not exist; the newest state
   is `main`. A session started with "read FRONTA.md and do package O4" does exactly that package: read the header and
   the package, work without asking, write the handover under the package and set its status.
-- `UKOLY.md` (English): what waits for the owner (try, decide, deliver) and the next free numbers. Update it at the end
+- `UKOLY.md` (English, but the columns "Co mám udělat" and "Co mám rozhodnout" in Czech: the owner reads them): what waits for the owner (try, decide, deliver) and the next free numbers. Update it at the end
   of a session that added or settled something there.
 - The owner's backlog for the next batch is `ZASOBNIK.md` in the folder above the local clone, outside this public
   repository; it stays Czech. Plans too long for a package live in `docs/plans/`.
