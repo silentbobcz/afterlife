@@ -1,6 +1,6 @@
 # AFTERLIFE: queue for the models (batch 9)
 
-Built 29 November 2026 from the owner's backlog (the final check of batch 8 and the handovers of F9, F10 and O39). What waits for the owner is in [UKOLY.md](UKOLY.md); C13 there stays open and is not part of this batch.
+Built 29 November 2026 from the owner's backlog (the final check of batch 8 and the handovers of F9, F10 and O39). What waits for the owner is in [UKOLY.md](UKOLY.md); nothing there blocks this batch.
 Next free numbers: the counter is in the header of `UKOLY.md` (the one in `main` counts).
 
 Clone: `D:/_AI/afterlife/repo`, stays on `main`. Every helper works in its own worktree started from the **local** `main` and named after the package (`git worktree add ../wt/b9-f11 -b b9-f11 main`); the production session collects the patches in one work branch `batch-9`. The local `main` is ahead of GitHub (batches 6 to 8 are not pushed): never start from `origin/main`.
@@ -14,7 +14,8 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 - Helpers do not commit and do not write to `FRONTA.md`, `UKOLY.md`, `CHANGELOG.md` or `docs/HOW-IT-WORKS.md`. Each returns its changelog line and map lines in its report. A helper that finds changes in its worktree it did not make stops and reports it.
 - `MainViewModel.cs` (614 lines) and `MainWindow.xaml` take no new code: new logic goes to a partial file next to them; only a call may change in `MainViewModel.cs`.
 - What cannot run outside Windows (the window, the real game, a file held open by another program) goes to the handover as "not verified" with steps for an A item.
-- No package pushes `main`: a push publishes the website (C12 is still open). Version: the production session bumps to `1.0.0-beta.8` once for the batch.
+- Every A item names full paths: the test build as `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe`, each file or folder the steps open (the library as "your library folder, shown in Settings → 01 Game & library"), and a click path for places in the window.
+- No package pushes `main`: a push publishes the website (C12: `main` is pushed only with a release). Version: the production session bumps to `1.0.0-beta.8` once for the batch.
 
 ## Packages
 
@@ -85,6 +86,6 @@ povolej sub-agenty a proveď: Přečti D:/_AI/afterlife/repo/CLAUDE.md a D:/_AI/
 - O40 (sub-Opus): čekající odkazy z Nexusu se spustí i po úspěšné změně složky hry nebo REFRESH, nikdy dvakrát (MainViewModel.Import.cs, MainViewModel.Settings.cs); hotovo, když projdou testy z bodu 4.
 - O41 (sub-Opus): kapitoly kolekcí z MainViewModel.Collections.cs do MainViewModel.CollectionChapters.cs; hotovo, když jsou oba soubory pod 450 řádků a rozdíl je jen přesun.
 - O42 (sub-Opus): hledání v návodu na webu přes Pagefind Component UI (site/build.mjs, site/style.css); hotovo, když npm run build projde a hledání „conflict“ najde oddíl Conflicts.
-Pořadí: všechny čtyři vedle sebe (různé soubory), F11 se připojí po O40, pak jeden běh CI pro batch-9. Vynech C13 (čeká na odpověď v UKOLY.md).
+Pořadí: všechny čtyři vedle sebe (různé soubory), F11 se připojí po O40, pak jeden běh CI pro batch-9.
 Nakonec nech sub-agenta Fable zkontrolovat, co ostatní sub-agenti provedli, oprav nálezy, zapiš předávky a dávku uzavři.
 ```
