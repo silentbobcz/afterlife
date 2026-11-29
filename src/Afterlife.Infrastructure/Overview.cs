@@ -371,6 +371,7 @@ public static class OverviewBuilder
         private readonly Dictionary<string, List<PackageManifest>> _providersByCapability = new(StringComparer.Ordinal);
         private readonly Dictionary<string, PackageManifest> _firstByNexusId = new(StringComparer.Ordinal);
         private readonly Dictionary<string, List<string>> _packagesByPath = new(StringComparer.Ordinal); // enabled mods per path key, in profile order
+        private readonly Dictionary<string, List<(string Path, string Key)>> _sharedByPackage = new(StringComparer.Ordinal);
         private readonly Dictionary<string, DesiredFile> _fileByKey;
         private readonly Dictionary<string, NexusModInfo> _pages;
         private readonly Dictionary<string, NexusUpdate> _updates;
@@ -413,15 +414,24 @@ public static class OverviewBuilder
             foreach (var f in snapshot.Files) _fileByKey.TryAdd(GamePath.Parse(f.Path).Key, f);
             var byId = new Dictionary<string, PackageManifest>(StringComparer.Ordinal);
             foreach (var p in packages) byId.TryAdd(p.PackageId, p);
+            var enabledFiles = new List<(string PackageId, string Path, string Key)>();
             foreach (var e in profile.Entries)
             {
                 if (!e.Enabled || !byId.TryGetValue(e.PackageId, out var p)) continue;
                 foreach (var f in p.Files)
                 {
                     var key = GamePath.Parse(f.Target).Key;
+                    enabledFiles.Add((p.PackageId, f.Target, key));
                     if (!_packagesByPath.TryGetValue(key, out var ids)) _packagesByPath[key] = ids = [];
                     if (ids.Count == 0 || ids[^1] != p.PackageId) ids.Add(p.PackageId);
                 }
+            }
+            // each path parsed once: the shared paths of every enabled mod, for the Conflicts tab
+            foreach (var (pid, path, key) in enabledFiles)
+            {
+                if (_packagesByPath[key].Count < 2) continue;
+                if (!_sharedByPackage.TryGetValue(pid, out var shared)) _sharedByPackage[pid] = shared = [];
+                shared.Add((path, key));
             }
         }
 
@@ -434,6 +444,8 @@ public static class OverviewBuilder
         public List<PackageManifest> ProvidersOf(string capability) => _providersByCapability.GetValueOrDefault(capability) ?? [];
         public PackageManifest? FirstWithNexusId(string nexusId) => _firstByNexusId.GetValueOrDefault(nexusId);
         public IReadOnlyList<string> PackagesAtPath(string key) => _packagesByPath.GetValueOrDefault(key) ?? [];
+        /// <summary>The paths of an enabled mod that another enabled mod has too (path as the mod spells it, and its key).</summary>
+        public IReadOnlyList<(string Path, string Key)> SharedPathsOf(string packageId) => _sharedByPackage.GetValueOrDefault(packageId) ?? [];
         public DesiredFile? FileAt(string key) => _fileByKey.GetValueOrDefault(key);
         public NexusModInfo? PageOf(string? nexusId) => nexusId is null ? null : _pages.GetValueOrDefault(nexusId);
         public NexusUpdate? UpdateOf(string packageId) => _updates.GetValueOrDefault(packageId);
@@ -514,14 +526,12 @@ public static class OverviewBuilder
         var list = new List<ConflictInfo>();
         if (profile.IsSystemModsOff) return list;
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var f in p.Files)
+        foreach (var (path, key) in lookup.SharedPathsOf(p.PackageId))
         {
-            var key = GamePath.Parse(f.Target).Key;
             if (!seen.Add(key)) continue;
             var ids = lookup.PackagesAtPath(key);
-            if (ids.Count < 2 || !ids.Contains(p.PackageId)) continue;
             var winner = lookup.FileAt(key)?.OwnerPackageId;
-            list.Add(new ConflictInfo(f.Target, winner is null ? null : Name(winner), winner == p.PackageId, ids.Select(Name).ToList(), winner));
+            list.Add(new ConflictInfo(path, winner is null ? null : Name(winner), winner == p.PackageId, ids.Select(Name).ToList(), winner));
         }
         return list;
     }

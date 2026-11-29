@@ -28,7 +28,7 @@ public sealed partial class MainViewModel
             (one ? "This folder in the library belongs to no mod. No profile, no mod and no undo copy uses it. It is"
                  : $"These {found.Count} folders in the library belong to no mod. No profile, no mod and no undo copy uses them. They are")
             + " deleted for good, not moved to the Recycle Bin. Your mods, profiles and the game stay as they are.",
-            $"DELETE {Plural.Of(found.Count, "FOLDER")}", danger: true, lines));
+            $"DELETE {Plural.Of(found.Count, "FOLDER", "FOLDERS")}", danger: true, lines));
         if (!ok) return;
         try
         {
