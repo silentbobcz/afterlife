@@ -32,7 +32,7 @@ public sealed partial class MainViewModel
         if (LockedOffline("Collections")) return;
         if (!link.Game.Equals(NxmLink.Cyberpunk, StringComparison.OrdinalIgnoreCase)) { Say($"This collection is for {link.Game}, not Cyberpunk 2077.", Tone.Block); return; }
         var key = NexusKeyStore.Load();
-        if (key is null) { Say("Collections come from Nexus Mods: add your personal API key in Settings first.", Tone.Warn); OpenSettings(); return; }
+        if (key is null) { AskForNexusKey("Collections come from Nexus Mods: add your personal API key in Settings first."); return; }
         if (_overview is null) return;
         var existing = await _host.RunAsync(c => c.Collections().FirstOrDefault(r => r.Slug == link.Slug));
         if (existing is not null) { ManageCollection(CollectionChapterPrefix + existing.Name); return; }

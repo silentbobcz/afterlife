@@ -357,7 +357,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     NexusKeyStore.Save(vm.NexusKey.Trim());
                     SetAccount(acc, null);
                 }
-                catch (NexusException ex) { await LibraryOpenedAsync("The Nexus key was not saved: " + ex.Message + ". Add it later in Settings.", Tone.Warn); return; }
+                catch (NexusException ex) { await KeyRefusedAtSetupAsync(ex.Message); return; }
             }
             await LibraryOpenedAsync(DetectedCount > 0
                 ? $"Ready. Found {Plural.Of(DetectedCount, "mod")} installed outside AFTERLIFE; they are listed in Scan manual mods and left untouched."

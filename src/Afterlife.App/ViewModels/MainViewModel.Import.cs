@@ -16,10 +16,23 @@ public sealed partial class MainViewModel
     /// <summary>Links that arrived before the library was open, in the order they came; each becomes its own download.</summary>
     private readonly Queue<string> _pendingLinks = new();
 
+    /// <summary>
+    /// Set by <see cref="LibraryOpenedAsync"/>, after the first scan and its message. The coordinator is open earlier
+    /// (the scan runs on it), so a link that arrives during the scan waits too and its message is not covered by "Ready".
+    /// Only touched on the UI thread: links come through the window's dispatcher.
+    /// </summary>
+    private bool _libraryOpened;
+
+    /// <summary>
+    /// Why the key typed at the first-run setup was refused; kept only while the waiting links start, so a link that
+    /// asks for the key says the reason first instead of hiding it (<see cref="AskForNexusKey"/>).
+    /// </summary>
+    private string? _keyRefusedReason;
+
     public Task HandleExternalAsync(string message)
     {
         if (!message.StartsWith("nxm://", StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
-        if (!_host.IsOpen) { _pendingLinks.Enqueue(message); return Task.CompletedTask; }
+        if (!_libraryOpened) { _pendingLinks.Enqueue(message); return Task.CompletedTask; }
         return HandleNxmAsync(message);
     }
 
@@ -27,12 +40,37 @@ public sealed partial class MainViewModel
     /// The library is open now, after the normal start or the first-run setup: starts the checks that follow opening,
     /// shows <paramref name="message"/> and only then starts the links that waited, so what a link says (a download,
     /// or that the Nexus key is missing) is the last word and is not covered by the setup's message.
+    /// <paramref name="keyRefused"/>: the reason the setup's key was refused, said first by a waiting link that needs the key.
     /// </summary>
-    private async Task LibraryOpenedAsync(string? message = null, Tone tone = Tone.Ok)
+    private async Task LibraryOpenedAsync(string? message = null, Tone tone = Tone.Ok, string? keyRefused = null)
     {
+        _libraryOpened = true;
         _ = AfterOpenAsync();
         if (message is not null) Say(message, tone);
-        await HandlePendingLinksAsync();
+        // A link reaches its key check before its first await, so every waiting link has asked by the time the
+        // drain returns its task; links that arrive later do not repeat a reason from the setup.
+        _keyRefusedReason = keyRefused;
+        Task drained;
+        try { drained = HandlePendingLinksAsync(); }
+        finally { _keyRefusedReason = null; }
+        await drained;
+    }
+
+    /// <summary>The key typed at the first-run setup was refused: the library opens with the reason, waiting links say it too.</summary>
+    private Task KeyRefusedAtSetupAsync(string reason)
+    {
+        reason = reason.TrimEnd().TrimEnd('.');
+        return LibraryOpenedAsync($"The Nexus key was not saved: {reason}. Add it later in Settings.", Tone.Warn, keyRefused: reason);
+    }
+
+    /// <summary>
+    /// A Nexus link needs the key and there is none: says <paramref name="ask"/> and opens Settings. Right after the
+    /// setup refused the key, the reason comes first in the same message.
+    /// </summary>
+    private void AskForNexusKey(string ask)
+    {
+        Say(_keyRefusedReason is { } why ? $"The Nexus key was not saved: {why}. {ask}" : ask, Tone.Warn);
+        OpenSettings();
     }
 
     /// <summary>Starts every waiting link the way a link arriving now would start (a collection may wait for later ones).</summary>
@@ -51,12 +89,7 @@ public sealed partial class MainViewModel
         if (!NxmLink.TryParse(text, out var link)) { Say("This Nexus link could not be read.", Tone.Block); return; }
         if (!link.IsCyberpunk) { Say($"This link is for {link.Game}, not Cyberpunk 2077.", Tone.Block); return; }
         var key = NexusKeyStore.Load();
-        if (key is null)
-        {
-            Say("To download from Nexus Mods, paste your personal API key in Settings first.", Tone.Warn);
-            OpenSettings();
-            return;
-        }
+        if (key is null) { AskForNexusKey("To download from Nexus Mods, paste your personal API key in Settings first."); return; }
         if (link.Key is null && _nexusAccount is { IsPremium: false })
         {
             Say("Free Nexus accounts download through Mod Manager Download on the website.", Tone.Warn);
