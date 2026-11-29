@@ -29,13 +29,6 @@ Next free numbers: A45 B15 C16 D8 · packages S6 O46 F13
 | A43 | Nexus links after a failed start (O40) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe`; your game folder (Settings → 01 Game & library) | 1. Se zavřeným AFTERLIFE přejmenuj složku hry, spusť ho (hlásí, že složku nejde číst) a na Nexusu klikni na Mod Manager Download: „1 Nexus link waits until a library is open.“ 2. Přejmenuj složku zpět a v Nastavení ji vyber znovu (nebo dej REFRESH): stahování začne, jeho hláška je poslední. 3. Další REFRESH nic nového nespustí. | ☐ waits for you |
 | A44 | Notice of a new AFTERLIFE version (O44) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` (its version is lower than the newest on GitHub after the next release) → top of the window next to the NEXUS badge; Settings → 03 Updates | 1. Po startu je vedle NEXUS značka NEW VERSION ‹verze›, klik otevře stránku vydání, horní řádek se nepohne. 2. CHECK NOW v Nastavení napíše výsledek. 3. Vypni „Tell me when a new version of AFTERLIFE is out“: značka zmizí. V AFTERLIFE Offline je volba vypnutá. Napiš, jak se ti líbí vzhled značky a bloku. | ☐ waits for you |
 
-## C. Decide (one answer is enough)
-
-| # | What | About | Možnosti | State |
-|---|---|---|---|---|
-| C14 | Translation of the app | A wish from Nexus: Chinese, at least the Settings page. AFTERLIFE has no localization today: every text is in the code and the zip carries English only. | 1 zatím nic, na Nexusu odpovědět, že překlad teď v plánu není (doporučuji: překlad jen Nastavení by vypadal napůl a překlad celé aplikace je velká přestavba stovek textů, které se pak musí udržovat v každém jazyce). 2 zavést překlad celé aplikace: texty do souborů s překlady a přepínač jazyka, překlady by mohla dodávat komunita; samostatná velká dávka, nejdřív plán ke schválení. | ☐ waits |
-| C15 | A mod grabbed by another program in the middle of DELETE EVERYWHERE | Rare case: the folder is free when the delete starts, another program takes it a moment later. The mod is already out of the game and stays in the library; its entries in the profiles come back as they were, so a mod that was on is on again and the next APPLY puts it back into the game. | 1 nechat, jak to je (doporučuji: nic se neztratí, profil vypadá jako před mazáním a smazání stačí zopakovat). 2 vrátit ho do profilů vypnutý: příští APPLY ho do hry nevrátí, ale v profilech ztratí zapnutí. | ☐ waits |
-
 ## D. Deliver
 
 | # | What | Where to get it | State |
@@ -56,6 +49,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | C14 decided: no translation for now; the reply on Nexus says it is not planned. C15 decided as recommended: a mod grabbed during DELETE EVERYWHERE comes back to the profiles as it was. |
 | 29 Nov | Batch 10 built from the backlog: F12, O45, S5. |
 | 29 Nov | 1.0.0-beta.8 released on GitHub (owner's "vydej"); the release notes also carry beta.5–7. Offline zip and Nexus texts in `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.8-Nexus`; a test build of the same commit is in `D:/_AI/afterlife/sestaveni/AFTERLIFE`. A24–A44 can be tried; A33 and A41 are on the web now. |
 | 29 Nov | Batch 9 made and closed (`archiv/FRONTA-9-davka.md`), merged into the local `main` as 1.0.0-beta.8: F11, O40, O41, O42, O43, O44; CI green (617 tests). The final check found a FOMOD regression for collection choices and a misplaced PRIVACY paragraph; both fixed. Steps in A38, A41–A44; the open question is C15. |

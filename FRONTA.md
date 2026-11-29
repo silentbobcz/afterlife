@@ -68,7 +68,6 @@ Go through the commits of the batch against these packages and their handovers, 
 ## Not in this batch
 
 - D7 / A29: waits for the Client ID from Nexus.
-- C14 (translation), C15 (a mod grabbed during DELETE EVERYWHERE): wait for the owner's answer.
 - Results of A24–A44: not in yet; what fails becomes a package of the next batch, or of this one if the owner says so before it runs.
 
 ## How to start
@@ -79,7 +78,7 @@ povolej sub-agenty a proveď: Přečti D:/_AI/afterlife/repo/CLAUDE.md a D:/_AI/
 - F12 (sub-Fable): filtr Conflict prázdný, i když MODS konflikty ukazuje, a USE THIS MOD, které nezabere napoprvé (FilterPanelVm.cs, Rows.cs, ConflictsVm.cs, MainViewModel.Library.cs, kód konfliktů); hotovo, když projdou testy filtru po hromadném vypnutí a zapnutí a testy jednoho kliknutí.
 - O45 (sub-Opus): RefreshCommand bez vazby smazat nebo napojit a průvodce prvním startem nepřepíše výsledek kontroly verze (MainViewModel.cs, MainViewModel.Settings.cs, SettingsVm.cs); hotovo, když projde test uložení průvodce po kontrole verze.
 - S5 (sub-Sonnet): akce v .github/workflows/build.yml na verze bez Node.js 20; hotovo, když je běh CI dávky zelený bez varování a se stejnými artefakty.
-Pořadí: všechny tři vedle sebe; když F12 potřebuje změnit MainViewModel.cs, spoj ho až po O45. Vynech A29 (čeká na D7), C14 a C15 (čekají na odpověď).
+Pořadí: všechny tři vedle sebe; když F12 potřebuje změnit MainViewModel.cs, spoj ho až po O45. Vynech A29 (čeká na D7).
 Nakonec nech sub-agenta Fable zkontrolovat, co ostatní sub-agenti provedli, oprav nálezy, zapiš předávky a dávku uzavři.
 ```
 
