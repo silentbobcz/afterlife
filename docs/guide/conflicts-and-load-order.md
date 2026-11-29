@@ -15,11 +15,14 @@ Switching a mod **on** offers to also switch on what it needs (if it is in the l
 
 ## Conflicts and load order
 
-Two mods can bring the same file. AFTERLIFE shows **! CONFLICT · DECIDE** and the Conflicts tab lists the files with the mod that wins each one.
+Two mods can bring the same file. AFTERLIFE shows **! CONFLICT · DECIDE**, and the Conflicts tab lists the files the selected mod shares with other mods, grouped by the mod that wins each file now. Each group header says who wins and how many files, for example "Ultra Plus wins 5 files". Files whose providers are all held back are grouped under "Nobody (held back)". The files this mod already wins are in the last group, folded, because there is nothing to do there. Groups with more than five files show the first five and a "show all" link.
 
-- **USE THIS MOD** makes the selected mod win one file.
-- **USE THIS MOD FOR ALL n FILES** makes it win every conflict it has, in one click.
-- **LOAD BEFORE ‹mod›** appears next to a conflicting `.archive` file (in `archive/pc/mod`) that another mod wins, when both mods are in MODS or a category. It moves the selected mod to just before that mod in the load order, so it wins the file; if the other mod is in another category, the mod moves into it, as with a drag onto that row.
+- **USE THIS MOD** on a row makes the selected mod win one file.
+- **WIN ALL n AGAINST ‹MOD›** makes it win exactly the files of that group in one click; other mods keep theirs.
+- **USE THIS MOD FOR ALL n FILES** at the top makes it win every file it shares.
+- **LOAD BEFORE ‹MOD›** moves the selected mod to just before the winner in the load order, when both mods are in MODS or a category; if the other mod is in another category, the mod moves into it, as with a drag onto that row. It only matters for `.archive` files in `archive/pc/mod`: the game loads those in load order, so the earlier one wins. Every other file (scripts, tweaks, configs) can exist only once in the game, so only the winner choice decides it. That is why a group's line says how many of its files are `.archive` files, and why LOAD BEFORE is offered only where it changes something: once per group, or on the row when the group has one file.
+
+Nothing changes in the game until you press **APPLY**.
 
 ### Load order
 
