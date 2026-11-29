@@ -77,7 +77,7 @@ With a few hundred mods that is one click instead of a few hundred. Premium also
 
 <div class="steps">
 
-1. Run the installer, or unzip the folder `AFTERLIFE` anywhere outside the game folder and run `AFTERLIFE.exe`. Updating from an older version? [Keep the old folder](guide.html#updating-afterlife): your mods may be inside it.
+1. Run the installer, or unzip the folder `AFTERLIFE` anywhere outside the game folder and run `AFTERLIFE.exe`. Updating from an older version? [Keep the old folder](guide-getting-started.html#updating-afterlife): your mods may be inside it.
 2. Pick the game folder and a library folder.
 3. Drop mod archives into the window, press **APPLY CHANGES**, then **JACK IN**.
 

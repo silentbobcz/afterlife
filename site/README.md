@@ -1,7 +1,8 @@
 # The AFTERLIFE guide website
 
 A small static site made from the Markdown files of this repository, so the guide on the web is always the guide in the
-repository: `docs/USER-GUIDE.md`, `docs/FAQ.md`, `PRIVACY.md` and `CHANGELOG.md`. The start page is `home.md` in this folder.
+repository: the guide (`docs/USER-GUIDE.md` is its contents, `docs/guide/*.md` its chapters), `docs/FAQ.md`, `PRIVACY.md`
+and `CHANGELOG.md`. The start page is `home.md` in this folder.
 
 ```
 cd site

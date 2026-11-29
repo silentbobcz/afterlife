@@ -58,7 +58,7 @@ Requirements: Windows 10 or 11 (64-bit), Cyberpunk 2077 2.x (Steam, GOG or Epic)
 
 ## Quick start
 
-1. Run the installer and start AFTERLIFE from the Start menu, or unzip the folder `AFTERLIFE` anywhere you like (not inside the game folder), keep its files together and run `AFTERLIFE.exe` in it. Coming from an older version? Read [Updating AFTERLIFE](docs/USER-GUIDE.md#updating-afterlife) first: your mods may live inside the old folder.
+1. Run the installer and start AFTERLIFE from the Start menu, or unzip the folder `AFTERLIFE` anywhere you like (not inside the game folder), keep its files together and run `AFTERLIFE.exe` in it. Coming from an older version? Read [Updating AFTERLIFE](docs/guide/getting-started.md#updating-afterlife) first: your mods may live inside the old folder.
 2. Pick the game folder (the one with `bin\x64\Cyberpunk2077.exe`) and a library folder.
 3. Optional, full edition: in **Settings → Nexus Mods**, paste your Nexus Mods personal API key and turn on *Open Mod Manager Download links in AFTERLIFE*.
 4. Drop archives into the window or use **+ ADD MOD** (in the full edition also *Mod Manager Download* on a Nexus mod page).

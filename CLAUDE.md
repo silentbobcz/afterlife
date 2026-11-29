@@ -84,5 +84,6 @@ AFTERLIFE Offline zip; Nexus Mods gets only the Offline zip.
 
 `CLAUDE.md` 8 kB (an index, no batch history), `UKOLY.md` 15 kB (Done keeps one week, older rows go to
 `archiv/UKOLY-hotovo.md`), `FRONTA.md` 20 kB, `docs/HOW-IT-WORKS.md` and `CHANGELOG.md` 30 kB (split the map into
-`docs/mapa/<area>.md`, move old versions to `CHANGELOG-archiv.md`), `archiv/` three batches. Over a limit: say so and
+`docs/mapa/<area>.md`, move old versions to `CHANGELOG-archiv.md`), a guide chapter in `docs/guide/` 12 kB (a new
+topic gets its own chapter, listed in `docs/USER-GUIDE.md` and in `guide` of `site/build.mjs`), `archiv/` three batches. Over a limit: say so and
 add a line to `ZASOBNIK.md`; the session that closes a batch cleans up.

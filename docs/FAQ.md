@@ -37,7 +37,7 @@ Everything that works with files on your disk is there. What needs Nexus Mods (M
 
 ## How do I update AFTERLIFE without losing my mods?
 
-Your mods are in the library, and with a copy from a zip the library is usually the folder `AFTERLIFE Library` inside the AFTERLIFE folder. So do not delete the old folder: close AFTERLIFE and unzip the new version over it, or run the installer. Settings, profiles, load order and the Nexus key stay. The steps for every case are in [Updating AFTERLIFE](USER-GUIDE.md#updating-afterlife) in the guide.
+Your mods are in the library, and with a copy from a zip the library is usually the folder `AFTERLIFE Library` inside the AFTERLIFE folder. So do not delete the old folder: close AFTERLIFE and unzip the new version over it, or run the installer. Settings, profiles, load order and the Nexus key stay. The steps for every case are in [Updating AFTERLIFE](guide/getting-started.md#updating-afterlife) in the guide.
 
 ## Why is the download a folder and not one exe?
 
@@ -45,11 +45,11 @@ Until 1.0.0-alpha.8 AFTERLIFE shipped as one executable with the whole app packe
 
 ## How do I load one mod before another?
 
-Only archive mods (`.archive`) have a load order; the top of the list loads first and wins. Drag the mod by its **⋮⋮** handle above the other one (inside MODS, inside a category or from one into another), then **APPLY CHANGES**. The number at the start of a row (#1, #2 …) is its place in the load order. Categories stay a way to group mods; **A→Z** in a header sorts that section by name once. The steps are in the [user guide, section 10](USER-GUIDE.md#load-order).
+Only archive mods (`.archive`) have a load order; the top of the list loads first and wins. Drag the mod by its **⋮⋮** handle above the other one (inside MODS, inside a category or from one into another), then **APPLY CHANGES**. The number at the start of a row (#1, #2 …) is its place in the load order. Categories stay a way to group mods; **A→Z** in a header sorts that section by name once. The steps are in [Load order](guide/conflicts-and-load-order.md#load-order) in the guide.
 
 ## How do I move my load order to another PC?
 
-**EXPORT ORDER** (in the **LIST & ORDER** menu below the list) saves the load order of the selected profile to a text file. On the other PC, with the mods in its library, select a profile and press **IMPORT ORDER**: a preview shows what changes before anything is written, including mods the other library does not have and mods found only by their name. Categories are shared by all profiles, so categories the list creates appear in every profile there. Nothing changes in the game until **APPLY CHANGES**. The file is plain text you can also edit in Notepad; the format is in the [user guide, section 10](USER-GUIDE.md#save-and-load-the-order-export-order-import-order). EXPORT LIST is a report for bug reports and cannot be loaded back.
+**EXPORT ORDER** (in the **LIST & ORDER** menu below the list) saves the load order of the selected profile to a text file. On the other PC, with the mods in its library, select a profile and press **IMPORT ORDER**: a preview shows what changes before anything is written, including mods the other library does not have and mods found only by their name. Categories are shared by all profiles, so categories the list creates appear in every profile there. Nothing changes in the game until **APPLY CHANGES**. The file is plain text you can also edit in Notepad; the format is in [Save and load the order](guide/conflicts-and-load-order.md#save-and-load-the-order-export-order-import-order) in the guide. EXPORT LIST is a report for bug reports and cannot be loaded back.
 
 ## AFTERLIFE says the request limit of Nexus Mods is reached
 
@@ -87,7 +87,7 @@ Only what you apply, and only inside the mod folders (`archive/pc/mod`, `bin/x64
 
 ## Script mods stopped working
 
-Usually redscript could not compile the scripts, often after a game update: then **no** script mod runs, not just the broken one. AFTERLIFE shows the banner **SCRIPT MODS DID NOT LOAD** when you come back from the game; otherwise open **LIST & ORDER → ANALYZE REDSCRIPT ERROR**. The window names the mods from the game's script log; switch the checked ones off, apply and start the game again. AFTERLIFE only switches them off, nothing is deleted. Not sure which mod to update? **COPY** the text under *Ask an AI* into an AI chat or a forum post (nothing is sent by AFTERLIFE). More in the [user guide](USER-GUIDE.md), section 7.
+Usually redscript could not compile the scripts, often after a game update: then **no** script mod runs, not just the broken one. AFTERLIFE shows the banner **SCRIPT MODS DID NOT LOAD** when you come back from the game; otherwise open **LIST & ORDER → ANALYZE REDSCRIPT ERROR**. The window names the mods from the game's script log; switch the checked ones off, apply and start the game again. AFTERLIFE only switches them off, nothing is deleted. Not sure which mod to update? **COPY** the text under *Ask an AI* into an AI chat or a forum post (nothing is sent by AFTERLIFE). More in [Script mods did not load](guide/apply-and-play.md#script-mods-did-not-load-redscript-error) in the guide.
 
 ## The power went out while it was applying
 

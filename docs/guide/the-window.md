@@ -1,0 +1,71 @@
+# The window
+
+## The window
+
+| Area | What it shows |
+|---|---|
+| **Header, top right** | Game version and build, and the core mods table: version and source of each framework (AFTERLIFE, manual, in library, missing). **GET ›** opens the Nexus page of a missing one. |
+| **Profiles (left)** | Your profiles. The one in the game is marked **DEPLOYED**; if it has changes you have not applied yet it shows **PENDING**. |
+| **Download history, Scan manual mods, Settings (left)** | Cards that open their own windows. |
+| **JACK IN (left, bottom)** | Starts the game. Above it, a line tells you whether the game matches the selected profile. |
+| **Filters (between the profiles and the list)** | Filter the list by state, by what needs attention, by block and by tag. Open, collapsed to a strip, or hidden. |
+| **Mod library (middle)** | Every mod in the library, in blocks: **CORE MODS** (yellow), each **COLLECTION** (cyan) and **MODS** (grey). |
+| **Mod details (right)** | The selected mod: picture and description from Nexus, status, and the tabs Overview, Files, Requirements, Conflicts. |
+| **Footer** | Progress of the current operation (Preparing, Applying, Verifying), contact and support links. |
+
+### The mod list
+
+Each block header has:
+
+- a **checkbox** that checks every mod of the block or category for the bulk actions below (it shows a dash when only some are checked); while you search, it takes only the mods the search shows,
+- an **arrow** to fold the block (the state is remembered; a search unfolds everything),
+- small **marks** when something inside needs you: **▲** updates, **⚠** conflicts, **✕** missing requirements. Click a mark to jump to the first such mod,
+- the number of mods switched on, for example `7 / 7 ON`,
+- a **switch** for the whole block (all core mods, the whole collection, or all your other mods). It asks before it also switches related mods.
+
+Each row has:
+
+- a checkbox for selecting several mods (Shift and Ctrl work like in Explorer),
+- its place in the load order (**#1**, **#2** …, only while the list is in load order) and the **⋮⋮** handle for dragging it,
+- the name (double-click to rename it, see [Mod details](#mod-details)), tags and a pink line under the name when a requirement is missing,
+- the version, with **UPDATE vX** when Nexus has a newer one (core mods also show a small cyan arrow next to their version in the CORE MODS table at the top; one click updates),
+- the **DEPLOYED** column: what is really in the game (**DEPLOYED**, **+ PENDING · APPLY**, **− PENDING · APPLY**, **! CONFLICT · DECIDE** and so on),
+- the **IN PROFILE** switch: whether the mod is on in the selected profile.
+
+The **search** box above the list filters by name and tag; **✕** or Esc clears it. **Check all** (the checkbox above the list, Ctrl+A) checks exactly the mods the search shows, so you can, for example, move all found mods into a category at once.
+
+**Filters.** The panel next to the list filters by state (on, off, not applied yet), by what needs attention (update available, conflict, missing requirement), by block (core mods, collections, your mods) and by tag; each line shows how many mods it matches. One click on a line means *must match*, a second click *must not match*, a third turns it off. **MATCH ALL** shows mods that fit every chosen line, **MATCH ANY** mods that fit at least one. **«** collapses the panel to a strip with the quick filters, **✕** hides it, and **⧩ FILTERS** next to the search brings it back; AFTERLIFE remembers how you left it. Filtering never changes the load order, and *Select all* takes only what the filter shows.
+
+**Sorting for viewing.** The **SORT** button next to FILTERS walks through **LOAD ORDER**, **NAME**, **NEWEST**, **STATE** and **SIZE**. Sorting stays inside each block and core mods keep their place. It changes only what you see: a line above the list says that the load order is unchanged, dragging mods is off while the list is sorted, and **Back to load order** returns.
+
+When several mods are checked, the bar at the bottom offers **MOVE TO CATEGORY**, **ACTIVATE**, **DEACTIVATE** and **DELETE EVERYWHERE** for all of them. While any mod is checked, these buttons take the place of the small tools (REFRESH, CHECK UPDATES and the others); the status line, PREVIEW and APPLY CHANGES stay. The row also says how many checked mods the search, a filter or a folded section hides. Press **Esc** or **Clear (Esc)** to uncheck everything.
+
+The list is split into blocks, each with its own icon in its colour: **CORE MODS** (yellow chip with a lock, always on top), **NEW** (green, only while it has mods), every **COLLECTION** (cyan layers) and **MODS** (light grey cube) for the rest. Drag a block by its icon or use the small arrows next to it. **+ CATEGORY** in the MODS header adds your own category: a smaller violet divider with a bookmark icon inside MODS; double-click its name to rename it. Moved mods are unchecked afterwards; a click into the column header unchecks all mods. Drag mods onto a category (a row or its header) or check them and use **MOVE TO CATEGORY**; **Rename** and **Remove** are in the category header, and removing a category never deletes its mods. Collections, MODS and categories can be moved by their **⋮⋮** handle or the small arrows; see [Conflicts and load order](conflicts-and-load-order.md#conflicts-and-load-order) for what that does to the load order and how to load one mod before another. Inside MODS and every category you set the order yourself: drag a row up or down (local edits stay right below their mod), and **A→Z** in the header sorts that section by name once; collections keep the curator's order. Profiles are sorted by name, with *Mods off* first.
+
+Below the list: **REFRESH** (F5) reads the game folder and the library again, **CHECK UPDATES** asks Nexus now, **UPDATE ALL** (see [Updates](nexus-mods.md#updates)), the **LIST & ORDER** menu with **EXPORT LIST** ([Export the mod list](settings-and-data.md#export-the-mod-list)), **EXPORT ORDER**, **IMPORT ORDER** and **RESET ORDER**, then **PREVIEW** and **APPLY CHANGES**. The **GUIDE** tab next to CORE MODS explains columns, colours and marks; **SHOW EVERYTHING** opens the rest.
+
+## Mod details
+
+- **Picture and description** come from the Nexus page (needs a Nexus key). Click the picture to open the page.
+- **Rename**: double-click the name in the list. The name changes only in AFTERLIFE; files in the game stay the same. An empty name restores the original.
+- **Overview** · status, version, where the files go (install map), source archive and import date. **UPDATE** when Nexus has a newer version.
+- **Files** · every file grouped by folder; click a folder to open it in the game (or in the library when the mod is not deployed).
+- **Requirements** · see the next section.
+- **Conflicts** · see [Conflicts and load order](conflicts-and-load-order.md#conflicts-and-load-order).
+- **View files** opens the library copy; **DELETE EVERYWHERE** switches the mod off in every profile, takes it out of the game and deletes it from the library (it asks first and lists mods that need it).
+
+## Keyboard and mouse
+
+| | |
+|---|---|
+| Ctrl+O | Add mod |
+| F5 | Refresh |
+| Ctrl+A | Check all mods the search and the filters show |
+| Esc | Clear the search |
+| Double-click a mod, profile or category name | Rename |
+| Shift+click, Ctrl+click | Check several mods |
+| Ctrl+Up, Ctrl+Down | Move the checked mods (or the selected row) one row up or down in the load order, inside their section |
+| Ctrl+Home, Ctrl+End | Move them to the start or end of their section |
+| Drag ⋮⋮ | Move a mod up or down inside MODS, a category or an unlocked collection, or into another category; move a block or category (load order) |
+
+Next: [Adding mods](adding-mods.md)

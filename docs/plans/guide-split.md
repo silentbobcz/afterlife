@@ -60,7 +60,9 @@ Sections move whole; no text is rewritten except the three things in section 4. 
    `see [Nexus Mods: key, downloads, updates](nexus-mods.md#nexus-mods-key-downloads-updates)`; inside the same chapter
    only `#anchor`. A bare "see section 10" gets a link too.
 3. **`docs/USER-GUIDE.md` becomes the contents:** the title, today's intro paragraph, then a list of the eight
-   chapters, each with a one-line summary and its sections as links (`guide/getting-started.md#first-run`). Each
+   chapters as a numbered list; each item is the linked chapter title in bold, a hard line break (a `\` at the end
+   of the line, which renders as `<br>`: the card CSS hides it and expects it), a one-line summary, and its `##`
+   sections as a nested list of links (`guide/getting-started.md#first-run`). Each
    chapter file ends with a line `Next: [<title>](<file>)` so GitHub readers can walk through; the website draws its
    own previous and next links and the build removes that line (it starts with `Next: [`).
 
@@ -73,7 +75,7 @@ Sections move whole; no text is rewritten except the three things in section 4. 
    links between Markdown files work on the web without further rules. The top bar still shows one entry **Guide**
    (`guide.html`), marked as current on `guide.html`, every `guide-*.html` and `guide-all.html`.
 2. **Side menu on guide pages:** title `// GUIDE`, the eight chapters; the current chapter is marked and shows its
-   `##` sections under it (links to `#anchor`); at the bottom a link *Everything on one page*. The FAQ keeps
+   `##` and, one step further in, its `###` sections under it (links to `#anchor`; B14); at the bottom a link *Everything on one page*. The FAQ keeps
    today's side menu. Below 860 px the menu becomes a block above the text as today, but chapters stay in one column.
 3. **Previous and next** at the end of every chapter: two links with the chapter titles; the first chapter has
    *Contents* as previous, the last has none as next.
