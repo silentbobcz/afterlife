@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library leftovers</title>
+<!-- Static preview: leftover folders in packages/ of the library (no record; left after a crash during import or a delete
+     blocked by another program). Shown in Settings > Game & library. No code behind it: layout and wording only.
+     Colours are the tokens of src/Afterlife.App/App.xaml; fonts from src/Afterlife.App/Assets/Fonts or system fonts,
+     nothing is loaded from the net. -->
+<style>
+@font-face { font-family: "Chakra Petch"; font-weight: 400; src: local("Chakra Petch"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Regular.ttf"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; src: local("Chakra Petch SemiBold"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-SemiBold.ttf"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; src: local("Chakra Petch Bold"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Bold.ttf"); }
+@font-face { font-family: "JetBrains Mono"; src: local("JetBrains Mono"), url("../../src/Afterlife.App/Assets/Fonts/JetBrainsMono.ttf"); }
+
+/* tokens from src/Afterlife.App/App.xaml */
+:root {
+  --bg: #050508; --bg2: #0A0C12; --bg3: #11141D; --sel: #151925;
+  --y: #FCEE0A; --c: #00F0FF; --m: #FF2A6D; --g: #39FF8A; --o: #FF9F1C;
+  --t: #E8E6D9; --t2: #8B8F9C; --t3: #80869A; --line: #1D2230; --line2: #2A3142;
+  --ytint: rgba(252,238,10,.08); --ctint: rgba(0,240,255,.08); --mtint: rgba(255,42,109,.10); --otint: rgba(255,159,28,.10); --gtint: rgba(57,255,138,.10);
+  --disp: "Chakra Petch", Bahnschrift, "Segoe UI", sans-serif;
+  --body: "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--t); font-family: var(--body); }
+body { padding: 16px; }
+.wrap { max-width: 1240px; margin: 0 auto; }
+
+/* ---------- page chrome ---------- */
+h1 { margin: 0 0 6px; font: 700 18px var(--disp); letter-spacing: .12em; color: var(--y); }
+h1 span { color: var(--m); }
+.intro { color: var(--t2); font-size: 13px; line-height: 1.55; margin: 0 0 18px; max-width: 920px; }
+h2.var { margin: 34px 0 4px; font: 700 15px var(--disp); letter-spacing: .12em; color: var(--y); text-transform: uppercase; }
+h2.var::before { content: "// "; color: var(--m); }
+h2.var .rec { font: 700 11px var(--mono); color: var(--g); border: 1px solid var(--g); padding: 1px 7px; margin-left: 10px; letter-spacing: .06em; vertical-align: 2px; }
+.varlead { color: var(--t2); font-size: 13px; line-height: 1.5; margin: 0 0 14px; max-width: 920px; }
+.cap { font: 500 11px var(--mono); color: var(--t3); letter-spacing: .08em; margin: 0 0 6px; text-transform: uppercase; }
+.cap b { color: var(--c); font-weight: 500; }
+.shots { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+
+/* ---------- settings overlay (as docs/previews/settings-tabs.html) ---------- */
+.ov { position: relative; background: var(--bg2); border: 1px solid var(--line2); padding: 22px 26px; display: inline-block;
+  clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); }
+.ov::before { content: ""; position: absolute; left: 10px; right: 10px; top: 0; height: 2px; background: var(--y); }
+.ov-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+.ov-title { font: 700 16px var(--disp); letter-spacing: .14em; color: var(--y); }
+.quiet { font: 12.5px var(--disp); color: var(--t2); cursor: pointer; background: none; border: 0; padding: 0; }
+.body { display: grid; grid-template-columns: 214px 660px; gap: 22px; }
+.body.solo { grid-template-columns: 660px; }
+.rail { display: flex; flex-direction: column; border-right: 1px solid var(--line); padding-right: 14px; }
+.tab { position: relative; display: grid; grid-template-columns: 26px 1fr auto; align-items: center; column-gap: 6px; padding: 9px 10px 9px 12px; color: var(--t); }
+.tab + .tab { margin-top: 2px; }
+.tab .n { font: 11px var(--mono); color: var(--t3); }
+.tab .l { font: 600 13px var(--disp); letter-spacing: .08em; text-transform: uppercase; }
+.tab .s { grid-column: 2 / 4; font: 11px var(--disp); color: var(--t2); margin-top: 1px; }
+.tab .b { font: 700 10px var(--mono); color: var(--t2); }
+.tab.on { background: var(--bg3); }
+.tab.on::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--y); }
+.tab.on .l, .tab.on .n { color: var(--y); }
+
+.ph h2 { margin: 0 0 4px; font: 700 15px var(--disp); letter-spacing: .12em; color: var(--y); text-transform: uppercase; }
+.ph h2::before { content: "// "; color: var(--m); }
+.lead { font-size: 12.5px; color: var(--t2); margin: 0 0 14px; line-height: 1.45; }
+.grp { border-top: 1px solid var(--line); padding: 12px 0 14px; }
+.grp > .gl { font: 11px var(--mono); color: var(--t2); letter-spacing: .1em; margin-bottom: 8px; }
+.path { font: 12.5px var(--mono); color: var(--t); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta { font-size: 12px; color: var(--t2); line-height: 1.45; margin: 4px 0 0; }
+.line { display: flex; align-items: center; gap: 14px; }
+.line .grow { flex: 1; min-width: 0; }
+.link { font: 12.5px var(--disp); color: var(--c); background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.btn { font: 700 12px var(--disp); letter-spacing: .1em; padding: 7px 14px; cursor: pointer; border: 1px solid; background: none; white-space: nowrap;
+  clip-path: polygon(7px 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%, 0 7px); }
+.btn.acc { color: var(--y); border-color: var(--y); background: var(--ytint); }
+.btn.dan { color: var(--m); border-color: var(--m); background: var(--mtint); }
+
+/* the new line: leftover folders */
+.left { margin-top: 12px; border: 1px solid var(--line2); border-left: 3px solid var(--o); background: var(--bg3); padding: 9px 12px; }
+.left .head { font: 700 12px var(--mono); color: var(--o); letter-spacing: .04em; }
+.left .head span { color: var(--t); font-weight: 400; }
+.left .meta { margin-top: 3px; }
+.left .acts { display: flex; align-items: center; gap: 16px; margin-top: 8px; }
+.left.done { border-left-color: var(--g); }
+.left.done .head { color: var(--g); }
+
+/* confirm dialog (same overlay look, narrow) */
+.dlg { width: 520px; }
+.dlg .ov-title { color: var(--m); }
+.dlg::before { background: var(--m); }
+.dlg p { font-size: 13px; line-height: 1.5; color: var(--t); margin: 0 0 10px; }
+table.lst { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 4px 0 10px; }
+table.lst td { border-bottom: 1px solid var(--line); padding: 6px 8px 6px 0; vertical-align: top; }
+table.lst td.id { font: 12px var(--mono); color: var(--t); white-space: nowrap; }
+table.lst td.sz { font: 12px var(--mono); color: var(--t); text-align: right; white-space: nowrap; width: 80px; }
+table.lst td.wh { color: var(--t2); font-size: 12px; }
+table.lst tr.tot td { border-bottom: 0; color: var(--t2); }
+.dlg .acts { display: flex; justify-content: flex-end; align-items: center; gap: 18px; margin-top: 14px; }
+
+/* status bar line and activity log */
+.say { border: 1px solid var(--c); background: var(--ctint); color: var(--c); font: 12.5px var(--body); padding: 7px 10px; line-height: 1.4; max-width: 660px; margin-top: 10px; }
+.say.warn { border-color: var(--o); background: var(--otint); color: var(--o); }
+.say::before { content: "STATUS · "; font: 700 10.5px var(--mono); letter-spacing: .06em; }
+.log { background: var(--bg); border: 1px solid var(--line2); padding: 10px 12px; font: 11.5px/1.6 var(--mono); color: var(--t2); max-width: 760px; white-space: pre-wrap; overflow-x: auto; }
+.log b { color: var(--o); font-weight: 400; }
+
+/* notes */
+.three { margin: 16px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.three div { border-top: 1px solid var(--line2); padding-top: 8px; font-size: 13px; line-height: 1.5; color: var(--t); }
+.three b { display: block; font: 700 11px var(--mono); letter-spacing: .1em; color: var(--y); margin-bottom: 4px; }
+.three code { font: 12px var(--mono); color: var(--c); }
+h3 { font: 700 13px var(--disp); letter-spacing: .12em; color: var(--y); margin: 34px 0 8px; }
+h3::before { content: "> "; color: var(--m); }
+table.texts { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.texts th { text-align: left; font: 500 11px var(--mono); color: var(--t2); letter-spacing: .08em; border-bottom: 1px solid var(--line2); padding: 6px 10px 6px 0; }
+table.texts td { border-bottom: 1px solid var(--line); padding: 6px 10px 6px 0; vertical-align: top; line-height: 1.45; }
+table.texts td:first-child { color: var(--t2); width: 220px; }
+table.texts td:nth-child(2) { font: 12px var(--mono); color: var(--t); }
+table.texts td:nth-child(3) { color: var(--t3); width: 70px; font: 11px var(--mono); }
+.scroll { overflow-x: auto; max-width: 100%; }
+@media (max-width: 900px) { .three { grid-template-columns: 1fr; } table.texts td:first-child { width: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1><span>//</span> AFTERLIFE · LEFTOVER FOLDERS IN THE LIBRARY</h1>
+<p class="intro">Static preview, no code behind it. Folders in <span class="path" style="display:inline;font-size:12px">packages\</span> of the library that no mod record points to: left over when AFTERLIFE crashed during an import, or when a delete was blocked by another program. Nothing uses them; they only take space. They are shown in <b style="color:var(--t)">Settings › 01 Game &amp; library</b>, inside the LIBRARY group, under the line about MOVE…. The settings dialog is drawn at its real size (tabs 214 px, page 660 px), as in <a href="settings-tabs.html" style="color:var(--c)">settings-tabs.html</a>.</p>
+
+<!-- ==================================================================== -->
+<h2 class="var">Variant 1 · show, and delete after one question <span class="rec">RECOMMENDED · SAFE DEFAULT</span></h2>
+<p class="varlead">The line shows count and size. "Show in Explorer" opens the packages folder. DELETE LEFTOVERS… asks once with the list and then deletes. Nothing happens without a click.</p>
+
+<p class="cap"><b>1A</b> · settings, three leftovers found</p>
+<div class="scroll"><div class="ov">
+  <div class="ov-head"><div class="ov-title">SETTINGS</div><button class="quiet">Close</button></div>
+  <div class="body">
+    <nav class="rail">
+      <div class="tab on"><span class="n">01</span><span class="l">Game &amp; library</span><span class="b"></span><span class="s">Game folder, library folder</span></div>
+      <div class="tab"><span class="n">02</span><span class="l">Nexus Mods</span><span class="b"></span><span class="s">Account, linking, nxm:// links</span></div>
+      <div class="tab"><span class="n">03</span><span class="l">Updates</span><span class="b"></span><span class="s">When and what to check</span></div>
+      <div class="tab"><span class="n">04</span><span class="l">Display</span><span class="b"></span><span class="s">Animations, mod list</span></div>
+      <div class="tab"><span class="n">05</span><span class="l">Kept files</span><span class="b">1.8 GB</span><span class="s">Undo copies, archives, temp</span></div>
+      <div class="tab"><span class="n">06</span><span class="l">Diagnostics</span><span class="b"></span><span class="s">Activity log, bug report</span></div>
+      <div class="tab"><span class="n">07</span><span class="l">FIXER</span><span class="b"></span><span class="s">Quests from the quest editor</span></div>
+    </nav>
+    <div>
+      <div class="ph"><h2>Game &amp; library</h2></div>
+      <p class="lead">Where the game is and where AFTERLIFE keeps your mods.</p>
+      <div class="grp">
+        <div class="gl">GAME</div>
+        <div class="line">
+          <div class="grow"><div class="path">D:\Games\Steam\steamapps\common\Cyberpunk 2077</div><div class="meta" style="margin:0">Cyberpunk 2077 2.31 · Steam</div></div>
+          <button class="link">Open in Explorer</button>
+          <button class="btn acc">CHANGE…</button>
+        </div>
+      </div>
+      <div class="grp">
+        <div class="gl">LIBRARY</div>
+        <div class="line">
+          <div class="grow"><div class="path">D:\AFTERLIFE\library</div></div>
+          <button class="link">Open in Explorer</button>
+          <button class="link">Removed mods…</button>
+          <button class="btn acc">MOVE…</button>
+        </div>
+        <p class="meta">MOVE… takes the whole library to another folder or drive. The game is not touched; mods in the game keep working.</p>
+        <div class="left">
+          <div class="head">Leftover folders in the library: <span>3 folders · 1.2 GB</span></div>
+          <p class="meta">Folders that belong to no mod, left over when an import was interrupted or another program blocked a delete; nothing uses them, they only take space.</p>
+          <div class="acts">
+            <button class="link" title="Opens the packages folder of the library in Explorer">Show in Explorer</button>
+            <button class="btn dan" title="Shows the list once, then deletes these folders">DELETE LEFTOVERS…</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="shots" style="margin-top:22px">
+  <div>
+    <p class="cap"><b>1B</b> · the one question</p>
+    <div class="ov dlg">
+      <div class="ov-head"><div class="ov-title">DELETE LEFTOVER FOLDERS?</div></div>
+      <p>These 3 folders in the library belong to no mod. No profile, no mod and no undo copy uses them.</p>
+      <table class="lst">
+        <tr><td class="id">pkg-3f9a1c07b2e4</td><td class="wh">HD Reworked Project 2.4 · import interrupted, Nov 21</td><td class="sz">812 MB</td></tr>
+        <tr><td class="id">pkg-a71e0d5c9f30</td><td class="wh">Ultra Plus 5.1 · left after a delete, Nov 26</td><td class="sz">356 MB</td></tr>
+        <tr><td class="id">pkg-0c42b8e6d1a9</td><td class="wh">no name found · Nov 27</td><td class="sz">41 MB</td></tr>
+        <tr class="tot"><td></td><td>Together</td><td class="sz">1.2 GB</td></tr>
+      </table>
+      <p style="color:var(--t2);font-size:12.5px">They are deleted for good, not moved to the Recycle Bin. Your mods, profiles and the game stay as they are.</p>
+      <div class="acts"><button class="quiet">Cancel</button><button class="btn dan">DELETE 3 FOLDERS</button></div>
+    </div>
+  </div>
+
+  <div style="max-width:660px">
+    <p class="cap"><b>1C</b> · after the click</p>
+    <div class="say">Deleted 3 leftover folders · 1.2 GB freed.</div>
+    <p class="meta" style="margin-top:8px">The line in Settings disappears (state 1E).</p>
+    <p class="cap" style="margin-top:18px"><b>1D</b> · one folder still blocked</p>
+    <div class="say warn">Deleted 2 of 3 leftover folders · 1.1 GB freed. 1 is in use by another program; close it and try again.</div>
+    <div class="ov" style="margin-top:10px;padding:12px 16px;width:660px">
+      <div class="left" style="margin-top:0">
+        <div class="head">Leftover folders in the library: <span>1 folder · 41 MB</span></div>
+        <p class="meta">Folders that belong to no mod, left over when an import was interrupted or another program blocked a delete; nothing uses them, they only take space.</p>
+        <div class="acts"><button class="link">Show in Explorer</button><button class="btn dan">DELETE LEFTOVERS…</button></div>
+      </div>
+    </div>
+    <p class="cap" style="margin-top:18px"><b>1E</b> · none found: the line is hidden</p>
+    <div class="ov" style="padding:12px 16px;width:660px">
+      <div class="grp" style="border-top:0;padding:0">
+        <div class="gl">LIBRARY</div>
+        <div class="line">
+          <div class="grow"><div class="path">D:\AFTERLIFE\library</div></div>
+          <button class="link">Open in Explorer</button>
+          <button class="link">Removed mods…</button>
+          <button class="btn acc">MOVE…</button>
+        </div>
+        <p class="meta">MOVE… takes the whole library to another folder or drive. The game is not touched; mods in the game keep working.</p>
+      </div>
+    </div>
+    <p class="meta" style="margin-top:6px">Exactly today's group: no "0 folders" line, no empty box.</p>
+  </div>
+</div>
+
+<div class="three">
+  <div><b>WHAT IT BRINGS</b>The space comes back with two clicks, and the owner sees what goes before it goes (name from the folder's manifest when it has one, size, date). Nothing is deleted on its own, so a wrong guess about a folder costs one Cancel.</div>
+  <div><b>WHAT IT COSTS</b>One more line and one dialog to maintain. People who never open Settings never see it (same as Kept files today).</div>
+  <div><b>WHAT CHANGES IN THE CODE</b>New <code>LibraryLeftovers</code> in Infrastructure (next to <code>Library.cs</code>, which is long): list folders in <code>packages</code> with no record in the store, skip folders younger than 10 minutes and any import running now, sum their size. <code>SettingsVm</code>: count, size, Show and Delete commands; the dialog reuses the confirm overlay. Delete per folder, report the ones that fail, write each one to <code>ActivityLog</code>. Settings XAML: the box inside the LIBRARY group, hidden at 0.</div>
+</div>
+
+<!-- ==================================================================== -->
+<h2 class="var">Variant 2 · only show, deleting stays manual</h2>
+<p class="varlead">Same line, without the delete button. AFTERLIFE tells what they are and opens the folder; the owner deletes in Explorer.</p>
+<p class="cap"><b>2A</b> · settings page, LIBRARY group</p>
+<div class="scroll"><div class="ov" style="padding:12px 16px;width:712px">
+  <div class="grp" style="border-top:0;padding:0">
+    <div class="gl">LIBRARY</div>
+    <div class="line">
+      <div class="grow"><div class="path">D:\AFTERLIFE\library</div></div>
+      <button class="link">Open in Explorer</button>
+      <button class="link">Removed mods…</button>
+      <button class="btn acc">MOVE…</button>
+    </div>
+    <p class="meta">MOVE… takes the whole library to another folder or drive. The game is not touched; mods in the game keep working.</p>
+    <div class="left">
+      <div class="head">Leftover folders in the library: <span>3 folders · 1.2 GB</span></div>
+      <p class="meta">Folders that belong to no mod, left over when an import was interrupted or another program blocked a delete; nothing uses them, they only take space. You can delete them in Explorer: pkg-3f9a1c07b2e4, pkg-a71e0d5c9f30, pkg-0c42b8e6d1a9.</p>
+      <div class="acts"><button class="link" title="Opens the packages folder of the library in Explorer">Show in Explorer</button></div>
+    </div>
+  </div>
+</div></div>
+<p class="meta" style="margin-top:6px">None found: the line is hidden, as in 1E.</p>
+
+<div class="three">
+  <div><b>WHAT IT BRINGS</b>AFTERLIFE never deletes anything it has no record of; the least code and no risk at all in the app.</div>
+  <div><b>WHAT IT COSTS</b>The owner has to find three folders with cryptic names among hundreds of other <code>pkg-…</code> folders and delete the right ones by hand; one wrong folder breaks a real mod. That risk is bigger than AFTERLIFE deleting them itself.</div>
+  <div><b>WHAT CHANGES IN THE CODE</b>The same <code>LibraryLeftovers</code> scan and the line in Settings; no delete, no dialog. Explorer could open with the first leftover selected (<code>explorer /select,</code>).</div>
+</div>
+
+<!-- ==================================================================== -->
+<h2 class="var">Variant 3 · AFTERLIFE deletes them at start</h2>
+<p class="varlead">At every start, after crash recovery, AFTERLIFE deletes the leftovers by itself and writes each one to the activity log. Settings shows nothing, or only the last cleanup for a week.</p>
+<div class="shots">
+  <div style="max-width:660px">
+    <p class="cap"><b>3A</b> · status bar after start</p>
+    <div class="say">Removed 3 leftover folders from the library at start · 1.2 GB freed. Details in the activity log.</div>
+    <p class="cap" style="margin-top:18px"><b>3B</b> · settings, LIBRARY group (for 7 days after a cleanup)</p>
+    <div class="ov" style="padding:12px 16px;width:660px">
+      <div class="left done" style="margin-top:0">
+        <div class="head">Leftover folders removed at start: <span>3 folders · 1.2 GB · Nov 29</span></div>
+        <p class="meta">Folders that belonged to no mod are deleted when AFTERLIFE starts. Each one is listed in the activity log.</p>
+        <div class="acts"><button class="link">Open activity log</button></div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <p class="cap"><b>3C</b> · activity log lines</p>
+<div class="log">2026-11-29 09:14:02  start  library check: 3 leftover folders in packages (no record)
+2026-11-29 09:14:02  <b>cleanup</b>  deleted leftover folder pkg-3f9a1c07b2e4 (812 MB, manifest: HD Reworked Project 2.4)
+2026-11-29 09:14:03  <b>cleanup</b>  deleted leftover folder pkg-a71e0d5c9f30 (356 MB, manifest: Ultra Plus 5.1)
+2026-11-29 09:14:03  <b>cleanup</b>  skipped leftover folder pkg-0c42b8e6d1a9 (in use by another program; next start)</div>
+  </div>
+</div>
+
+<div class="three">
+  <div><b>WHAT IT BRINGS</b>Zero clicks; the library never grows from crashes. Fits the rule that AFTERLIFE cleans up after itself.</div>
+  <div><b>WHAT IT COSTS</b>Deletes gigabytes without asking. A bug in the "no record" check (a damaged store, a library shared by two installs, a folder copied in by hand) deletes a real mod with no way back. Startup gets slower on a big library (size count).</div>
+  <div><b>WHAT CHANGES IN THE CODE</b>The <code>LibraryLeftovers</code> scan called from startup after recovery, on a background task; delete with retries, log through <code>ActivityLog</code>; skip all of it when the store failed to load. Settings: optional "removed at start" line kept 7 days.</div>
+</div>
+
+<!-- ==================================================================== -->
+<h3>EXACT TEXTS</h3>
+<table class="texts">
+  <tr><th>WHERE</th><th>TEXT</th><th>VARIANT</th></tr>
+  <tr><td>Line head</td><td>Leftover folders in the library: {n} folder / folders · {size}</td><td>1, 2</td></tr>
+  <tr><td>What they are</td><td>Folders that belong to no mod, left over when an import was interrupted or another program blocked a delete; nothing uses them, they only take space.</td><td>1, 2</td></tr>
+  <tr><td>… variant 2 adds</td><td>You can delete them in Explorer: {pkg-…, pkg-…}.</td><td>2</td></tr>
+  <tr><td>Link</td><td>Show in Explorer</td><td>1, 2</td></tr>
+  <tr><td>… tooltip</td><td>Opens the packages folder of the library in Explorer</td><td>1, 2</td></tr>
+  <tr><td>Button</td><td>DELETE LEFTOVERS…</td><td>1</td></tr>
+  <tr><td>… tooltip</td><td>Shows the list once, then deletes these folders</td><td>1</td></tr>
+  <tr><td>Dialog title</td><td>DELETE LEFTOVER FOLDERS?</td><td>1</td></tr>
+  <tr><td>Dialog text</td><td>These {n} folders in the library belong to no mod. No profile, no mod and no undo copy uses them.</td><td>1</td></tr>
+  <tr><td>Dialog list row</td><td>{pkg-id} · {name and version from its manifest, or "no name found"} · {import interrupted / left after a delete}, {date} · {size}</td><td>1</td></tr>
+  <tr><td>Dialog list total</td><td>Together {size}</td><td>1</td></tr>
+  <tr><td>Dialog note</td><td>They are deleted for good, not moved to the Recycle Bin. Your mods, profiles and the game stay as they are.</td><td>1</td></tr>
+  <tr><td>Dialog buttons</td><td>Cancel · DELETE {n} FOLDERS</td><td>1</td></tr>
+  <tr><td>Status, all deleted</td><td>Deleted {n} leftover folders · {size} freed.</td><td>1</td></tr>
+  <tr><td>Status, some blocked</td><td>Deleted {k} of {n} leftover folders · {size} freed. {m} is / are in use by another program; close it and try again.</td><td>1</td></tr>
+  <tr><td>Status at start</td><td>Removed {n} leftover folders from the library at start · {size} freed. Details in the activity log.</td><td>3</td></tr>
+  <tr><td>Settings line after cleanup</td><td>Leftover folders removed at start: {n} folders · {size} · {date}</td><td>3</td></tr>
+  <tr><td>… text</td><td>Folders that belonged to no mod are deleted when AFTERLIFE starts. Each one is listed in the activity log.</td><td>3</td></tr>
+  <tr><td>Activity log</td><td>library check: {n} leftover folders in packages (no record) · deleted leftover folder {pkg-id} ({size}, manifest: {name}) · skipped leftover folder {pkg-id} (in use by another program; next start)</td><td>1, 3</td></tr>
+  <tr><td>None found</td><td>(nothing: the line is hidden)</td><td>1, 2, 3</td></tr>
+</table>
+<p class="meta" style="margin-top:8px">Plurals through Plural.Of. Mod names in the log go through LogPrivacy.Scrub like every ActivityLog line; pkg ids and sizes hold nothing personal.</p>
+
+</div>
+</body>
+</html>

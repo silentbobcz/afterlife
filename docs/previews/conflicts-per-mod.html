@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conflicts per mod</title>
+<!-- Static preview of the Conflicts tab in MOD DETAILS: win against one particular mod for all its files at once.
+     No code behind it: layout and wording only. Colours are the tokens of src/Afterlife.App/App.xaml; the fonts come
+     from the repo (src/Afterlife.App/Assets/Fonts) or fall back to system fonts, nothing is loaded from the net.
+     Folding uses plain <details>, no script. -->
+<style>
+@font-face { font-family: "Chakra Petch"; font-weight: 400; src: local("Chakra Petch"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Regular.ttf"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; src: local("Chakra Petch SemiBold"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-SemiBold.ttf"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; src: local("Chakra Petch Bold"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Bold.ttf"); }
+@font-face { font-family: "JetBrains Mono"; src: local("JetBrains Mono"), url("../../src/Afterlife.App/Assets/Fonts/JetBrainsMono.ttf"); }
+
+/* tokens from src/Afterlife.App/App.xaml */
+:root {
+  --bg: #050508; --bg2: #0A0C12; --bg3: #11141D; --sel: #151925;
+  --y: #FCEE0A; --c: #00F0FF; --m: #FF2A6D; --g: #39FF8A; --o: #FF9F1C;
+  --t: #E8E6D9; --t2: #8B8F9C; --t3: #80869A; --line: #1D2230; --line2: #2A3142;
+  --tagtext: #C9C7BB; --tagline: #3A4256;
+  --ytint: rgba(252,238,10,.08); --ctint: rgba(0,240,255,.08); --ctint-h: rgba(0,240,255,.18); --mtint: rgba(255,42,109,.10); --otint: rgba(255,159,28,.10); --gtint: rgba(57,255,138,.10);
+  --disp: "Chakra Petch", Bahnschrift, "Segoe UI", sans-serif;
+  --body: "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--t); font-family: var(--body); }
+body { padding: 16px; }
+.wrap { max-width: 1240px; margin: 0 auto; }
+
+/* ---------- page chrome around the preview ---------- */
+h1 { margin: 0 0 6px; font: 700 18px var(--disp); letter-spacing: .12em; color: var(--y); }
+h1 span { color: var(--m); }
+.intro { color: var(--t2); font-size: 13px; line-height: 1.55; margin: 0 0 18px; max-width: 900px; }
+h2.var { margin: 34px 0 4px; font: 700 15px var(--disp); letter-spacing: .12em; color: var(--y); text-transform: uppercase; }
+h2.var::before { content: "// "; color: var(--m); }
+h2.var .rec { font: 700 11px var(--mono); color: var(--g); border: 1px solid var(--g); padding: 1px 7px; margin-left: 10px; letter-spacing: .06em; vertical-align: 2px; }
+.varlead { color: var(--t2); font-size: 13px; line-height: 1.5; margin: 0 0 14px; max-width: 900px; }
+.shots { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-start; }
+.shot { width: 340px; }
+.cap { font: 500 11px var(--mono); color: var(--t3); letter-spacing: .08em; margin: 0 0 6px; text-transform: uppercase; }
+.cap b { color: var(--c); font-weight: 500; }
+
+/* ---------- the details panel, 340 px like the window column ---------- */
+.panel { width: 340px; background: var(--bg2); border: 1px solid var(--line2); padding: 18px 20px; position: relative;
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px); }
+.ptitle { font: 700 15px var(--disp); color: var(--y); letter-spacing: .1em; }
+.mtitle { font: 600 21px var(--disp); color: var(--t); margin-top: 10px; line-height: 1.15; }
+.msub { font: 12px var(--mono); color: var(--t2); margin-top: 2px; }
+.tabs { display: flex; margin-top: 14px; border-bottom: 1px solid var(--line); }
+.tabs span { font: 600 12.5px var(--disp); color: var(--t2); padding: 6px 12px 7px 0; margin-right: 6px; letter-spacing: .04em; }
+.tabs span.on { color: var(--c); box-shadow: inset 0 -2px 0 var(--c); }
+.content { padding-top: 12px; }
+.meta { font: 12px var(--body); color: var(--t2); line-height: 1.4; margin: 0; }
+.meta.s { font-size: 11.5px; }
+
+.btn { display: inline-block; font: 700 12.5px var(--disp); letter-spacing: .08em; padding: 6px 12px; min-height: 30px; line-height: 18px; border: 1px solid; background: none; cursor: pointer;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: top; }
+.btn.acc { color: var(--y); border-color: var(--y); background: var(--ytint); }
+.btn.pri { color: var(--bg); background: var(--c); border-color: var(--c); }
+.btn.sm { font-size: 11.5px; padding: 4px 10px; min-height: 26px; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px 8px; margin-top: 6px; }
+.link { font: 12px var(--disp); color: var(--c); background: none; border: 0; padding: 0; cursor: pointer; }
+
+/* one conflict row, as today (Bg3 box, Line2 border) */
+.row { background: var(--bg3); border: 1px solid var(--line2); padding: 8px 12px; margin-bottom: 6px; }
+.path { font: 12px var(--mono); color: var(--t); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .meta { margin-top: 2px; font-size: 11.5px; }
+.row .btns { margin-top: 6px; }
+.ext { color: var(--c); }
+
+/* variant 1: group of files won by one mod */
+.grp { margin: 0 0 12px; border-left: 2px solid var(--m); padding-left: 10px; }
+.grp.mine { border-left-color: var(--g); }
+.grp.held { border-left-color: var(--o); }
+.gh { font: 600 13.5px var(--disp); color: var(--t); line-height: 1.3; }
+.gh .who { color: var(--m); }
+.grp.mine .gh .who { color: var(--g); }
+.grp.held .gh .who { color: var(--o); }
+.gh .n { font: 700 11.5px var(--mono); color: var(--t2); margin-left: 4px; }
+.gmeta { font: 11.5px var(--mono); color: var(--t3); margin: 2px 0 0; }
+.gbody { margin-top: 8px; }
+details > summary { list-style: none; cursor: pointer; }
+details > summary::-webkit-details-marker { display: none; }
+.more > summary { font: 12px var(--disp); color: var(--c); padding: 2px 0 4px; }
+.more > summary::before { content: "▸ "; }
+.more[open] > summary { display: none; }
+details.fold > summary .gh::before { content: "▸ "; color: var(--t3); }
+details.fold[open] > summary .gh::before { content: "▾ "; }
+
+/* variant 2: chips */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.chip { font: 500 11.5px var(--mono); color: var(--tagtext); border: 1px solid var(--tagline); padding: 3px 8px; background: none; cursor: pointer; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.chip b { color: var(--m); font-weight: 700; margin-left: 4px; }
+.chip.on { color: var(--c); border-color: var(--c); background: var(--ctint-h); }
+.chip.on b { color: var(--c); }
+.filterbar { border: 1px solid var(--line2); background: var(--bg3); padding: 8px 10px; margin-bottom: 10px; }
+.filterbar .meta { margin-bottom: 6px; }
+
+/* the line AFTERLIFE writes in the status bar after a click */
+.say { margin-top: 10px; border: 1px solid var(--c); background: var(--ctint); color: var(--c); font: 12px var(--body); padding: 7px 10px; line-height: 1.4; }
+.say::before { content: "STATUS · "; font: 700 10.5px var(--mono); letter-spacing: .06em; }
+
+/* tooltips: dotted underline in the preview, the text below the panel */
+[title] { text-decoration: none; }
+.tipnote { font: 11px var(--mono); color: var(--t3); margin: 8px 0 0; line-height: 1.5; }
+
+/* ---------- notes under each variant ---------- */
+.three { margin: 16px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.three div { border-top: 1px solid var(--line2); padding-top: 8px; font-size: 13px; line-height: 1.5; color: var(--t); }
+.three b { display: block; font: 700 11px var(--mono); letter-spacing: .1em; color: var(--y); margin-bottom: 4px; }
+.three code { font: 12px var(--mono); color: var(--c); }
+h3 { font: 700 13px var(--disp); letter-spacing: .12em; color: var(--y); margin: 34px 0 8px; }
+h3::before { content: "> "; color: var(--m); }
+table.texts { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+table.texts th { text-align: left; font: 500 11px var(--mono); color: var(--t2); letter-spacing: .08em; border-bottom: 1px solid var(--line2); padding: 6px 10px 6px 0; }
+table.texts td { border-bottom: 1px solid var(--line); padding: 6px 10px 6px 0; vertical-align: top; line-height: 1.45; }
+table.texts td:first-child { color: var(--t2); width: 210px; }
+table.texts td:nth-child(2) { font: 12px var(--mono); color: var(--t); }
+table.texts td:nth-child(3) { color: var(--t3); width: 90px; font: 11px var(--mono); }
+@media (max-width: 900px) { .three { grid-template-columns: 1fr; } table.texts td:first-child { width: auto; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1><span>//</span> AFTERLIFE · CONFLICTS PER MOD</h1>
+<p class="intro">Static preview, no code behind it. Wish from Nexus Mods: win against one particular mod for all of its files at once. Today the Conflicts tab is one flat list of files, each with USE THIS MOD and LOAD BEFORE ‹mod›, and USE THIS MOD FOR ALL n FILES on top, shown only from two lost files and always against every mod. Each panel below is drawn at the real width of the MOD DETAILS column (340 px). The selected mod is <b style="color:var(--t)">Night City Neon</b>; three mods beat it on 14 files, it wins 2 files itself. Click "show all" and the folded groups to open them.</p>
+
+<!-- ==================================================================== -->
+<h2 class="var">Variant 1 · grouped by the mod that wins <span class="rec">RECOMMENDED</span></h2>
+<p class="varlead">Files grouped by the mod that wins them now. Each group: one WIN ALL n AGAINST ‹MOD›, and one LOAD BEFORE ‹MOD› for the group where it applies (only .archive files in archive/pc/mod follow the load order). More than five files fold behind "show all n". The files this mod already wins come last, folded. Rows keep only USE THIS MOD.</p>
+
+<div class="shots">
+
+  <!-- V1 · A · full case -->
+  <div class="shot">
+    <p class="cap"><b>1A</b> · three winners, 14 files</p>
+    <div class="panel">
+      <div class="ptitle">MOD DETAILS</div>
+      <div class="mtitle">Night City Neon</div>
+      <div class="msub">3.1.0 · 31 files · 186 MB</div>
+      <div class="tabs"><span>Overview</span><span>Files</span><span>Requirements</span><span class="on">Conflicts</span></div>
+      <div class="content">
+        <p class="meta" style="margin-bottom:8px">Same file path in more than one mod. Archive contents are not analyzed.</p>
+        <button class="btn pri" style="margin-bottom:12px" title="Night City Neon gets every file it shares with other mods. Apply to update the game.">USE THIS MOD FOR ALL 14 FILES</button>
+
+        <!-- group 1: all .archive -->
+        <div class="grp">
+          <div class="gh"><span class="who">HD Reworked Project</span> wins 6 files</div>
+          <div class="gmeta">all .archive · load order decides</div>
+          <div class="btns">
+            <button class="btn acc sm" title="Night City Neon gets the 6 files that HD Reworked Project wins now. Other mods keep theirs. Apply to update the game.">WIN ALL 6 AGAINST HD REWORKED PROJECT</button>
+            <button class="btn acc sm" title="Moves Night City Neon just before HD Reworked Project in the load order (into its category if it has another one). Then it wins all 6 .archive files.">LOAD BEFORE HD REWORKED PROJECT</button>
+          </div>
+          <div class="gbody">
+            <div class="row"><div class="path">archive/pc/mod/hd_reworked_city_a.archive</div><div class="meta">now from HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">archive/pc/mod/hd_reworked_city_b.archive</div><div class="meta">now from HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">archive/pc/mod/hd_reworked_signs.archive</div><div class="meta">now from HD Reworked Project · also in Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">archive/pc/mod/hd_reworked_neon_tubes.archive</div><div class="meta">now from HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">archive/pc/mod/hd_reworked_watson.archive</div><div class="meta">now from HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <details class="more"><summary>show all 6</summary>
+              <div class="row"><div class="path">archive/pc/mod/hd_reworked_japantown.archive</div><div class="meta">now from HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            </details>
+          </div>
+        </div>
+
+        <!-- group 2: mixed -->
+        <div class="grp">
+          <div class="gh"><span class="who">Ultra Plus</span> wins 5 files</div>
+          <div class="gmeta">2 of 5 are .archive · load order decides only those</div>
+          <div class="btns">
+            <button class="btn acc sm" title="Night City Neon gets the 5 files that Ultra Plus wins now. Other mods keep theirs. Apply to update the game.">WIN ALL 5 AGAINST ULTRA PLUS</button>
+            <button class="btn acc sm" title="Moves Night City Neon just before Ultra Plus in the load order (into its category if it has another one). That decides the 2 .archive files only; for the other 3 use WIN ALL.">LOAD BEFORE ULTRA PLUS</button>
+          </div>
+          <div class="gbody">
+            <div class="row"><div class="path">archive/pc/mod/ultraplus_lights.archive</div><div class="meta">now from Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">archive/pc/mod/ultraplus_emissive.archive</div><div class="meta">now from Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">bin/x64/plugins/cyber_engine_tweaks/mods/UltraPlus/init.lua</div><div class="meta">now from Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">bin/x64/plugins/cyber_engine_tweaks/mods/UltraPlus/config.json</div><div class="meta">now from Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">r6/tweaks/UltraPlus/neon.yaml</div><div class="meta">now from Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+          </div>
+        </div>
+
+        <!-- group 3: no .archive -->
+        <div class="grp">
+          <div class="gh"><span class="who">Better Lighting Config</span> wins 3 files</div>
+          <div class="gmeta">no .archive · only the winner choice decides</div>
+          <div class="btns">
+            <button class="btn acc sm" title="Night City Neon gets the 3 files that Better Lighting Config wins now. Other mods keep theirs. Apply to update the game.">WIN ALL 3 AGAINST BETTER LIGHTING CONFIG</button>
+          </div>
+          <div class="gbody">
+            <div class="row"><div class="path">engine/config/platform/pc/lighting.ini</div><div class="meta">now from Better Lighting Config</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">engine/config/platform/pc/rendering.ini</div><div class="meta">now from Better Lighting Config · also in Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">engine/config/platform/pc/postfx.ini</div><div class="meta">now from Better Lighting Config</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+          </div>
+        </div>
+
+        <!-- group 4: this mod wins, folded -->
+        <details class="grp mine fold">
+          <summary><div class="gh"><span class="who">This mod</span> wins 2 files</div><div class="gmeta">nothing to do · click to see them</div></summary>
+          <div class="gbody">
+            <div class="row"><div class="path">archive/pc/mod/zz_ncneon_signs.archive</div><div class="meta">this mod wins · also in HD Reworked Project</div></div>
+            <div class="row"><div class="path">r6/tweaks/NCNeon/colors.yaml</div><div class="meta">this mod wins · also in Ultra Plus</div></div>
+          </div>
+        </details>
+      </div>
+    </div>
+    <p class="tipnote">Hover a button for its tooltip; all texts are also in the table at the end.</p>
+  </div>
+
+  <!-- V1 · B · after WIN ALL against one mod -->
+  <div class="shot">
+    <p class="cap"><b>1B</b> · after WIN ALL 6 AGAINST HD REWORKED PROJECT</p>
+    <div class="panel">
+      <div class="ptitle">MOD DETAILS</div>
+      <div class="mtitle">Night City Neon</div>
+      <div class="msub">3.1.0 · 31 files · 186 MB</div>
+      <div class="tabs"><span>Overview</span><span>Files</span><span>Requirements</span><span class="on">Conflicts</span></div>
+      <div class="content">
+        <p class="meta" style="margin-bottom:8px">Same file path in more than one mod. Archive contents are not analyzed.</p>
+        <button class="btn pri" style="margin-bottom:12px">USE THIS MOD FOR ALL 8 FILES</button>
+        <div class="grp">
+          <div class="gh"><span class="who">Ultra Plus</span> wins 5 files</div>
+          <div class="gmeta">2 of 5 are .archive · load order decides only those</div>
+          <div class="btns"><button class="btn acc sm">WIN ALL 5 AGAINST ULTRA PLUS</button><button class="btn acc sm">LOAD BEFORE ULTRA PLUS</button></div>
+        </div>
+        <div class="grp">
+          <div class="gh"><span class="who">Better Lighting Config</span> wins 3 files</div>
+          <div class="gmeta">no .archive · only the winner choice decides</div>
+          <div class="btns"><button class="btn acc sm">WIN ALL 3 AGAINST BETTER LIGHTING CONFIG</button></div>
+        </div>
+        <details class="grp mine fold">
+          <summary><div class="gh"><span class="who">This mod</span> wins 8 files</div><div class="gmeta">nothing to do · click to see them</div></summary>
+          <div class="gbody"><p class="meta s">(the 6 files from HD Reworked Project and the 2 from before)</p></div>
+        </details>
+        <p class="meta s" style="margin-top:6px">Rows of the open groups are folded away here to keep the picture short.</p>
+      </div>
+    </div>
+    <div class="say">Night City Neon now wins 6 files against HD Reworked Project. Apply to update the game.</div>
+  </div>
+
+  <!-- V1 · C · small cases -->
+  <div class="shot">
+    <p class="cap"><b>1C</b> · one mod, one file</p>
+    <div class="panel">
+      <div class="ptitle">MOD DETAILS</div>
+      <div class="mtitle">Night City Neon</div>
+      <div class="msub">3.1.0 · 31 files · 186 MB</div>
+      <div class="tabs"><span>Overview</span><span>Files</span><span>Requirements</span><span class="on">Conflicts</span></div>
+      <div class="content">
+        <p class="meta" style="margin-bottom:8px">Same file path in more than one mod. Archive contents are not analyzed.</p>
+        <div class="grp">
+          <div class="gh"><span class="who">HD Reworked Project</span> wins 1 file</div>
+          <div class="gbody">
+            <div class="row"><div class="path">archive/pc/mod/hd_reworked_signs.archive</div><div class="meta">now from HD Reworked Project</div>
+              <div class="btns"><button class="btn acc sm">USE THIS MOD</button><button class="btn acc sm">LOAD BEFORE HD REWORKED PROJECT</button></div></div>
+          </div>
+        </div>
+        <p class="meta s">One group with one file: no button on top and none in the group header; the row keeps both buttons, as today.</p>
+      </div>
+    </div>
+
+    <p class="cap" style="margin-top:22px"><b>1D</b> · winner is nobody (held back)</p>
+    <div class="panel">
+      <div class="ptitle">MOD DETAILS</div>
+      <div class="mtitle">Night City Neon</div>
+      <div class="msub">3.1.0 · 31 files · 186 MB</div>
+      <div class="tabs"><span>Overview</span><span>Files</span><span>Requirements</span><span class="on">Conflicts</span></div>
+      <div class="content">
+        <p class="meta" style="margin-bottom:8px">Same file path in more than one mod. Archive contents are not analyzed.</p>
+        <button class="btn pri" style="margin-bottom:12px">USE THIS MOD FOR ALL 3 FILES</button>
+        <div class="grp held">
+          <div class="gh"><span class="who">Nobody (held back)</span> wins 2 files</div>
+          <div class="gmeta">the mods that provide them are held back</div>
+          <div class="btns">
+            <button class="btn acc sm" title="The mods that provide these 2 files are held back, so none of them is in the game now. Night City Neon gets them. Apply to update the game.">USE THIS MOD FOR THESE 2 FILES</button>
+          </div>
+          <div class="gbody">
+            <div class="row"><div class="path">r6/scripts/NCNeon/Billboards.reds</div><div class="meta">now from nobody (held back) · provided by Night City Neon, Billboard Swap</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+            <div class="row"><div class="path">r6/scripts/NCNeon/Settings.reds</div><div class="meta">now from nobody (held back) · provided by Night City Neon, Billboard Swap</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+          </div>
+        </div>
+        <div class="grp">
+          <div class="gh"><span class="who">Ultra Plus</span> wins 1 file</div>
+          <div class="gbody">
+            <div class="row"><div class="path">r6/tweaks/UltraPlus/neon.yaml</div><div class="meta">now from Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+          </div>
+        </div>
+        <p class="meta s">No LOAD BEFORE in the held-back group: there is no mod to load before. The top button shows because there is more than one group.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="three">
+  <div><b>WHAT IT BRINGS</b>The wish exactly: one click wins against one mod, and the list reads as "who beats me and how much" instead of 14 loose paths. LOAD BEFORE appears once per mod, not six times, and says when it only decides part of the files. The files this mod already wins stop taking space.</div>
+  <div><b>WHAT IT COSTS</b>One more level in a narrow panel; long mod names make the WIN ALL button wrap or trim (full name in the header and tooltip). A file provided by three mods sits only under its current winner; the third mod shows in the row text ("also in").</div>
+  <div><b>WHAT CHANGES IN THE CODE</b><code>DetailsVm</code> (Rows.cs 254–267): group <code>o.Conflicts</code> by <code>WinnerName</code> into a new <code>ConflictGroupVm</code> (header, count, archive count, WIN ALL = <code>SetWinnersAsync</code> with the group paths, LOAD BEFORE when any path is <code>LoadOrder.IsOrderedArchive</code>, folded flag). <code>ConflictVm</code> loses its per-row LOAD BEFORE except in one-file groups. MainWindow.xaml 1189–1215: nested ItemsControl, an Expander for "show all n" and for "This mod wins". New status text in <code>SetWinnersAsync</code> with the loser's name. <code>ConflictInfo</code> unchanged.</div>
+</div>
+
+<!-- ==================================================================== -->
+<h2 class="var">Variant 2 · today's list with filter chips</h2>
+<p class="varlead">The flat list stays as it is. On top a row of chips, one per mod that wins files now, with its count. A chip filters the list to that mod's files and shows WIN ALL n AGAINST ‹MOD›; "All" takes the filter off. Rows keep USE THIS MOD and LOAD BEFORE ‹MOD›.</p>
+
+<div class="shots">
+  <div class="shot">
+    <p class="cap"><b>2A</b> · no filter, 14 files</p>
+    <div class="panel">
+      <div class="ptitle">MOD DETAILS</div>
+      <div class="mtitle">Night City Neon</div>
+      <div class="msub">3.1.0 · 31 files · 186 MB</div>
+      <div class="tabs"><span>Overview</span><span>Files</span><span>Requirements</span><span class="on">Conflicts</span></div>
+      <div class="content">
+        <p class="meta" style="margin-bottom:8px">Same file path in more than one mod. Archive contents are not analyzed.</p>
+        <button class="btn pri" style="margin-bottom:10px">USE THIS MOD FOR ALL 14 FILES</button>
+        <div class="chips">
+          <button class="chip on">All<b>16</b></button>
+          <button class="chip" title="Show only the files HD Reworked Project wins now">HD Reworked Project<b>6</b></button>
+          <button class="chip">Ultra Plus<b>5</b></button>
+          <button class="chip">Better Lighting Config<b>3</b></button>
+          <button class="chip">This mod<b style="color:var(--g)">2</b></button>
+        </div>
+        <div class="row"><div class="path">archive/pc/mod/hd_reworked_city_a.archive</div><div class="meta">now from HD Reworked Project · provided by Night City Neon, HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button><button class="btn acc sm">LOAD BEFORE HD REWORKED PROJECT</button></div></div>
+        <div class="row"><div class="path">archive/pc/mod/hd_reworked_city_b.archive</div><div class="meta">now from HD Reworked Project · provided by Night City Neon, HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button><button class="btn acc sm">LOAD BEFORE HD REWORKED PROJECT</button></div></div>
+        <div class="row"><div class="path">archive/pc/mod/ultraplus_lights.archive</div><div class="meta">now from Ultra Plus · provided by Night City Neon, Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button><button class="btn acc sm">LOAD BEFORE ULTRA PLUS</button></div></div>
+        <div class="row"><div class="path">engine/config/platform/pc/lighting.ini</div><div class="meta">now from Better Lighting Config · provided by Night City Neon, Better Lighting Config</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+        <div class="row"><div class="path">r6/tweaks/NCNeon/colors.yaml</div><div class="meta">this mod wins · also in Ultra Plus</div></div>
+        <p class="meta s">… 11 more rows, sorted by path as today.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="shot">
+    <p class="cap"><b>2B</b> · chip "HD Reworked Project" picked</p>
+    <div class="panel">
+      <div class="ptitle">MOD DETAILS</div>
+      <div class="mtitle">Night City Neon</div>
+      <div class="msub">3.1.0 · 31 files · 186 MB</div>
+      <div class="tabs"><span>Overview</span><span>Files</span><span>Requirements</span><span class="on">Conflicts</span></div>
+      <div class="content">
+        <p class="meta" style="margin-bottom:8px">Same file path in more than one mod. Archive contents are not analyzed.</p>
+        <button class="btn pri" style="margin-bottom:10px">USE THIS MOD FOR ALL 14 FILES</button>
+        <div class="chips">
+          <button class="chip">All<b>16</b></button>
+          <button class="chip on">HD Reworked Project<b>6</b></button>
+          <button class="chip">Ultra Plus<b>5</b></button>
+          <button class="chip">Better Lighting Config<b>3</b></button>
+          <button class="chip">This mod<b style="color:var(--g)">2</b></button>
+        </div>
+        <div class="filterbar">
+          <p class="meta">Showing the 6 files HD Reworked Project wins now.</p>
+          <button class="btn acc sm" title="Night City Neon gets the 6 files that HD Reworked Project wins now. Other mods keep theirs. Apply to update the game.">WIN ALL 6 AGAINST HD REWORKED PROJECT</button>
+        </div>
+        <div class="row"><div class="path">archive/pc/mod/hd_reworked_city_a.archive</div><div class="meta">now from HD Reworked Project · provided by Night City Neon, HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button><button class="btn acc sm">LOAD BEFORE HD REWORKED PROJECT</button></div></div>
+        <div class="row"><div class="path">archive/pc/mod/hd_reworked_city_b.archive</div><div class="meta">now from HD Reworked Project · provided by Night City Neon, HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button><button class="btn acc sm">LOAD BEFORE HD REWORKED PROJECT</button></div></div>
+        <div class="row"><div class="path">archive/pc/mod/hd_reworked_signs.archive</div><div class="meta">now from HD Reworked Project · provided by Night City Neon, HD Reworked Project, Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button><button class="btn acc sm">LOAD BEFORE HD REWORKED PROJECT</button></div></div>
+        <p class="meta s">… 3 more rows.</p>
+      </div>
+    </div>
+    <div class="say">Night City Neon now wins 6 files against HD Reworked Project. Apply to update the game.</div>
+  </div>
+
+  <div class="shot">
+    <p class="cap"><b>2C</b> · one mod, one file</p>
+    <div class="panel">
+      <div class="ptitle">MOD DETAILS</div>
+      <div class="mtitle">Night City Neon</div>
+      <div class="msub">3.1.0 · 31 files · 186 MB</div>
+      <div class="tabs"><span>Overview</span><span>Files</span><span>Requirements</span><span class="on">Conflicts</span></div>
+      <div class="content">
+        <p class="meta" style="margin-bottom:8px">Same file path in more than one mod. Archive contents are not analyzed.</p>
+        <div class="row"><div class="path">archive/pc/mod/hd_reworked_signs.archive</div><div class="meta">now from HD Reworked Project · provided by Night City Neon, HD Reworked Project</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button><button class="btn acc sm">LOAD BEFORE HD REWORKED PROJECT</button></div></div>
+        <p class="meta s">One winning mod: no chips, no button on top. Same as today.</p>
+      </div>
+    </div>
+
+    <p class="cap" style="margin-top:22px"><b>2D</b> · winner is nobody (held back)</p>
+    <div class="panel">
+      <div class="ptitle">MOD DETAILS</div>
+      <div class="mtitle">Night City Neon</div>
+      <div class="msub">3.1.0 · 31 files · 186 MB</div>
+      <div class="tabs"><span>Overview</span><span>Files</span><span>Requirements</span><span class="on">Conflicts</span></div>
+      <div class="content">
+        <p class="meta" style="margin-bottom:8px">Same file path in more than one mod. Archive contents are not analyzed.</p>
+        <button class="btn pri" style="margin-bottom:10px">USE THIS MOD FOR ALL 3 FILES</button>
+        <div class="chips">
+          <button class="chip on">All<b>3</b></button>
+          <button class="chip" title="Show only the files no mod puts into the game now, because the mods that provide them are held back">Nobody (held back)<b style="color:var(--o)">2</b></button>
+          <button class="chip">Ultra Plus<b>1</b></button>
+        </div>
+        <div class="row"><div class="path">r6/scripts/NCNeon/Billboards.reds</div><div class="meta">now from nobody (held back) · provided by Night City Neon, Billboard Swap</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+        <div class="row"><div class="path">r6/scripts/NCNeon/Settings.reds</div><div class="meta">now from nobody (held back) · provided by Night City Neon, Billboard Swap</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+        <div class="row"><div class="path">r6/tweaks/UltraPlus/neon.yaml</div><div class="meta">now from Ultra Plus · provided by Night City Neon, Ultra Plus</div><div class="btns"><button class="btn acc sm">USE THIS MOD</button></div></div>
+        <p class="meta s">Picking "Nobody (held back)" offers USE THIS MOD FOR THESE 2 FILES in the bar instead of WIN ALL.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="three">
+  <div><b>WHAT IT BRINGS</b>Smallest change: the list everyone knows stays, the chips add a count per mod on top and the WIN ALL button appears only after picking a mod, so it can not be clicked by mistake.</div>
+  <div><b>WHAT IT COSTS</b>Two clicks instead of one, and the button only exists in a filtered state that people have to find. LOAD BEFORE still repeats on every .archive row. Five chips with long names take three lines of the narrow panel; the "This mod" files still fill the list.</div>
+  <div><b>WHAT CHANGES IN THE CODE</b><code>DetailsVm</code>: a list of chip items (winner, count), a selected-winner property and a filtered view of <code>Conflicts</code> (CollectionView filter or a recomputed list); a WIN ALL command for the selected winner calling <code>SetWinnersAsync</code>. MainWindow.xaml: a WrapPanel of toggle chips and the filter bar above the existing ItemsControl. Rows and <code>ConflictInfo</code> unchanged.</div>
+</div>
+
+<!-- ==================================================================== -->
+<h3>EXACT TEXTS (BOTH VARIANTS, UNLESS MARKED)</h3>
+<table class="texts">
+  <tr><th>WHERE</th><th>TEXT</th><th>VARIANT</th></tr>
+  <tr><td>Tab header (unchanged)</td><td>Same file path in more than one mod. Archive contents are not analyzed.</td><td>1, 2</td></tr>
+  <tr><td>Button on top</td><td>USE THIS MOD FOR ALL {n} FILES</td><td>1, 2</td></tr>
+  <tr><td>… shown when</td><td>Variant 1: more than one group, or one group with more than one file. Variant 2: as today, from two lost files.</td><td>1, 2</td></tr>
+  <tr><td>… tooltip</td><td>{Mod} gets every file it shares with other mods. Apply to update the game.</td><td>1, 2</td></tr>
+  <tr><td>… status after click (as today)</td><td>{Mod} now wins {n} conflicting files. Apply to update the game.</td><td>1, 2</td></tr>
+  <tr><td>Group header</td><td>{Winner} wins {n} file / files</td><td>1</td></tr>
+  <tr><td>Group line, all .archive</td><td>all .archive · load order decides</td><td>1</td></tr>
+  <tr><td>Group line, some .archive</td><td>{k} of {n} are .archive · load order decides only those</td><td>1</td></tr>
+  <tr><td>Group line, no .archive</td><td>no .archive · only the winner choice decides</td><td>1</td></tr>
+  <tr><td>Win against one mod</td><td>WIN ALL {n} AGAINST {WINNER}</td><td>1, 2</td></tr>
+  <tr><td>… tooltip</td><td>{Mod} gets the {n} files that {Winner} wins now. Other mods keep theirs. Apply to update the game.</td><td>1, 2</td></tr>
+  <tr><td>… status after click</td><td>{Mod} now wins {n} files against {Winner}. Apply to update the game.</td><td>1, 2</td></tr>
+  <tr><td>Load before (group)</td><td>LOAD BEFORE {WINNER}</td><td>1</td></tr>
+  <tr><td>… tooltip, all .archive</td><td>Moves {Mod} just before {Winner} in the load order (into its category if it has another one). Then it wins all {n} .archive files.</td><td>1</td></tr>
+  <tr><td>… tooltip, some .archive</td><td>Moves {Mod} just before {Winner} in the load order (into its category if it has another one). That decides the {k} .archive files only; for the other {n−k} use WIN ALL.</td><td>1</td></tr>
+  <tr><td>Fold</td><td>show all {n}</td><td>1</td></tr>
+  <tr><td>Last group (folded)</td><td>This mod wins {n} file / files</td><td>1</td></tr>
+  <tr><td>… line under it</td><td>nothing to do · click to see them</td><td>1</td></tr>
+  <tr><td>Held-back group header</td><td>Nobody (held back) wins {n} file / files</td><td>1</td></tr>
+  <tr><td>… line under it</td><td>the mods that provide them are held back</td><td>1</td></tr>
+  <tr><td>… button</td><td>USE THIS MOD FOR THESE {n} FILES</td><td>1, 2</td></tr>
+  <tr><td>… tooltip</td><td>The mods that provide these {n} files are held back, so none of them is in the game now. {Mod} gets them. Apply to update the game.</td><td>1, 2</td></tr>
+  <tr><td>… status after click</td><td>{Mod} now wins {n} conflicting files. Apply to update the game.</td><td>1, 2</td></tr>
+  <tr><td>Row text, other mod wins</td><td>now from {Winner} (variant 1, in a group; "· also in {X}" when a third mod has it) / now from {Winner} · provided by {A, B} (variant 2, as today)</td><td>1, 2</td></tr>
+  <tr><td>Row text, this mod wins (unchanged)</td><td>this mod wins · also in {A, B}</td><td>1, 2</td></tr>
+  <tr><td>Row buttons (unchanged)</td><td>USE THIS MOD · LOAD BEFORE {WINNER} (variant 1: LOAD BEFORE only in a one-file group)</td><td>1, 2</td></tr>
+  <tr><td>Chip</td><td>All {n} · {Winner} {n} · This mod {n} · Nobody (held back) {n}</td><td>2</td></tr>
+  <tr><td>Chip tooltip</td><td>Show only the files {Winner} wins now</td><td>2</td></tr>
+  <tr><td>Filter bar</td><td>Showing the {n} files {Winner} wins now.</td><td>2</td></tr>
+</table>
+<p class="tipnote">Plurals through Plural.Of / Plural.Word ("1 file", "2 files"). Mod names keep their own casing in plain text and are upper-cased inside buttons, as LOAD BEFORE does today.</p>
+
+</div>
+</body>
+</html>
