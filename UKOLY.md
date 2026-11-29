@@ -5,7 +5,7 @@ Next free numbers: A38 B15 C14 D8 · packages S5 O40 F11
 
 **State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batches 6 and 7 are merged into the local `main` as **1.0.0-beta.6** (beta.5 was never released): Conflicts grouped by the winning mod, leftover folders, restore by rename, the guide in eight pages, a 404 page. Not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A37. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** no batch runs; notes wait in `ZASOBNIK.md` (outside the repository). Batch 7 is in `archiv/FRONTA-7-davka.md`.
+**Queue for the models:** batch 8 in [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`); the start sentence for the production session is at its end ("How to start").
 
 ## A. Try
 
@@ -27,6 +27,7 @@ Next free numbers: A38 B15 C14 D8 · packages S5 O40 F11
 | # | What | About | Možnosti | State |
 |---|---|---|---|---|
 | C12 | When `main` is pushed to GitHub | Today `main` goes to GitHub only with a release ("vydej"), because a push also publishes the website; the new rule for claiming packages writes to `main`, and a session in the cloud sees only what is on GitHub. | 1 jako dnes: push jen při vydání, značky převzetí platí jen pro vlákna na tomto počítači (doporučuji: web se nemění bez tvého slova). 2 push po každé sloučené dávce: cloudová vlákna vidí stav, ale web se aktualizuje i s nevydanými věcmi v návodu. | ☐ waits |
+| C13 | The hint at leftover folders (Settings → 01 Game & library) | Today: "Folders in the library that belong to no mod, for example left over when an import was interrupted or another program blocked a delete; nothing uses them, they only take space." The code cannot know the real cause of a given folder; the review of batch 7 asked whether the examples should stay. | 1 nechat, jak je (doporučuji: příklady uklidní, že nejde o chybu, a slovo „for example“ netvrdí příčinu). 2 zkrátit na „Folders in the library that belong to no mod; nothing uses them, they only take space.“ (přesnější, ale bez vysvětlení, odkud se vzaly). | ☐ waits |
 
 ## D. Deliver
 
@@ -38,7 +39,12 @@ Next free numbers: A38 B15 C14 D8 · packages S5 O40 F11
 
 | # | Model | What | State |
 |---|---|---|---|
-| S4, O37–O39, F9, F10, C13 | | ☐ reserved 29 Nov: batch 8 | |
+| F9 | sub-Fable | Library and Removed: order of steps, junctions, restore messages, manifest along the way | ☐ waits |
+| F10 | sub-Fable | Nexus links during a library move and when the library did not open | ☐ waits |
+| O37 | sub-Opus | `Lookup` out of `Overview.cs` | ☐ waits |
+| O38 | sub-Opus | LOAD BEFORE by id | ☐ waits |
+| S4 | sub-Sonnet | One format for file sizes | ☐ waits |
+| O39 | sub-Opus | Search in the guide (Pagefind) | ☐ waits |
 
 ## Done
 
@@ -46,6 +52,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | Batch 8 built from the backlog: F9, F10, O37, O38, S4, O39; the question about the leftover-folder hint is C13. |
 | 29 Nov | Batch 7 made and closed (`archiv/FRONTA-7-davka.md`), merged into the local `main` as 1.0.0-beta.6: O33, O34, F7, F8, O35, O36, S3, CI green. The final check and `/code-review` found a link queue that never drained after a failed first scan and an upper-case plural; CI and the production session found that the Conflicts tab hid files lost to a chosen winner, now fixed (every shared path is listed). Steps in A31, A33, A35, A36, A37. |
 | 29 Nov | Batch 7 built from the backlog: O33 (carried over), O34 (B12), F7 (B13), F8, O35, O36, S3. Packages of batch 6 are in `archiv/FRONTA-6-davka.md`. |
 | 29 Nov | B12 decided as recommended (variant 1): the Conflicts tab groups the files by the mod that wins them, with one WIN ALL n AGAINST ‹MOD› and one LOAD BEFORE per group. Code in the next batch (backlog). |
