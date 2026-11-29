@@ -50,12 +50,59 @@ public static class ImportAnalyzer
         var problems = new List<string>();
         var warnings = new List<string>();
 
+        var overLimit = CheckLimits(entries, limits);
+        if (overLimit is not null) return overLimit;
+
+        // 1. Every entry path must be safe, and must stay unique after Windows normalization.
+        var parsed = ParseEntries(entries, problems);
+        if (problems.Count > 0) return new ImportAnalysis(ImportStatus.Rejected, [], [], [], problems, warnings, [], []);
+
+        if (parsed.Any(x => ScriptExtensions.Contains(x.Path.Extension)))
+            warnings.Add("archive contains scripts or installers; AFTERLIFE never runs them");
+
+        // 2. Installers with options (FOMOD): the chosen files become a plain folder.
+        bool hasFomod = parsed.Any(x => x.Path.Key.EndsWith("FOMOD/MODULECONFIG.XML", StringComparison.Ordinal));
+        if (hasFomod && options.ForcedRoot is null)
+        {
+            var fomodAnswer = MapFomodChoice(parsed, options, warnings, out var remapped);
+            if (fomodAnswer is not null) return fomodAnswer;
+            parsed = remapped;
+            options = options with { ForcedRoot = "" };
+        }
+        parsed = PutBareRedmodUnderMods(parsed);
+        bool hasRedmod = parsed.Any(x => IsRedmodInfo(x.Path));
+
+        // 3. Root detection.
+        IReadOnlyList<(ArchiveEntryInfo Entry, GamePath Path)> scope = parsed;
+        string root;
+        if (options.ForcedRoot is not null)
+        {
+            root = NormalizeRoot(options.ForcedRoot);
+            scope = parsed.Where(x => root.Length == 0 || x.Path.Key.StartsWith(root.ToUpperInvariant() + "/", StringComparison.Ordinal)).ToList();
+            if (scope.Count == 0) return Reject($"no files under chosen folder '{options.ForcedRoot}'");
+        }
+        else
+        {
+            var undecided = DetectRoot(parsed, hasRedmod, warnings, options, out root);
+            if (undecided is not null) return undecided;
+        }
+
+        // 4. Map entries under the root; only known top-level game folders are deployed.
+        return MapUnderRoot(scope, root, warnings, options);
+    }
+
+    private static ImportAnalysis? CheckLimits(IReadOnlyList<ArchiveEntryInfo> entries, ImportLimits limits)
+    {
         if (entries.Count == 0) return Reject("archive contains no files");
         if (entries.Count > limits.MaxFiles) return Reject($"archive has {entries.Count} files (limit {limits.MaxFiles})");
         var declared = entries.Sum(e => Math.Max(0, e.Size));
         if (declared > limits.MaxTotalBytes) return Reject($"archive declares {declared} bytes (limit {limits.MaxTotalBytes})");
+        return null;
+    }
 
-        // 1. Every entry path must be safe, and must stay unique after Windows normalization.
+    /// <summary>Parses every entry path; unsafe paths and paths that collide on Windows go to <paramref name="problems"/>.</summary>
+    private static List<(ArchiveEntryInfo Entry, GamePath Path)> ParseEntries(IReadOnlyList<ArchiveEntryInfo> entries, List<string> problems)
+    {
         var parsed = new List<(ArchiveEntryInfo Entry, GamePath Path)>();
         var seen = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var e in entries)
@@ -73,95 +120,96 @@ public static class ImportAnalyzer
             seen[p.Key] = e.RawPath;
             parsed.Add((e, p));
         }
-        if (problems.Count > 0) return new ImportAnalysis(ImportStatus.Rejected, [], [], [], problems, warnings, [], []);
+        return parsed;
+    }
 
-        if (parsed.Any(x => ScriptExtensions.Contains(x.Path.Extension)))
-            warnings.Add("archive contains scripts or installers; AFTERLIFE never runs them");
+    /// <summary>
+    /// FOMOD installer: without a choice asks for one; with a choice returns null and the chosen files
+    /// in <paramref name="remapped"/>, at their game paths. Any other result is the final answer.
+    /// </summary>
+    private static ImportAnalysis? MapFomodChoice(List<(ArchiveEntryInfo Entry, GamePath Path)> parsed, ImportOptions options, List<string> warnings,
+        out List<(ArchiveEntryInfo Entry, GamePath Path)> remapped)
+    {
+        remapped = new List<(ArchiveEntryInfo Entry, GamePath Path)>();
+        var config = parsed.Where(x => x.Path.Key.EndsWith("FOMOD/MODULECONFIG.XML", StringComparison.Ordinal)).OrderBy(x => x.Path.Value.Length).First();
+        if (options.FomodFiles is null)
+            return new ImportAnalysis(ImportStatus.NeedsFomod, [], [], [], ["the mod has an installer with options"], warnings, [], []) { FomodConfigPath = config.Entry.RawPath };
+        // the chosen files become the archive content, at their game paths
+        var mappedFomod = Fomod.Map(parsed.Select(x => x.Entry.RawPath), Fomod.RootOf(config.Path.Value), options.FomodFiles);
+        if (mappedFomod.Count == 0) return Reject("the chosen installer options contain no files");
+        var byRaw = parsed.ToDictionary(x => x.Entry.RawPath, x => x.Entry, StringComparer.Ordinal);
+        foreach (var (raw, target) in mappedFomod)
+        {
+            if (!GamePath.TryCreate(target, out var gp, out var why)) return Reject($"installer writes to an invalid path '{target}': {why}");
+            remapped.Add((byRaw[raw] with { RawPath = raw }, gp));
+        }
+        return null;
+    }
 
-        // 2. Unsupported installer formats.
-        bool hasFomod = parsed.Any(x => x.Path.Key.EndsWith("FOMOD/MODULECONFIG.XML", StringComparison.Ordinal));
-        if (hasFomod && options.ForcedRoot is null)
-        {
-            var config = parsed.Where(x => x.Path.Key.EndsWith("FOMOD/MODULECONFIG.XML", StringComparison.Ordinal)).OrderBy(x => x.Path.Value.Length).First();
-            if (options.FomodFiles is null)
-                return new ImportAnalysis(ImportStatus.NeedsFomod, [], [], [], ["the mod has an installer with options"], warnings, [], []) { FomodConfigPath = config.Entry.RawPath };
-            // the chosen files become the archive content, at their game paths
-            var mappedFomod = Fomod.Map(parsed.Select(x => x.Entry.RawPath), Fomod.RootOf(config.Path.Value), options.FomodFiles);
-            if (mappedFomod.Count == 0) return Reject("the chosen installer options contain no files");
-            var byRaw = parsed.ToDictionary(x => x.Entry.RawPath, x => x.Entry, StringComparer.Ordinal);
-            var remapped = new List<(ArchiveEntryInfo Entry, GamePath Path)>();
-            foreach (var (raw, target) in mappedFomod)
-            {
-                if (!GamePath.TryCreate(target, out var gp, out var why)) return Reject($"installer writes to an invalid path '{target}': {why}");
-                remapped.Add((byRaw[raw] with { RawPath = raw }, gp));
-            }
-            parsed = remapped;
-            hasFomod = false;
-            options = options with { ForcedRoot = "" };
-        }
-        // REDmod without the mods/ folder ("Name/info.json" next to archives/, scripts/, tweaks/ or customSounds/): put it under mods/
-        if (!parsed.Any(x => IsRedmodInfo(x.Path)))
-        {
-            var bare = BareRedmodRoots(parsed.Select(x => x.Path));
-            if (bare.Count == 1 && RootCandidates(parsed.Select(x => x.Path)).Count == 0)
-            {
-                var (prefix, name) = bare[0];
-                var start = prefix.Length == 0 ? "" : prefix + "/";
-                parsed = parsed.Where(x => x.Path.Value.StartsWith(start + name + "/", StringComparison.OrdinalIgnoreCase))
-                    .Select(x => (x.Entry, GamePath.Parse(start + "mods/" + x.Path.Value[start.Length..]))).ToList();
-            }
-        }
-        bool hasRedmod = parsed.Any(x => IsRedmodInfo(x.Path));
-        if (hasFomod && options.ForcedRoot is null)
-            return Reject("FOMOD installers are not supported; choose one plain folder manually (expert import)");
+    /// <summary>REDmod without the mods/ folder ("Name/info.json" next to archives/, scripts/, tweaks/ or customSounds/): put it under mods/.</summary>
+    private static List<(ArchiveEntryInfo Entry, GamePath Path)> PutBareRedmodUnderMods(List<(ArchiveEntryInfo Entry, GamePath Path)> parsed)
+    {
+        if (parsed.Any(x => IsRedmodInfo(x.Path))) return parsed;
+        var bare = BareRedmodRoots(parsed.Select(x => x.Path));
+        if (bare.Count != 1 || RootCandidates(parsed.Select(x => x.Path)).Count != 0) return parsed;
+        var (prefix, name) = bare[0];
+        var start = prefix.Length == 0 ? "" : prefix + "/";
+        return parsed.Where(x => x.Path.Value.StartsWith(start + name + "/", StringComparison.OrdinalIgnoreCase))
+            .Select(x => (x.Entry, GamePath.Parse(start + "mods/" + x.Path.Value[start.Length..]))).ToList();
+    }
 
-        // 3. Root detection.
-        IReadOnlyList<(ArchiveEntryInfo Entry, GamePath Path)> scope = parsed;
-        string root;
-        if (options.ForcedRoot is not null)
+    /// <summary>
+    /// Finds the install root when no folder was chosen. Returns null with the root, or the final answer
+    /// (a choice between variants, loose archives, a reject).
+    /// </summary>
+    private static ImportAnalysis? DetectRoot(List<(ArchiveEntryInfo Entry, GamePath Path)> parsed, bool hasRedmod, List<string> warnings, ImportOptions options,
+        out string root)
+    {
+        root = "";
+        var candidates = RootCandidates(parsed.Where(x => !IsRedmodPath(x.Path)).Select(x => x.Path));
+        if (hasRedmod)
         {
-            root = NormalizeRoot(options.ForcedRoot);
-            scope = parsed.Where(x => root.Length == 0 || x.Path.Key.StartsWith(root.ToUpperInvariant() + "/", StringComparison.Ordinal)).ToList();
-            if (scope.Count == 0) return Reject($"no files under chosen folder '{options.ForcedRoot}'");
-        }
-        else
-        {
-            var candidates = RootCandidates(parsed.Where(x => !IsRedmodPath(x.Path)).Select(x => x.Path));
-            if (hasRedmod)
-            {
-                // REDmods are supported: mods/<Name>/… goes to the game as is; legacy folders next to it too
-                var redRoots = parsed.Where(x => IsRedmodInfo(x.Path)).Select(x => RedmodPrefix(x.Path)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                if (redRoots.Count > 1)
-                    return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], redRoots.Order(StringComparer.Ordinal).ToList(),
-                        ["archive contains several install variants; choose one"], warnings, [], []);
-                if (candidates.Count == 0 || (candidates.Count == 1 && string.Equals(candidates[0], redRoots[0], StringComparison.OrdinalIgnoreCase)))
-                    candidates = [redRoots[0]];
-                else
-                    return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], candidates.Append(redRoots[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-                        ["archive contains several install variants; choose one"], warnings, [], []);
-            }
-            if (candidates.Count > 1)
-                return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], candidates,
+            // REDmods are supported: mods/<Name>/… goes to the game as is; legacy folders next to it too
+            var redRoots = parsed.Where(x => IsRedmodInfo(x.Path)).Select(x => RedmodPrefix(x.Path)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (redRoots.Count > 1)
+                return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], redRoots.Order(StringComparer.Ordinal).ToList(),
                     ["archive contains several install variants; choose one"], warnings, [], []);
-            if (candidates.Count == 1) root = candidates[0];
+            if (candidates.Count == 0 || (candidates.Count == 1 && string.Equals(candidates[0], redRoots[0], StringComparison.OrdinalIgnoreCase)))
+                candidates = [redRoots[0]];
             else
-            {
-                // Loose .archive / .xl files without game folder structure.
-                var content = parsed.Where(x => !DocExtensions.Contains(x.Path.Extension)).ToList();
-                if (content.Count > 0 && content.All(x => x.Path.Extension is ".archive" or ".xl"))
-                {
-                    var dirs = content.Select(x => x.Path.ParentValue ?? "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                    if (dirs.Count > 1)
-                        return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], dirs.Order(StringComparer.Ordinal).ToList(),
-                            ["archive contains several folders with .archive files; choose one"], warnings, [], []);
-                    return Finish(content.Select(x => new MappedEntry(x.Entry.RawPath, GamePath.Parse("archive/pc/mod/" + x.Path.FileName), x.Entry.Size)).ToList(),
-                        parsed.Except(content).Select(x => x.Entry.RawPath).ToList(), warnings, options);
-                }
-                return Reject("unknown folder layout; choose the folder that corresponds to the game root");
-            }
+                return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], candidates.Append(redRoots[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+                    ["archive contains several install variants; choose one"], warnings, [], []);
         }
+        if (candidates.Count > 1)
+            return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], candidates,
+                ["archive contains several install variants; choose one"], warnings, [], []);
+        if (candidates.Count == 1)
+        {
+            root = candidates[0];
+            return null;
+        }
+        return MapLooseArchives(parsed, warnings, options);
+    }
 
-        // 4. Map entries under the root; only known top-level game folders are deployed.
+    /// <summary>Loose .archive / .xl files without game folder structure: all from one folder go to archive/pc/mod.</summary>
+    private static ImportAnalysis MapLooseArchives(List<(ArchiveEntryInfo Entry, GamePath Path)> parsed, List<string> warnings, ImportOptions options)
+    {
+        var content = parsed.Where(x => !DocExtensions.Contains(x.Path.Extension)).ToList();
+        if (content.Count > 0 && content.All(x => x.Path.Extension is ".archive" or ".xl"))
+        {
+            var dirs = content.Select(x => x.Path.ParentValue ?? "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (dirs.Count > 1)
+                return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], dirs.Order(StringComparer.Ordinal).ToList(),
+                    ["archive contains several folders with .archive files; choose one"], warnings, [], []);
+            return Finish(content.Select(x => new MappedEntry(x.Entry.RawPath, GamePath.Parse("archive/pc/mod/" + x.Path.FileName), x.Entry.Size)).ToList(),
+                parsed.Except(content).Select(x => x.Entry.RawPath).ToList(), warnings, options);
+        }
+        return Reject("unknown folder layout; choose the folder that corresponds to the game root");
+    }
+
+    /// <summary>Maps entries under the root; only known top-level game folders are deployed.</summary>
+    private static ImportAnalysis MapUnderRoot(IReadOnlyList<(ArchiveEntryInfo Entry, GamePath Path)> scope, string root, List<string> warnings, ImportOptions options)
+    {
         var mapped = new List<MappedEntry>();
         var ignored = new List<string>();
         var rootPrefix = root.Length == 0 ? "" : root + "/";
