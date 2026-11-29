@@ -29,6 +29,9 @@ public sealed class LinkGate
     /// <summary>A library move runs (from before its checks until it ended one way or the other).</summary>
     public bool IsMoving { get; private set; }
 
+    /// <summary>The start or a move ended without a usable library, and nothing is opening one now.</summary>
+    public bool NoLibrary => _noLibrary && !IsMoving;
+
     /// <summary>How many links wait.</summary>
     public int Waiting => _waiting.Count;
 
@@ -42,8 +45,17 @@ public sealed class LinkGate
     {
         if (IsOpen && !IsMoving) return LinkDecision.Start;
         _waiting.Enqueue(link);
-        return _noLibrary && !IsMoving ? LinkDecision.WaitNoLibrary : LinkDecision.Wait;
+        return NoLibrary ? LinkDecision.WaitNoLibrary : LinkDecision.Wait;
     }
+
+    /// <summary>
+    /// A path that reads the library and the game again (REFRESH, a new game folder, a rescan) ended without an error;
+    /// <paramref name="libraryOpen"/> tells whether a library is open now. True when that makes the library usable for
+    /// the first time since the start or a move failed: the window then goes through its opening once and
+    /// <see cref="Opened"/> hands over the waiting links. False for a library that is already open, while the start or
+    /// a move still runs, and while no library is open.
+    /// </summary>
+    public bool OpensLater(bool libraryOpen) => libraryOpen && NoLibrary && !IsOpen;
 
     /// <summary>
     /// The library is open and scanned (normal start, first-run setup, a move that opened it). Returns the links to
