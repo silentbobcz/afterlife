@@ -251,6 +251,7 @@ public sealed class InstallCoordinator : IDisposable
         var c = new InstallCoordinator(lib, store, fs ?? new PhysicalFileOps(), env ?? new WindowsGameEnvironment());
         var fp = c._ctx.Env.Fingerprint(full);
         if (fp is not null && store.GetMeta("game.fingerprint.ack") is null) store.SetMeta("game.fingerprint.ack", Json.Serialize(fp));
+        c.RestoreInterruptedDeletes();
         return c;
     }
 
@@ -258,7 +259,31 @@ public sealed class InstallCoordinator : IDisposable
     {
         var lib = new LibraryPaths(libraryRoot);
         if (!File.Exists(lib.Database)) throw new FileNotFoundException("no AFTERLIFE library here; run init first", lib.Database);
-        return new InstallCoordinator(lib, AfterlifeStore.Open(lib.Database), fs ?? new PhysicalFileOps(), env ?? new WindowsGameEnvironment());
+        var c = new InstallCoordinator(lib, AfterlifeStore.Open(lib.Database), fs ?? new PhysicalFileOps(), env ?? new WindowsGameEnvironment());
+        c.RestoreInterruptedDeletes();
+        return c;
+    }
+
+    /// <summary>
+    /// The check every open runs: mods whose delete was cut short get their folder back
+    /// (<see cref="PackageLibrary.RestoreInterruptedDeletes"/>). It never stops a library from opening; while another
+    /// AFTERLIFE works with the install it is left for the next open.
+    /// </summary>
+    private void RestoreInterruptedDeletes()
+    {
+        try
+        {
+            if (!Directory.Exists(Library.Packages)
+                || !Directory.EnumerateDirectories(Library.Packages, LibraryPaths.DeletingPrefix + "*").Any()) return;
+            using var gate = InstallLock.Acquire(Library, GameRoot);
+            Packages.RestoreInterruptedDeletes();
+        }
+        catch (InstallBusyException) { }
+        catch (Exception ex)
+        {
+            // an unreadable folder or store here must not keep the library closed; the mod is repaired by deleting it again
+            ActivityLog.Write("cleanup", $"library check on open could not finish ({ex.GetType().Name})");
+        }
     }
 
     public IReadOnlyList<ProfileState> Profiles => Store.GetProfiles();

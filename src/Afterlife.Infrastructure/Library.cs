@@ -64,6 +64,12 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
     /// <summary>Deletes a folder with everything in it; replaceable in tests (a folder that refuses to go).</summary>
     public Action<string> DeleteTree { get; init; } = SafeTree.Delete;
 
+    /// <summary>What a delete says when the package's folder refuses to be renamed.</summary>
+    public const string FolderInUse = "the mod's folder in the library is in use by another program; close that program and delete the mod again";
+
+    /// <summary>Renames a package folder (from, to); replaceable in tests (a folder another program holds).</summary>
+    public Action<string, string> MoveFolder { get; set; } = Directory.Move;
+
     public ImportResult Import(ImportRequest req, ImportLimits? limits = null)
     {
         limits ??= ImportLimits.Default;
@@ -362,11 +368,11 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
             try
             {
                 if (Directory.Exists(doomed)) DeleteTree(doomed); // what an earlier try left under the same name
-                Directory.Move(root, doomed);
+                MoveFolder(root, doomed);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new IOException("the mod's folder in the library is in use by another program; close that program and delete the mod again", ex);
+                throw new IOException(FolderInUse, ex);
             }
         }
         try { store.DeletePackageRecord(packageId); }
@@ -374,7 +380,7 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
         {
             if (renamed)
             {
-                try { Directory.Move(doomed, root); }
+                try { MoveFolder(doomed, root); }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             }
@@ -385,6 +391,62 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
         {
             ActivityLog.Write("cleanup", $"package {packageId} deleted, but its folder could not be removed completely ({ex.GetType().Name}); it stays in packages as {LibraryPaths.DeletingPrefix}{packageId}");
         }
+    }
+
+    /// <summary>
+    /// Whether <see cref="Delete"/> could take the package's folder right now: the folder is renamed to its deleting
+    /// name and straight back. False only when the rename is refused (another program holds something inside);
+    /// nothing has changed then. Callers ask before they change anything a refused delete could not undo.
+    /// </summary>
+    public bool FolderIsFree(string packageId)
+    {
+        var root = paths.PackageRoot(packageId);
+        var doomed = paths.DeletingRoot(packageId);
+        // nothing to rename, or an earlier try left the deleting name behind: Delete finds out for itself
+        if (!Directory.Exists(root) || Directory.Exists(doomed)) return true;
+        try { MoveFolder(root, doomed); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
+        try { MoveFolder(doomed, root); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // it went and does not come back: Delete goes on from the deleting name, and so does the next open
+            ActivityLog.Write("cleanup", $"package {packageId}: its folder could not be renamed back from {LibraryPaths.DeletingPrefix}{packageId} ({ex.GetType().Name})");
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Repairs deletes that were cut short between the rename and the record: a folder under the deleting name whose
+    /// record still exists goes back to its own name, so the mod is whole again. When the package's own folder is
+    /// there too, that one is kept and the deleting one is left alone (the library check lists it as a leftover).
+    /// A folder without a record is a finished delete and is not touched. Returns how many folders went back.
+    /// </summary>
+    public int RestoreInterruptedDeletes()
+    {
+        if (!Directory.Exists(paths.Packages)) return 0;
+        var restored = 0;
+        foreach (var dir in Directory.EnumerateDirectories(paths.Packages, LibraryPaths.DeletingPrefix + "pkg-*").ToList())
+        {
+            var packageId = Path.GetFileName(dir)[LibraryPaths.DeletingPrefix.Length..];
+            if (store.GetPackage(packageId) is null) continue;
+            var root = paths.PackageRoot(packageId);
+            if (Directory.Exists(root))
+            {
+                ActivityLog.Write("cleanup", $"package {packageId}: its folder is in place; {LibraryPaths.DeletingPrefix}{packageId} next to it stays as a leftover");
+                continue;
+            }
+            try
+            {
+                MoveFolder(paths.DeletingRoot(packageId), root);
+                restored++;
+                ActivityLog.Write("cleanup", $"package {packageId}: a delete was cut short before its record went; its folder was moved back from {LibraryPaths.DeletingPrefix}{packageId}");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                ActivityLog.Write("cleanup", $"package {packageId}: its folder could not be moved back from {LibraryPaths.DeletingPrefix}{packageId} ({ex.GetType().Name}); delete the mod again or restart AFTERLIFE");
+            }
+        }
+        return restored;
     }
 
     private static bool IsInside(string file, string dir) =>
