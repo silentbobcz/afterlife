@@ -373,7 +373,7 @@ public sealed partial class MainViewModel
             var inChapter = rows.Where(inIt).ToList();
             ICommand Show(Func<ModRowVm, bool> f) => new RelayCommand(() => ShowInChapter(inChapter.FirstOrDefault(f)));
             static bool Upd(ModRowVm r) => r.Overview.Update is not null;
-            static bool Con(ModRowVm r) => r.Overview.State == ModState.Conflict || r.Overview.Conflicts.Any(c => !c.ThisModWins);
+            static bool Con(ModRowVm r) => r.Overview.State == ModState.Conflict; // a file lost to a chosen winner is decided, not a conflict
             static bool Mis(ModRowVm r) => r.Overview.Missing.Count > 0;
             vm.Updates = inChapter.Count(Upd); vm.Conflicts = inChapter.Count(Con); vm.Missing = inChapter.Count(Mis);
             vm.ShowUpdateCommand = Show(Upd); vm.ShowConflictCommand = Show(Con); vm.ShowMissingCommand = Show(Mis);

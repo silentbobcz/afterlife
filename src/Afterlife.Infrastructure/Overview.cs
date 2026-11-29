@@ -327,7 +327,7 @@ public static class OverviewBuilder
             var (state, label, tone, explanation) = Classify(p, wanted, inGame, isIncluded, issues, mySteps, profile.IsSystemModsOff);
             mods.Add(new ModOverview(p, wanted, inGame, isIncluded, state, label, tone, hasOverride, explanation,
                 Requirements(p, profile, lookup, included, external, ledgerOwners, page),
-                Conflicts(p, snapshot, issues, byId, profile, lookup),
+                Conflicts(p, byId, profile, lookup),
                 InstallMap(p), issues)
             {
                 NexusId = nexusId,
@@ -370,7 +370,7 @@ public static class OverviewBuilder
         private readonly Dictionary<string, List<Issue>> _issuesByPackage;
         private readonly Dictionary<string, List<PackageManifest>> _providersByCapability = new(StringComparer.Ordinal);
         private readonly Dictionary<string, PackageManifest> _firstByNexusId = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, List<DesiredFile>> _conflictFilesByPackage = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, List<string>> _packagesByPath = new(StringComparer.Ordinal); // enabled mods per path key, in profile order
         private readonly Dictionary<string, DesiredFile> _fileByKey;
         private readonly Dictionary<string, NexusModInfo> _pages;
         private readonly Dictionary<string, NexusUpdate> _updates;
@@ -410,14 +410,17 @@ public static class OverviewBuilder
                     if (r.PackageOf.TryGetValue(item.Key, out var pid)) (item.Optional ? _inCollectionOptional : _inCollectionRequired).Add(pid);
             }
             _fileByKey = new Dictionary<string, DesiredFile>(StringComparer.Ordinal);
-            foreach (var f in snapshot.Files)
+            foreach (var f in snapshot.Files) _fileByKey.TryAdd(GamePath.Parse(f.Path).Key, f);
+            var byId = new Dictionary<string, PackageManifest>(StringComparer.Ordinal);
+            foreach (var p in packages) byId.TryAdd(p.PackageId, p);
+            foreach (var e in profile.Entries)
             {
-                _fileByKey.TryAdd(GamePath.Parse(f.Path).Key, f);
-                if (f.Providers.Count <= 1) continue;
-                foreach (var pid in f.Providers)
+                if (!e.Enabled || !byId.TryGetValue(e.PackageId, out var p)) continue;
+                foreach (var f in p.Files)
                 {
-                    if (!_conflictFilesByPackage.TryGetValue(pid, out var list)) _conflictFilesByPackage[pid] = list = [];
-                    list.Add(f);
+                    var key = GamePath.Parse(f.Target).Key;
+                    if (!_packagesByPath.TryGetValue(key, out var ids)) _packagesByPath[key] = ids = [];
+                    if (ids.Count == 0 || ids[^1] != p.PackageId) ids.Add(p.PackageId);
                 }
             }
         }
@@ -430,7 +433,7 @@ public static class OverviewBuilder
         public bool IsOrderLocked(string packageId) => _orderLocked.Contains(packageId);
         public List<PackageManifest> ProvidersOf(string capability) => _providersByCapability.GetValueOrDefault(capability) ?? [];
         public PackageManifest? FirstWithNexusId(string nexusId) => _firstByNexusId.GetValueOrDefault(nexusId);
-        public IReadOnlyList<DesiredFile> ConflictFilesOf(string packageId) => _conflictFilesByPackage.GetValueOrDefault(packageId) ?? [];
+        public IReadOnlyList<string> PackagesAtPath(string key) => _packagesByPath.GetValueOrDefault(key) ?? [];
         public DesiredFile? FileAt(string key) => _fileByKey.GetValueOrDefault(key);
         public NexusModInfo? PageOf(string? nexusId) => nexusId is null ? null : _pages.GetValueOrDefault(nexusId);
         public NexusUpdate? UpdateOf(string packageId) => _updates.GetValueOrDefault(packageId);
@@ -501,21 +504,24 @@ public static class OverviewBuilder
         return list;
     }
 
-    private static List<ConflictInfo> Conflicts(PackageManifest p, DeploymentSnapshot snapshot, List<Issue> issues,
-        Dictionary<string, PackageManifest> byId, ProfileState profile, Lookup lookup)
+    /// <summary>
+    /// Every path an enabled mod shares with another enabled mod, decided or not: the winner is the mod whose file the
+    /// snapshot puts there (null when none of them is in the game, i.e. all are held back).
+    /// </summary>
+    private static List<ConflictInfo> Conflicts(PackageManifest p, Dictionary<string, PackageManifest> byId, ProfileState profile, Lookup lookup)
     {
         string Name(string id) => byId.TryGetValue(id, out var x) ? x.ModName : id;
         var list = new List<ConflictInfo>();
-        foreach (var f in lookup.ConflictFilesOf(p.PackageId))
-            list.Add(new ConflictInfo(f.Path, Name(f.OwnerPackageId), f.OwnerPackageId == p.PackageId, f.Providers.Select(Name).ToList(), f.OwnerPackageId));
-        foreach (var i in issues.Where(i => i.Kind == IssueKind.FileConflict && i.Path is not null))
+        if (profile.IsSystemModsOff) return list;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var f in p.Files)
         {
-            if (list.Any(x => string.Equals(x.Path, i.Path, StringComparison.OrdinalIgnoreCase))) continue;
-            var key = GamePath.Parse(i.Path!).Key;
-            var current = lookup.FileAt(key);
-            var providers = profile.Entries.Where(e => e.Enabled && byId.TryGetValue(e.PackageId, out var x) && x.Files.Any(ff => GamePath.Parse(ff.Target).Key == key))
-                .Select(e => Name(e.PackageId)).ToList();
-            list.Add(new ConflictInfo(i.Path!, current is null ? null : Name(current.OwnerPackageId), false, providers, current?.OwnerPackageId));
+            var key = GamePath.Parse(f.Target).Key;
+            if (!seen.Add(key)) continue;
+            var ids = lookup.PackagesAtPath(key);
+            if (ids.Count < 2 || !ids.Contains(p.PackageId)) continue;
+            var winner = lookup.FileAt(key)?.OwnerPackageId;
+            list.Add(new ConflictInfo(f.Target, winner is null ? null : Name(winner), winner == p.PackageId, ids.Select(Name).ToList(), winner));
         }
         return list;
     }
