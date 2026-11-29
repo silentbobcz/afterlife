@@ -2,6 +2,14 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0-beta.7
+
+- **Library and Removed are safer**: a failed import or delete no longer leaves a folder without a record (a folder that cannot be deleted stays as `.deleting-…` and shows up among the leftover folders), deleting and size counting never follow a junction or link, a restore says why each file was skipped (a file with the same name is in the game, or its stored copy is missing or damaged) and saves its progress every 200 files.
+- **Mod Manager Download while the library moves**: a Nexus link clicked while MOVE… runs waits and starts after "Library moved" (or, after a failed or cancelled move, against the library that is open again). When the library could not be opened at start, links no longer try to download: they wait, and the message says how many wait until a library is open.
+- **LOAD BEFORE finds the right mod**: LOAD BEFORE in the Conflicts tab finds the winning mod by its id, so two mods with the same name are no longer mixed up.
+- **One format for file sizes**: sizes are written the same way everywhere (1.2 GB, with a dot, whatever the Windows language).
+- **Guide search**: the guide chapters and the FAQ on the website can be searched (Pagefind), from a field in the guide's side menu and on the contents page.
+
 ## 1.0.0-beta.6
 
 - **Conflicts grouped by the mod that wins**: the Conflicts tab in MOD DETAILS groups the files by the mod that wins them now. WIN ALL n AGAINST ‹MOD› makes the selected mod win exactly the files of that group in one click, LOAD BEFORE ‹MOD› appears once per group where `.archive` files are involved, big groups show five files and "show all", and the files this mod already wins are folded at the end.
