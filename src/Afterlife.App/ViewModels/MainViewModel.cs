@@ -341,7 +341,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var lib = Path.GetFullPath(string.IsNullOrWhiteSpace(vm.LibraryFolder) ? AppSettings.DefaultLibraryRoot : vm.LibraryFolder);
             if (AppSettings.IsInitialized(lib)) await _host.OpenAsync(lib);
             else await _host.InitializeAsync(vm.GameFolder, lib);
-            new AppSettings(lib).Save();
+            SaveLibraryRoot(lib); // keeps the fields saved meanwhile (the version check runs during the setup)
             Overlay = null;
             await RefreshAsync(rescan: true);
             ScanCompleted?.Invoke();
@@ -603,8 +603,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand] private void OpenContact() => AppLinks.Open(AppLinks.ContactMailto);
 
     private void OpenGameFolder() { if (Directory.Exists(GameFolder)) AppLinks.OpenFolder(GameFolder); }
-
-    [RelayCommand] private Task Refresh() => RunUiAsync(() => RefreshAsync(rescan: true));
 
     private static bool IsExpected(Exception ex) =>
         ex is InvalidOperationException or IOException or UnauthorizedAccessException or ImportException or InstallBusyException

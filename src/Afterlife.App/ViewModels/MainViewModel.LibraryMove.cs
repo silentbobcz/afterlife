@@ -11,7 +11,7 @@ public sealed partial class MainViewModel
 {
     private static LibraryMover NewLibraryMover() => new(LibraryMover.DefaultStateFile, SaveLibraryRoot);
 
-    private static void SaveLibraryRoot(string root) => (AppSettings.Load() with { LibraryRoot = root }).Save();
+    private static void SaveLibraryRoot(string root) => AppSettings.SaveLibraryRoot(root);
 
     private static string? MoveBlockedByEnvironment() =>
         string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AFTERLIFE_LIBRARY")) ? null

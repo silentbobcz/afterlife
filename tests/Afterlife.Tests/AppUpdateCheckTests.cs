@@ -176,4 +176,30 @@ public class AppUpdateCheckTests
         Assert.Equal("1.0.0", back.NewerAppVersion);
         Assert.Null(Json.Deserialize<AppSettings>("{\"libraryRoot\":\"lib\"}").CheckAppVersion);
     }
+
+    [Fact]
+    public void The_first_run_setup_keeps_the_result_of_a_version_check_saved_meanwhile()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "afterlife-tests", "settings-" + Guid.NewGuid().ToString("N")[..8]);
+        var file = Path.Combine(dir, "settings.json");
+        try
+        {
+            // the version check at start saves its result while the setup window is still open
+            var at = new DateTimeOffset(2026, 11, 29, 10, 0, 0, TimeSpan.Zero);
+            AppUpdateCheck.Remember(AppSettings.Load(file), new AppUpdateResult(AppUpdateOutcome.Newer, "1.0.0-beta.9", GitHubReleaseSource.ReleasesPage), at).Save(file);
+
+            var lib = Path.Combine(dir, "Library");
+            AppSettings.SaveLibraryRoot(lib, file);
+
+            var back = AppSettings.Load(file);
+            Assert.Equal(lib, back.LibraryRoot);
+            Assert.Equal(at, back.AppVersionCheckedAt);
+            Assert.Equal("1.0.0-beta.9", back.NewerAppVersion);
+            Assert.Equal(GitHubReleaseSource.ReleasesPage, back.NewerAppVersionUrl);
+        }
+        finally
+        {
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
+    }
 }
