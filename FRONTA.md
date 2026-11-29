@@ -20,14 +20,14 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty, grafika-cyberpunk (sources in `D:/
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| O33 | sub-Opus | Split the user guide into eight web pages | ☐ waiting |
-| O34 | sub-Opus | Conflicts tab grouped by the winning mod (B12, variant 1) | ☐ waiting |
-| F7 | sub-Fable | Leftover folders of the library: find, show in Settings, delete after one question (B13, variant 1) | ☐ waiting |
-| F8 | sub-Fable | Removed: restore by rename on the same disk, safer manifest, occupied target | ☐ waiting |
-| O35 | sub-Opus | Snapshot sorts and groups the files once instead of twice (E11) | ☐ waiting |
-| O36 | sub-Opus | Leftovers of O29: links during the first scan, the reason a key was refused | ☐ waiting |
-| S3 | sub-Sonnet | A 404 page for the website | ☐ waits for O33 |
-| F-check | sub-Fable | Final check of the batch | ☐ waits for the packages |
+| O33 | sub-Opus | Split the user guide into eight web pages | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
+| O34 | sub-Opus | Conflicts tab grouped by the winning mod (B12, variant 1) | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
+| F7 | sub-Fable | Leftover folders of the library: find, show in Settings, delete after one question (B13, variant 1) | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
+| F8 | sub-Fable | Removed: restore by rename on the same disk, safer manifest, occupied target | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
+| O35 | sub-Opus | Snapshot sorts and groups the files once instead of twice (E11) | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
+| O36 | sub-Opus | Leftovers of O29: links during the first scan, the reason a key was refused | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
+| S3 | sub-Sonnet | A 404 page for the website | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
+| F-check | sub-Fable | Final check of the batch | ▶ running: batch 7 production, Opus, 29 Nov 11:52 |
 
 O33, O34, F7, F8, O35 and O36 touch different files and can run side by side. S3 changes `site/` like O33: start it after O33 is committed. O34 returns its text for the guide; the production session puts it into the Conflicts section of the right chapter after O33.
 
