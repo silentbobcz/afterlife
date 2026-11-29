@@ -41,19 +41,25 @@ const chapterOf = new Map(guide.map(g => [g.to, g]));
 const servedPages = new Set([...pages.map(p => p.to), allPage.to]);
 
 const escapeHtml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-// Search (Pagefind, built into dist/pagefind by `npm run build`): a hidden field that shows itself only when the index
-// loads, so dist/index.html opened from the disk (file:, where the index cannot load) shows no dead field.
-const searchBox = '<div class="search" hidden><div id="search"></div></div>';
-const searchScript = `<script src="pagefind/pagefind-ui.js"></script>
-<script>
-(function () {
-  var box = document.querySelector('.search');
-  if (!box || location.protocol === 'file:' || typeof PagefindUI === 'undefined') return;
-  import('./pagefind/pagefind.js').then(function () {
-    new PagefindUI({ element: '#search', showSubResults: true, showImages: false, translations: { placeholder: 'Search the guide' } });
-    box.hidden = false;
-  }).catch(function () {});
-})();
+// Search (Pagefind Component UI, built into dist/pagefind by `npm run build`): a hidden field that shows itself only
+// when the index loads, so dist/index.html opened from the disk (file:, where the index cannot load) shows no dead
+// field. Results list inline under the field, with the matching sections of each page. The bundle path is found
+// from the script's own address, so no <pagefind-config> is needed.
+const searchBox = `<div class="search" role="search" hidden>
+<pagefind-input placeholder="Search the guide"></pagefind-input>
+<pagefind-summary></pagefind-summary>
+<pagefind-results max-sub-results="3"></pagefind-results>
+</div>`;
+const searchScript = `<script type="module" src="pagefind/pagefind-component-ui.js"></script>
+<script type="module">
+const box = document.querySelector('.search');
+const ui = window.PagefindComponents;
+if (box && ui && location.protocol !== 'file:') {
+  const search = ui.getInstanceManager().getInstance('default');
+  // "filters" is sent once the index has loaded; a failed load sends "error" and the field stays hidden
+  search.on('filters', () => { box.hidden = false; });
+  search.triggerLoad();
+}
 </script>
 `;
 
@@ -198,7 +204,7 @@ function shell(page, { title, html, sections }, rendered) {
 <title>${escapeHtml(pageTitle)}</title>
 <meta name="description" content="${escapeHtml(description)}">
 ${extraHead}<link rel="icon" href="${base}assets/logo.png">
-${search ? '<link rel="stylesheet" href="pagefind/pagefind-ui.css">\n' : ''}<link rel="stylesheet" href="${base}style.css">
+${search ? '<link rel="stylesheet" href="pagefind/pagefind-component-ui.css">\n' : ''}<link rel="stylesheet" href="${base}style.css">
 </head>
 <body>
 <div class="top"><a class="brand" href="${base}index.html"><img src="${base}assets/logo.png" alt="" width="28" height="28">AFTERLIFE</a><nav class="main">${nav}<a href="${source}">GitHub</a></nav></div>
