@@ -1,4 +1,5 @@
 using Afterlife.Core;
+using Afterlife.Infrastructure;
 
 namespace Afterlife.App.ViewModels;
 
@@ -34,18 +35,12 @@ public sealed partial class MainViewModel
     });
 
     /// <summary>
-    /// The row of the mod that now wins <paramref name="winnerName"/>'s file, when a mod can be moved before it:
-    /// both mods in MODS or its categories (not layers), or the mod in NEW and the other one in NEW, MODS or a
-    /// category (a mod never moves into NEW); the load order not locked. Null otherwise.
+    /// The row of the mod <paramref name="winnerId"/> (the package that now wins the file) when a mod can be moved
+    /// before it; the rule is <see cref="LoadBeforeRule.Target{T}"/>. Null with mods off or for a null id.
     /// </summary>
-    public ModRowVm? LoadBeforeTarget(string modId, string? winnerName)
-    {
-        if (winnerName is null || IsModsOff) return null;
-        var self = Mods.FirstOrDefault(m => m.PackageId == modId);
-        if (self is null || !self.CanToggle || self.IsCore || !self.InFreeBlock || self.Overview.Package.LayerOfModId is not null) return null;
-        return Mods.FirstOrDefault(m => m.PackageId != modId && !m.IsCore && (m.InModsBlock || (m.InNewBlock && self.InNewBlock)) && m.Overview.Package.LayerOfModId is null
-            && string.Equals(m.Overview.Package.ModName, winnerName, StringComparison.Ordinal));
-    }
+    public ModRowVm? LoadBeforeTarget(string modId, string? winnerId) =>
+        IsModsOff ? null : LoadBeforeRule.Target(Mods, m => new LoadBeforeSlot(m.PackageId, m.CanToggle, m.IsCore,
+            m.Overview.Package.LayerOfModId is not null, m.InModsBlock, m.InNewBlock), modId, winnerId);
 
     /// <summary>Moves a mod to just before another one, into its category if that is another one (like a drop on its row).</summary>
     public Task LoadBeforeAsync(string modId, string otherId) => MoveModsAsync([modId], otherId, after: false);

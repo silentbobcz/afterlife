@@ -59,7 +59,7 @@ public sealed partial class ConflictGroupVm : ObservableObject
             WinAllTip = ConflictGrouping.WinAllTip(g, modName);
         }
         // the winner must be a mod this one can sit next to (LoadBeforeTarget); otherwise no button
-        var target = g.OffersGroupLoadBefore || g.OffersRowLoadBefore ? main.LoadBeforeTarget(modId, g.WinnerName) : null;
+        var target = g.OffersGroupLoadBefore || g.OffersRowLoadBefore ? main.LoadBeforeTarget(modId, g.WinnerId) : null;
         ICommand? loadBefore = target is null ? null : new AsyncRelayCommand(() => main.LoadBeforeAsync(modId, target.PackageId));
         string? loadBeforeLabel = target is null ? null : ConflictGrouping.LoadBeforeLabel(ConflictGrouping.Who(g));
         if (g.OffersGroupLoadBefore && loadBefore is not null)
