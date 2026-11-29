@@ -49,7 +49,7 @@ public sealed record LoadListReadResult(LoadListDocument? Document, string? Erro
 
 /// <summary>
 /// The load list: the load order of one profile as a text file (docs/previews/load-list-format.md). One line per
-/// mod, sections for CORE MODS, collections, MODS and categories, <c>#</c> for comments. Top loads first and wins.
+/// mod, sections for CORE MODS, collections, MODS and categories, <c>#</c> for comments. Top loads first.
 /// </summary>
 public static class LoadList
 {
@@ -203,7 +203,7 @@ public static class LoadList
         void Line(string text) => sb.Append(text).Append("\r\n");
         Line($"{Magic} {FormatVersion}");
         Line($"# Profile: {OneLine(header.Profile)} · exported {header.Exported.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} · AFTERLIFE {header.AppVersion} ({(header.Offline ? "Offline" : "full")})");
-        Line("# Higher in the list loads first and wins conflicts.");
+        Line("# Higher in the list loads first and wins between archives that change the same asset.");
         Line("# + switched on, - switched off. Lines starting with # are notes.");
         Line("# You can move lines, change + and -, add @category lines. Load it back with IMPORT ORDER.");
         if (header.DefaultOrder) Line("# " + DefaultOrderComment);
