@@ -1,7 +1,7 @@
 # AFTERLIFE: what waits for you
 
 Last change: 29 November 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A34 B15 C12 D8 · packages S3 O34 F7
+Next free numbers: A34 B15 C13 D8 · packages S4 O37 F9
 
 **State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batch 6 is merged into the local `main` as **1.0.0-beta.5** (faster move to Removed, links from the first-run setup, texts, two refactors), not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A32. The Nexus login button stays hidden until the Client ID arrives (D7).
 
