@@ -1,11 +1,11 @@
 # AFTERLIFE: what waits for you
 
 Last change: 29 November 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A38 B15 C14 D8 · packages S5 O40 F11
+Next free numbers: A42 B15 C14 D8 · packages S5 O40 F11
 
-**State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batches 6 and 7 are merged into the local `main` as **1.0.0-beta.6** (beta.5 was never released): Conflicts grouped by the winning mod, leftover folders, restore by rename, the guide in eight pages, a 404 page. Not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A37. The Nexus login button stays hidden until the Client ID arrives (D7).
+**State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batches 6, 7 and 8 are merged into the local `main` as **1.0.0-beta.7** (beta.5 and beta.6 were never released): Conflicts grouped by the winning mod, leftover folders, restore by rename, the guide in eight pages with search, a safer library delete and restore, links that wait during a library move. Not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A41. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** batch 8 in [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`); the start sentence for the production session is at its end ("How to start").
+**Queue for the models:** no batch runs; notes wait in `ZASOBNIK.md` (outside the repository). Batch 8 is in [archiv/FRONTA-8-davka.md](archiv/FRONTA-8-davka.md).
 
 ## A. Try
 
@@ -21,6 +21,10 @@ Next free numbers: A38 B15 C14 D8 · packages S5 O40 F11
 | A35 | Conflicts grouped by the winning mod (O34) | Test build → a mod that loses files to three mods → MOD DETAILS → Conflicts | 1. Nahoře USE THIS MOD FOR ALL n FILES, pod ním skupiny „‹Mod› wins n files“ (největší první), dole sbalené „This mod wins …“; skupina nad 5 souborů má „show all n“. 2. U jedné skupiny klikni WIN ALL n AGAINST ‹MOD›: její soubory přejdou do „This mod wins“, ostatní skupiny se nezmění. Zopakuj pro další dva mody. 3. APPLY: ve hře jsou soubory tvého modu. Napiš, co vypadá jinak nebo je oříznuté. | ☐ waits for a build |
 | A36 | Leftover folders of the library (F7) | Test build → Settings → 01 Game & library | 1. Se zavřeným AFTERLIFE zkopíruj v knihovně ve složce `packages` jednu složku `pkg-…` a přejmenuj kopii na `pkg-0123456789ab`. 2. Po 10 minutách otevři Nastavení: oranžový rámeček „Leftover folders in the library: 1 folder · …“; DELETE LEFTOVERS… ukáže složku a větu, že se maže natrvalo; Cancel ji nechá. 3. Smaž ji: hláška „Deleted 1 leftover folder…“, rámeček zmizí, všechny mody fungují a APPLY nehlásí chybějící soubory. | ☐ waits for a build |
 | A37 | Restore from Removed is fast (F8) | Test build → Removed list; library on the same disk as the game | 1. Odeber velký ručně instalovaný mod (několik GB) a obnov tu dávku: má to trvat vteřiny a soubory jsou zpět. 2. Odeber jeden soubor, vlož do hry jiný se stejným názvem a obnov: AFTERLIFE ho přeskočí a tvůj soubor nechá; dávka zůstane v seznamu. 3. S knihovnou na jiném disku obnova funguje, jen pomaleji. | ☐ waits for a build |
+| A38 | Delete and restore when something is in the way (F9) | Test build → MODS; Scan manual mods → Removed | 1. Otevři soubor ze složky modu v knihovně (`packages\pkg-…`) v programu, který ho drží, a smaž dva mody naráz včetně toho drženého: hláška „Not deleted (1): … in use by another program“, druhý zmizí; po zavření programu jde smazat. 2. Odeber ruční mod, v `removed\<dávka>\files` smaž jeden soubor a dej Restore: hláška řekne „stored copy is missing or damaged“, dávka zůstane v seznamu. | ☐ waits for a build |
+| A39 | Nexus links during MOVE… (F10) | Test build → Settings → MOVE… | 1. Během kopírování knihovny na jiný disk klikni na Mod Manager Download: stahování začne až po „Library moved to…“. 2. Klikni na odkaz a v otázce MOVE dej Cancel: stahování začne hned. Napiš, jestli se něco stáhlo dřív, než přesun skončil. | ☐ waits for a build |
+| A40 | LOAD BEFORE with two mods of the same name (O38) | Test build → MOD DETAILS → Conflicts | 1. Měj v MODS dva mody stejného jména a třetí, který s nimi sdílí `.archive`. 2. U třetího klikni v Conflicts na LOAD BEFORE u skupiny vítěze. 3. Zkontroluj, že se přesunul těsně před ten z obou, který soubor opravdu vyhrává. | ☐ waits for a build |
+| A41 | Search in the guide on the web (O39) | <https://afterlife.silentbob.cz/guide.html> after the push to `main` | 1. Napiš do pole „conflict“ a klikni na „Conflicts and load order“: otevře tu sekci. 2. Zkus totéž v bočním menu kapitoly a na telefonu (pole je nahoře v bloku menu). | ☐ waits for the push |
 
 ## C. Decide (one answer is enough)
 
@@ -39,12 +43,7 @@ Next free numbers: A38 B15 C14 D8 · packages S5 O40 F11
 
 | # | Model | What | State |
 |---|---|---|---|
-| F9 | sub-Fable | Library and Removed: order of steps, junctions, restore messages, manifest along the way | ☐ waits |
-| F10 | sub-Fable | Nexus links during a library move and when the library did not open | ☐ waits |
-| O37 | sub-Opus | `Lookup` out of `Overview.cs` | ☐ waits |
-| O38 | sub-Opus | LOAD BEFORE by id | ☐ waits |
-| S4 | sub-Sonnet | One format for file sizes | ☐ waits |
-| O39 | sub-Opus | Search in the guide (Pagefind) | ☐ waits |
+| — | — | No batch runs. | — |
 
 ## Done
 
@@ -52,6 +51,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | Batch 8 made and closed (`archiv/FRONTA-8-davka.md`), merged into the local `main` as 1.0.0-beta.7: F9, F10, O37, O38, S4, O39; CI green (559 tests). The final check found that a refused delete stopped the other deletes, that links were lost when a move failed unexpectedly, and junction tests that could pass without a junction; all fixed. Steps in A38–A41. C13 stays open. |
 | 29 Nov | Batch 8 built from the backlog: F9, F10, O37, O38, S4, O39; the question about the leftover-folder hint is C13. |
 | 29 Nov | Batch 7 made and closed (`archiv/FRONTA-7-davka.md`), merged into the local `main` as 1.0.0-beta.6: O33, O34, F7, F8, O35, O36, S3, CI green. The final check and `/code-review` found a link queue that never drained after a failed first scan and an upper-case plural; CI and the production session found that the Conflicts tab hid files lost to a chosen winner, now fixed (every shared path is listed). Steps in A31, A33, A35, A36, A37. |
 | 29 Nov | Batch 7 built from the backlog: O33 (carried over), O34 (B12), F7 (B13), F8, O35, O36, S3. Packages of batch 6 are in `archiv/FRONTA-6-davka.md`. |
@@ -64,9 +64,3 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 | 29 Nov | Batch 5 closed and archived (`archiv/FRONTA-5-davka.md`): O28 is in `main` since beta.2, tried in A28; its leftover (links during the first-run setup) is package O29. |
 | 29 Nov | D6 done: the Offline zip 1.0.0-beta.4 is on Nexus Mods. |
 | 29 Nov | D1, D4 and D5 closed, the answers will not come: the commenter's screenshots and wishes (D1), the redscript log (D4) and the answer about "30 windows" (D5). The packages they would have refined are finished without them. |
-| 24 Nov | **1.0.0-beta.2 released**: tag `v1.0.0-beta.2`. Against beta.1: the NEW block, the redscript error window, moving the library, one window with Mod Manager Download (O28, not tried on Windows, A28) and a fix of the update check at start. |
-| 23 Nov | A23 closed without a trial (owner's decision): moving the library (MOVE… in Settings) stays in the app, covered by tests, not verified in the window or on a real library. |
-| 23 Nov | Tried on test build `380579e`: A22 (RedFileSystem no longer reports a missing RedData), A25 (new labels and messages), A26 (redscript error window) and A27 (NEW block) are fine. |
-| 23 Nov | Batch 4 closed, all in `main`: the redscript error window (O24) and the NEW block (O27). |
-| 23 Nov | B10 decided: the NEW block is on top by default, can be moved among the blocks, and a mod in it loads where NEW stands; no switch in Settings (MOVE ALL TO MODS for those who do not want it). |
-| 23 Nov | B11 approved as recommended: ANALYZE REDSCRIPT ERROR is the first row of the LIST & ORDER menu; the log is read by itself after the return from the game and at start, only when it is newer than the last one handled. |
