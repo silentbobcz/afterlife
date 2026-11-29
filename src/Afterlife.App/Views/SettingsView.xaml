@@ -200,6 +200,25 @@
                                     <Button Grid.Column="3" Margin="14,0,0,0" Style="{StaticResource AccentButton}" Command="{Binding MoveLibraryCommand}" Content="MOVE…" IsEnabled="{Binding Busy, Converter={StaticResource Not}}" />
                                 </Grid>
                                 <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{Binding LibraryHint}" TextWrapping="Wrap" />
+                                <!-- folders in packages\ that no mod record points to; hidden when there are none -->
+                                <Border Margin="0,12,0,0" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="0,1,1,1"
+                                        Visibility="{Binding HasLeftovers, Converter={StaticResource BoolToVis}}">
+                                    <Border BorderBrush="{StaticResource O}" BorderThickness="3,0,0,0" Padding="12,9">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource O}" TextWrapping="Wrap">
+                                                <Run Text="Leftover folders in the library:" />
+                                                <Run FontWeight="Normal" Foreground="{StaticResource T}" Text="{Binding LeftoversSummary, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock Margin="0,3,0,0" Style="{StaticResource Meta}" Text="{Binding LeftoversHint}" TextWrapping="Wrap" />
+                                            <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                                <Button Style="{StaticResource LinkButton}" Command="{Binding ShowLeftoversCommand}" Content="Show in Explorer" VerticalAlignment="Center"
+                                                        ToolTip="Opens the packages folder of the library in Explorer" />
+                                                <Button Margin="16,0,0,0" Style="{StaticResource DangerButton}" Command="{Binding DeleteLeftoversCommand}" Content="DELETE LEFTOVERS…"
+                                                        ToolTip="Shows the list once, then deletes these folders" IsEnabled="{Binding Busy, Converter={StaticResource Not}}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </Border>
                             </StackPanel>
                         </Border>
                     </StackPanel>

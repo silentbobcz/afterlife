@@ -339,6 +339,9 @@ public sealed class InstallCoordinator : IDisposable
     public PackageManifest LinkToNexus(string packageId, string nexusModId, string? nexusFileId = null) => LibraryService.LinkToNexus(packageId, nexusModId, nexusFileId);
     public StorageInfo StorageInfo() => LibraryService.StorageInfo();
     public long PurgeStorage(bool removed, bool downloads, bool temp) => LibraryService.PurgeStorage(removed, downloads, temp);
+    /// <summary>Folders in packages that no record points to (see <see cref="LibraryLeftovers"/>).</summary>
+    public IReadOnlyList<LeftoverFolder> LeftoverFolders() => new LibraryLeftovers(Library, Store, GameRoot).Find();
+    public LeftoverDeletion DeleteLeftovers(IReadOnlyCollection<string> ids) => new LibraryLeftovers(Library, Store, GameRoot).Delete(ids);
 
     // ---- DeployService ----
     public PreviewResult Preview(string? profileId = null, PlanDecisions? decisions = null, bool rescan = true) => DeployService.Preview(profileId, decisions, rescan);

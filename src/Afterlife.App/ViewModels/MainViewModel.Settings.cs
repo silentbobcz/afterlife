@@ -99,7 +99,8 @@ public sealed partial class MainViewModel
             new SettingsActions(ChangeGameFolderAsync, SetReduceMotion, SetActivityLog, SaveNexusKeyAsync, ForgetNexusKey, CheckNexusAsync, SetNxmHandlerAsync,
                 () => OpenGameFolder(), () => OpenInbox(), LoadStorageAsync, PurgeAsync, CopyDiagnostics, RemoveFromPcAsync, SetFixerAsync,
                 () => { Overlay = null; LinkGuessedModsCommand.Execute(null); }, SetVirtualizeList,
-                SetUpdateChecks, () => { Overlay = null; CheckUpdatesFullCommand.Execute(null); }, MoveLibraryAsync))
+                SetUpdateChecks, () => { Overlay = null; CheckUpdatesFullCommand.Execute(null); }, MoveLibraryAsync,
+                LoadLeftoversAsync, DeleteLeftoversAsync))
         { CloseCommand = new RelayCommand(() => Overlay = null) };
         vm.SetFixerSilently(_fixerOn);
         vm.SetVirtualizeListSilently(VirtualizeList);
@@ -108,6 +109,7 @@ public sealed partial class MainViewModel
             _overview?.Mods.Count(m => m.Package.LayerOfModId is null && NexusInfo.IdOf(m.Package) is { Id: not null, Confirmed: true }) ?? 0);
         Overlay = vm;
         vm.LoadStorageLater();
+        vm.LoadLeftoversLater();
         if (vm.HasNexusKey) _ = CheckNexusAsync(vm);
     }
 
