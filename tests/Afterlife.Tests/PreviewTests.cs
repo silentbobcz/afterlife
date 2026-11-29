@@ -59,7 +59,7 @@ public class ActivityLogTests
             Assert.Contains("off A", text);
             Assert.Contains("Remove  archive/pc/mod/a.archive", text);
             Assert.Contains("no longer in profile", text);
-            Assert.Contains("Verified after 1 step(s)", text);
+            Assert.Contains("Verified after 1 step", text);
         }
         finally
         {

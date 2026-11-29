@@ -72,7 +72,7 @@ public sealed class DeployService
         progress?.Report(new DeployProgress(DeployPhase.Preparing, 0, 0));
         _ctx.Hashes.Clear(); // a plan that is carried out is built from the disk, not from memory
         var preview = Preview(profileId, decisions);
-        ActivityLog.Plan($"apply profile {preview.Snapshot.ProfileId} ({preview.Snapshot.IncludedPackages.Count} mod(s) included, {preview.Snapshot.ExcludedPackages.Count} held back)", preview.Plan);
+        ActivityLog.Plan($"apply profile {preview.Snapshot.ProfileId} ({Plural.Of(preview.Snapshot.IncludedPackages.Count, "mod")} included, {preview.Snapshot.ExcludedPackages.Count} held back)", preview.Plan);
         if (!preview.CanApply)
         {
             var reason = "blocked: " + string.Join("; ", preview.Plan.Blockers.Concat(preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking)).Select(i => i.Message));
@@ -82,7 +82,7 @@ public sealed class DeployService
         if (preview.Plan.IsNoop && preview.Snapshot.ProfileId == Store.GetLastGeneration()?.ProfileId)
             return new ApplyResult(preview, null, "already deployed");
         var exec = Run(preview.Snapshot, preview.Plan, progress);
-        ActivityLog.Write("apply", $"{exec.Status} after {exec.StepsApplied} step(s){(exec.Error is null ? "" : ": " + exec.Error)}");
+        ActivityLog.Write("apply", $"{exec.Status} after {Plural.Of(exec.StepsApplied, "step")}{(exec.Error is null ? "" : ": " + exec.Error)}");
         return new ApplyResult(preview, exec, exec.Status == OperationStatus.Verified ? "deployed" : exec.Error ?? exec.Status.ToString());
     }
 
@@ -127,7 +127,7 @@ public sealed class DeployService
             var paths = g.Select(s => GamePath.Parse(s.Path)).ToList();
             var r = _ctx.Removed.Remove(GameRoot, paths, $"Changed files of {names.GetValueOrDefault(g.Key, g.Key)}", keepInGame: true);
             if (r.Skipped.Count > 0) throw new InvalidOperationException($"{r.Skipped[0]} could not be saved to the library; nothing was changed");
-            ActivityLog.Write("removed", $"changed files of {names.GetValueOrDefault(g.Key, g.Key)}: saved {r.Moved} file(s) to the library (batch {r.BatchId ?? "-"})\n" + string.Join("\n", paths.Select(p => p.Value)));
+            ActivityLog.Write("removed", $"changed files of {names.GetValueOrDefault(g.Key, g.Key)}: saved {Plural.Of(r.Moved, "file")} to the library (batch {r.BatchId ?? "-"})\n" + string.Join("\n", paths.Select(p => p.Value)));
         }
     }
 
@@ -202,7 +202,7 @@ public sealed class DeployService
         if (code == 0)
         {
             Store.SetMeta(RedModSignatureKey, signature);
-            return new RedModResult(RedModOutcome.Deployed, mods, $"REDmod deployed {mods.Count} mod(s)");
+            return new RedModResult(RedModOutcome.Deployed, mods, $"REDmod deployed {Plural.Of(mods.Count, "mod")}");
         }
         Store.SetMeta(RedModSignatureKey, "");
         var logPath = GamePath.Parse(RedModLog).ToOsPath(GameRoot);

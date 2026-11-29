@@ -331,7 +331,7 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
             }
         }
         SweepEmptyManagedDirs();
-        store.SetOperationStatus(operationId, OperationStatus.Recovered, unknown.Count > 0 ? $"{unknown.Count} path(s) with unknown content" : null);
+        store.SetOperationStatus(operationId, OperationStatus.Recovered, unknown.Count > 0 ? $"{Plural.Of(unknown.Count, "path")} with unknown content" : null);
         return new RecoveryOutcome(operationId, report, unknown);
     }
 }
