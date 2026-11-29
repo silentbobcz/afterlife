@@ -41,7 +41,8 @@ public sealed partial class MainViewModel
     /// <summary>
     /// The normal start: opens the library and scans the game. Only when both worked is the library "opened"
     /// (<see cref="LibraryOpenedAsync"/>: the checks after opening, the waiting links). When either failed nothing of
-    /// that runs; links keep waiting until a library opens later (the first-run setup, a successful move).
+    /// that runs; links keep waiting until a library opens later (the first-run setup, a successful move, or a later
+    /// path that reads the library again: <see cref="OpenedLaterAsync"/>).
     /// </summary>
     private async Task OpenLibraryAtStartAsync(string lib)
     {
@@ -57,6 +58,31 @@ public sealed partial class MainViewModel
         _links.OpenFailed();
         // the failure itself was just said; add the waiting links to it instead of covering it
         if (_links.Waiting > 0) SayLines([.. NoticeLines, _links.WaitingText], Tone.Block);
+    }
+
+    /// <summary>
+    /// Before REFRESH or a new game folder: when the start (or a move) could not open the library at all, tries again,
+    /// so the scan that follows can tell whether it is usable now. An error goes to the caller like any other.
+    /// </summary>
+    private async Task ReopenAfterFailedStartAsync()
+    {
+        if (_host.IsOpen || !_links.NoLibrary) return;
+        var lib = AppSettings.ResolveLibrary(null);
+        if (AppSettings.IsInitialized(lib)) await _host.OpenAsync(lib);
+    }
+
+    /// <summary>
+    /// A path that reads the library and the game again (REFRESH, a new game folder in Settings, Scan manual mods, the
+    /// window coming back to the front) has just ended without an error. When the start or a move left no usable
+    /// library, it is usable only now, so this is its opening: <see cref="LibraryOpenedAsync"/> with
+    /// <paramref name="message"/>, the checks after opening, then the waiting links, said last. Returns false and does
+    /// nothing otherwise, above all for a library that is already open: a normal REFRESH starts nothing again.
+    /// </summary>
+    private async Task<bool> OpenedLaterAsync(string? message = null)
+    {
+        if (!_links.OpensLater(_host.IsOpen)) return false;
+        await LibraryOpenedAsync(message ?? "The library is open now: the game folder and the library could be read.");
+        return true;
     }
 
     /// <summary>

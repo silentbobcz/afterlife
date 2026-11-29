@@ -111,6 +111,56 @@ public sealed class LinkGateTests
     }
 
     [Fact]
+    public void Failed_start_then_a_new_game_folder_starts_the_waiting_links_once()
+    {
+        var gate = new LinkGate();
+        Assert.False(gate.OpensLater(libraryOpen: true)); // the start still runs: it opens the library itself
+        gate.Accept(First);
+        gate.OpenFailed(); // the game folder did not exist: the first scan failed
+        Assert.True(gate.NoLibrary);
+
+        // REFRESH or a new game folder that failed again: nothing opens, the links keep waiting
+        Assert.False(gate.OpensLater(libraryOpen: false));
+        Assert.Equal(LinkDecision.WaitNoLibrary, gate.Accept(Second));
+
+        // the right game folder was set: this is the library's opening, the links start oldest first
+        Assert.True(gate.OpensLater(libraryOpen: true));
+        Assert.Equal(new[] { First, Second }, gate.Opened());
+        Assert.Equal(0, gate.Waiting);
+        Assert.False(gate.NoLibrary);
+
+        // a second REFRESH starts nothing new: the library is already open
+        Assert.False(gate.OpensLater(libraryOpen: true));
+        Assert.Equal(LinkDecision.Start, gate.Accept(Third));
+        Assert.Equal(0, gate.Waiting);
+    }
+
+    [Fact]
+    public void Normal_start_never_opens_the_library_again()
+    {
+        var gate = OpenGate();
+        Assert.False(gate.NoLibrary);
+        Assert.False(gate.OpensLater(libraryOpen: true));
+    }
+
+    [Fact]
+    public void Nothing_opens_later_while_a_move_runs()
+    {
+        var gate = new LinkGate();
+        gate.Accept(First);
+        gate.OpenFailed();
+        gate.BeginMove();
+
+        Assert.False(gate.NoLibrary);
+        Assert.False(gate.OpensLater(libraryOpen: true)); // the move hands the links over when it ends
+
+        // the move failed and left the library closed: a later path that opens it is the opening
+        Assert.Empty(gate.EndMove(libraryOpen: false));
+        Assert.True(gate.OpensLater(libraryOpen: true));
+        Assert.Equal(new[] { First }, gate.Opened());
+    }
+
+    [Fact]
     public void Library_opened_while_a_move_runs_releases_nothing_until_the_move_ends()
     {
         var gate = new LinkGate();
