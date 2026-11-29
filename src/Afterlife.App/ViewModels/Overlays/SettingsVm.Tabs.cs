@@ -40,6 +40,9 @@ public sealed partial class SettingsVm
 
     public string VersionText => $"AFTERLIFE {AppInfo.Version}{(IsOffline ? " · Offline" : "")}";
 
+    /// <summary>The block "AFTERLIFE itself" on the Updates tab: the same state as the NEW VERSION mark in the window.</summary>
+    public AppUpdateVm AppUpdate => AppUpdateVm.Shared;
+
     public string FixerAbout => "FIXER is a quest editor for Cyberpunk 2077: you build a quest on a map of scenes, calls and journal entries, and it comes out as a mod. "
         + "It is made by the author of AFTERLIFE and is still being worked on; until it is out, this switch has nothing to receive.";
 

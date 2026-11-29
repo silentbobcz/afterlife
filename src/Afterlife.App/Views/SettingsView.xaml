@@ -110,11 +110,8 @@
                         <RadioButton Style="{StaticResource SettingsTabButton}" Tag="{StaticResource C}" GroupName="SettingsTabs" IsChecked="{Binding IsUpdatesTab, Mode=OneWay}"
                                      Command="{Binding SelectTabCommand}" CommandParameter="{x:Static vm:SettingsTab.Updates}" AutomationProperties.Name="Updates">
                             <StackPanel>
-                                <DockPanel>
-                                    <ContentControl DockPanel.Dock="Right" Focusable="False" Template="{StaticResource LockIcon}" VerticalAlignment="Center"
-                                                    Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}" />
-                                    <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource TabNumber}" Text="03" /><TextBlock Style="{StaticResource TabLabel}" Text="UPDATES" /></StackPanel>
-                                </DockPanel>
+                                <!-- no lock on the tab: the check for a new AFTERLIFE works in every edition, only the Nexus parts are locked -->
+                                <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource TabNumber}" Text="03" /><TextBlock Style="{StaticResource TabLabel}" Text="UPDATES" /></StackPanel>
                                 <TextBlock Style="{StaticResource TabSub}" Text="When and what to check" />
                             </StackPanel>
                         </RadioButton>
@@ -297,9 +294,28 @@
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- 03 UPDATES: in the Offline edition visible, locked -->
+                    <!-- 03 UPDATES: AFTERLIFE itself works in every edition; the Nexus parts are locked in the Offline edition -->
                     <StackPanel Visibility="{Binding IsUpdatesTab, Converter={StaticResource BoolToVis}}">
                         <TextBlock Style="{StaticResource TabHeading}"><Run Foreground="{StaticResource M}" Text="// " /><Run Foreground="{StaticResource C}" Text="UPDATES" /></TextBlock>
+                        <Border Margin="0,8,0,0" Style="{StaticResource Group}" BorderThickness="0" DataContext="{Binding AppUpdate}">
+                            <StackPanel IsEnabled="{Binding Supported}">
+                                <TextBlock Style="{StaticResource GroupLabel}" Text="AFTERLIFE ITSELF" />
+                                <TextBlock Style="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource TagText}" Text="{Binding CurrentVersion}" />
+                                <CheckBox Margin="0,8,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding IsOn}" Content="Tell me when a new version of AFTERLIFE is out" />
+                                <TextBlock Style="{StaticResource CheckNote}" Text="{Binding Hint}" />
+                                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                    <Button Style="{StaticResource AccentButton}" Command="{Binding CheckNowCommand}" Content="CHECK NOW"
+                                            IsEnabled="{Binding Checking, Converter={StaticResource Not}}" />
+                                    <Button Margin="14,0,0,0" Style="{StaticResource LinkButton}" Command="{Binding OpenReleaseCommand}" Content="Open the release page ↗" VerticalAlignment="Center"
+                                            Visibility="{Binding HasNewVersion, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                                <TextBlock Margin="0,6,0,0" Style="{StaticResource Body}" FontSize="12.5" TextWrapping="Wrap" Text="{Binding Result}"
+                                           Foreground="{Binding ResultTone, Converter={StaticResource ToneBrush}}" Visibility="{Binding Result, Converter={StaticResource NullToVis}}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Group}" Padding="0,12,0,0">
+                            <TextBlock Style="{StaticResource GroupLabel}" Margin="0" Text="YOUR MODS ON NEXUS MODS" />
+                        </Border>
                         <Border Margin="0,8,0,0" Padding="10,8" BorderThickness="1" BorderBrush="{StaticResource Line2}" Background="{StaticResource OTint}"
                                 Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}">
                             <StackPanel>

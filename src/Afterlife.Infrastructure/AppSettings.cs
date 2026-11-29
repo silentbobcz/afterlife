@@ -22,6 +22,16 @@ public sealed record AppSettings(string? LibraryRoot)
     public bool CheckUpdatesActiveOnly { get; init; }
     /// <summary>Every mod is read in full once in this many days, besides the feed of changed mods. 0 switches it off.</summary>
     public int FullCheckDays { get; init; } = 7;
+    /// <summary>Ask GitHub whether a newer AFTERLIFE is out. Null until the user chooses: see <see cref="AppVersionCheckOn"/>.</summary>
+    public bool? CheckAppVersion { get; init; }
+    /// <summary>When AFTERLIFE last asked for a newer version of itself; the check at start runs at most once a day.</summary>
+    public DateTimeOffset? AppVersionCheckedAt { get; init; }
+    /// <summary>The newer AFTERLIFE found by the last check and its release page; kept so the mark stays between starts.</summary>
+    public string? NewerAppVersion { get; init; }
+    public string? NewerAppVersionUrl { get; init; }
+
+    /// <summary>The version check is on by default in the full edition and off in AFTERLIFE Offline.</summary>
+    public bool AppVersionCheckOn(bool offline) => CheckAppVersion ?? !offline;
 
     public const string PortableLibraryFolderName = "AFTERLIFE Library";
 
