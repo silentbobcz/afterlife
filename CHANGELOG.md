@@ -2,6 +2,12 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0-beta.9
+
+- **Conflicts tab decides by winner only**: LOAD BEFORE is gone from the Conflicts tab, because a file with the same path is decided only by the winner choice, never by the load order, and the texts say so. USE THIS MOD on a held-back file moves it to its winner at once, and the status line says how many files are still left and points to USE THIS MOD FOR ALL n FILES. The Conflict and Missing counts in the block headers always equal what the filter shows.
+- **First-run setup keeps the version check**: the setup no longer overwrites the result of the new-version check that ran meanwhile, so the check no longer repeats at the next start.
+- **Build**: the GitHub Actions of the build workflow run on Node.js 24; the build and its files are the same.
+
 ## 1.0.0-beta.8
 
 - **New version notice**: AFTERLIFE tells you when a newer version is out on GitHub: a NEW VERSION mark next to the Nexus badge opens the release page; Settings › 03 Updates has the switch (on by default, off in AFTERLIFE Offline) and CHECK NOW. It only tells you and never downloads anything.
