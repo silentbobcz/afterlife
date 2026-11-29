@@ -19,12 +19,6 @@ Next free numbers: A34 B15 C12 D8 · packages S3 O34 F7
 | A32 | Taking over a large manual mod is fast (F6) | Test build → Scan manual mods; Removed list | 1. S knihovnou na stejném disku jako hra převezmi nebo odeber velký ručně instalovaný mod (několik GB): má to trvat zhruba jako jedno přečtení souborů a soubory zmizí ze složky hry. 2. Obnov tu dávku ze seznamu Removed: všechny soubory jsou zpátky (obnova pořád kopíruje, je pomalejší). 3. Máš-li knihovnu na jiném disku: totéž pořád funguje, jen pomalu jako dřív. | ☐ waits for a build |
 | A33 | The guide as several pages on the web (O33) | <https://afterlife.silentbob.cz/guide.html> after the push to `main` | Kroky přijdou s předávkou O33 (nové stránky, staré odkazy z aplikace a z FAQ). | ☐ waits for O33 |
 
-## B. Think over and decide
-
-| # | What | Where | Co mám rozhodnout | State |
-|---|---|---|---|---|
-| B12 | Conflicts tab: win against one mod for all its files (wish from Nexus) | `D:/_AI/afterlife/repo/docs/previews/conflicts-per-mod.html` (double click; hover buttons for tooltips, all texts in the table at the end) | Kterou variantu: 1 soubory seskupené podle modu, který je teď vyhrává, u každého modu jedno WIN ALL n AGAINST ‹MOD› a jedno LOAD BEFORE (doporučuji: jedno kliknutí na mod; stojí to jednu úroveň navíc v úzkém panelu); 2 dnešní seznam s filtrovacími štítky nahoře (nejmenší změna; dvě kliknutí, LOAD BEFORE dál u každého řádku). Kód přijde v příští dávce. | ☐ waits |
-
 ## D. Deliver
 
 | # | What | Where to get it | State |
@@ -49,6 +43,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | B12 decided as recommended (variant 1): the Conflicts tab groups the files by the mod that wins them, with one WIN ALL n AGAINST ‹MOD› and one LOAD BEFORE per group. Code in the next batch (backlog). |
 | 29 Nov | B14 decided, all as recommended: chapters as in section 3 of the plan, the look as in the preview, on a phone the side menu is a full block above the text, the current chapter shows its `##` and `###` sections. O33 can start. |
 | 29 Nov | B13 decided as recommended (variant 1): AFTERLIFE shows leftover folders of the library in Settings with count and size, DELETE LEFTOVERS… asks once with the list and deletes. Code in the next batch (backlog). |
 | 29 Nov | Batch 6 made and closed (`archiv/FRONTA-6-davka.md`), merged into the local `main` as 1.0.0-beta.5: S2, O29, O30, F6 in code (CI green), previews O31 and O32 for B12, B13, B14. The final check found no bugs; preview nits fixed. Old archives of batches 2 and 3 removed. |
