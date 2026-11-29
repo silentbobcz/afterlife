@@ -5,7 +5,7 @@ Next free numbers: A42 B15 C14 D8 · packages S5 O43 F12
 
 **State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batches 6, 7 and 8 are merged into the local `main` as **1.0.0-beta.7** (beta.5 and beta.6 were never released): Conflicts grouped by the winning mod, leftover folders, restore by rename, the guide in eight pages with search, a safer library delete and restore, links that wait during a library move. Not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A41. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** no batch runs; notes wait in `ZASOBNIK.md` (outside the repository). Batch 8 is in [archiv/FRONTA-8-davka.md](archiv/FRONTA-8-davka.md).
+**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`), batch 9: F11, O40, O41, O42 and the final check; the start sentence is at the end of the file ("How to start"). Batch 8 is in [archiv/FRONTA-8-davka.md](archiv/FRONTA-8-davka.md).
 
 ## A. Try
 
@@ -43,10 +43,11 @@ Next free numbers: A42 B15 C14 D8 · packages S5 O43 F12
 
 | # | Model | What | State |
 |---|---|---|---|
-| F11 | sub-Fable | ☐ reserved 29 Nov: library delete, crash and refusal leftovers | ☐ |
-| O40 | sub-Opus | ☐ reserved 29 Nov: Nexus links start after other ways a library opens | ☐ |
-| O41 | sub-Opus | ☐ reserved 29 Nov: split MainViewModel.Collections.cs | ☐ |
-| O42 | sub-Opus | ☐ reserved 29 Nov: guide search on Pagefind Component UI | ☐ |
+| F11 | sub-Fable | Library delete: crash after the rename, refused delete after the profile entries went | ☐ waits |
+| O40 | sub-Opus | Waiting Nexus links start also when a library opens another way | ☐ waits |
+| O41 | sub-Opus | Split `MainViewModel.Collections.cs` | ☐ waits |
+| O42 | sub-Opus | Guide search on the Pagefind Component UI | ☐ waits |
+| F-check | sub-Fable | Final check of batch 9 | ☐ waits for the four above |
 
 ## Done
 
@@ -54,6 +55,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | Batch 9 built from the backlog: F11, O40, O41, O42; C13 stays open. |
 | 29 Nov | Batch 8 made and closed (`archiv/FRONTA-8-davka.md`), merged into the local `main` as 1.0.0-beta.7: F9, F10, O37, O38, S4, O39; CI green (559 tests). The final check found that a refused delete stopped the other deletes, that links were lost when a move failed unexpectedly, and junction tests that could pass without a junction; all fixed. Steps in A38–A41. C13 stays open. |
 | 29 Nov | Batch 8 built from the backlog: F9, F10, O37, O38, S4, O39; the question about the leftover-folder hint is C13. |
 | 29 Nov | Batch 7 made and closed (`archiv/FRONTA-7-davka.md`), merged into the local `main` as 1.0.0-beta.6: O33, O34, F7, F8, O35, O36, S3, CI green. The final check and `/code-review` found a link queue that never drained after a failed first scan and an upper-case plural; CI and the production session found that the Conflicts tab hid files lost to a chosen winner, now fixed (every shared path is listed). Steps in A31, A33, A35, A36, A37. |
