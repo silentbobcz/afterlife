@@ -50,97 +50,151 @@ public static class SnapshotBuilder
         if (profile.IsSystemModsOff)
             return new DeploymentSnapshot(snapshotId, profile.Id, profile.Revision, [], [], [], null, false, []);
 
-        var candidates = new List<PackageManifest>();
-        foreach (var e in profile.Entries.Where(e => e.Enabled))
-        {
-            if (input.Packages.TryGetValue(e.PackageId, out var pkg)) candidates.Add(pkg);
-            else issues.Add(new Issue(IssueKind.MissingPackage, Severity.Blocking, $"package {e.PackageId} is missing from the library", e.PackageId));
-        }
-
-        var excluded = new Dictionary<string, Issue>();
-        bool changed = true;
-        while (changed)
-        {
-            changed = false;
-            var active = candidates.Where(p => !excluded.ContainsKey(p.PackageId)).ToList();
-
-            // User layers (captured changes) only apply while their base mod is active.
-            foreach (var layer in active.Where(p => p.LayerOfModId is not null))
-            {
-                if (!active.Any(p => p.LayerOfModId is null && p.ModId == layer.LayerOfModId))
-                {
-                    excluded[layer.PackageId] = new Issue(IssueKind.MissingRequirement, Severity.Info,
-                        "user changes apply only while their mod is enabled", layer.PackageId);
-                    changed = true;
-                }
-            }
-            if (changed) continue;
-
-            var provided = new HashSet<string>(input.ExternalCapabilities, StringComparer.Ordinal);
-            foreach (var p in active) foreach (var c in p.Provides) provided.Add(c);
-
-            foreach (var p in active)
-            {
-                foreach (var r in p.Requirements.Where(r => r.Mandatory))
-                {
-                    if (provided.Contains(r.Capability)) continue;
-                    if (profile.Overrides.Any(o => o.PackageId == p.PackageId && o.Capability == r.Capability)) continue;
-                    excluded[p.PackageId] = new Issue(IssueKind.MissingRequirement, Severity.Blocking,
-                        $"missing requirement: {Capabilities.DisplayName(r.Capability)}", p.PackageId, Capability: r.Capability);
-                    changed = true;
-                    break;
-                }
-            }
-            if (changed) continue;
-
-            // Direct path conflicts.
-            var groups = active
-                .SelectMany(p => p.Files.Select(f => (Pkg: p, File: f, Key: f.Target.ToUpperInvariant())))
-                .GroupBy(x => x.Key, StringComparer.Ordinal)
-                .OrderBy(g => g.Key, StringComparer.Ordinal);
-            foreach (var g in groups)
-            {
-                // nearly every path has one provider or the same content from all: no set per path for that
-                string? firstHash = null;
-                var differ = false;
-                foreach (var x in g)
-                {
-                    if (firstHash is null) firstHash = x.File.Hash;
-                    else if (!string.Equals(x.File.Hash, firstHash, StringComparison.Ordinal)) { differ = true; break; }
-                }
-                if (!differ) continue;
-                var pkgIds = g.Select(x => x.Pkg.PackageId).Distinct().ToList();
-                if (profile.PathWinners.TryGetValue(g.Key, out var ruleWinner) && pkgIds.Contains(ruleWinner)) continue;
-
-                if (input.IncumbentOwners.TryGetValue(g.Key, out var incumbent) && pkgIds.Contains(incumbent))
-                {
-                    var incumbentHash = g.First(x => x.Pkg.PackageId == incumbent).File.Hash;
-                    foreach (var x in g.Where(x => x.Pkg.PackageId != incumbent && x.File.Hash != incumbentHash))
-                    {
-                        if (excluded.ContainsKey(x.Pkg.PackageId)) continue;
-                        excluded[x.Pkg.PackageId] = new Issue(IssueKind.FileConflict, Severity.Blocking,
-                            $"file conflict on {x.File.Target}; choose a winner in Priority & conflicts", x.Pkg.PackageId, x.File.Target);
-                        changed = true;
-                    }
-                }
-                else
-                {
-                    foreach (var x in g)
-                    {
-                        if (excluded.ContainsKey(x.Pkg.PackageId)) continue;
-                        excluded[x.Pkg.PackageId] = new Issue(IssueKind.FileConflict, Severity.Blocking,
-                            $"file conflict on {x.File.Target}; choose a winner in Priority & conflicts", x.Pkg.PackageId, x.File.Target);
-                        changed = true;
-                    }
-                }
-                if (changed) break;
-            }
-        }
+        var candidates = CollectCandidates(input, issues);
+        var excluded = ExcludeBlocked(input, candidates);
 
         var included = candidates.Where(p => !excluded.ContainsKey(p.PackageId)).ToList();
         issues.AddRange(excluded.Values.Where(i => i.Severity != Severity.Info));
 
-        // Warnings for included packages.
+        AddOverrideWarnings(input, included, issues);
+        var files = DesiredFiles(input, included);
+
+        // Archive order (modlist.txt) only when the profile explicitly asks for it.
+        var ao = profile.ArchiveOrder;
+        var modlist = ao.Custom ? BuildModlist(input, ao, files, issues) : null;
+
+        if (files.Any(f => f.Path.EndsWith(".archive", StringComparison.OrdinalIgnoreCase)))
+            issues.Add(new Issue(IssueKind.ArchiveContentsNotAnalyzed, Severity.Info, "archive contents not analyzed"));
+
+        return new DeploymentSnapshot(snapshotId, profile.Id, profile.Revision, files,
+            included.Select(p => p.PackageId).ToList(), excluded.Keys.ToList(), modlist, ao.AllowModlistTakeover, issues);
+    }
+
+    /// <summary>Enabled packages found in the library; a missing one becomes a blocking issue.</summary>
+    private static List<PackageManifest> CollectCandidates(SnapshotInputs input, List<Issue> issues)
+    {
+        var candidates = new List<PackageManifest>();
+        foreach (var e in input.Profile.Entries.Where(e => e.Enabled))
+        {
+            if (input.Packages.TryGetValue(e.PackageId, out var pkg)) candidates.Add(pkg);
+            else issues.Add(new Issue(IssueKind.MissingPackage, Severity.Blocking, $"package {e.PackageId} is missing from the library", e.PackageId));
+        }
+        return candidates;
+    }
+
+    /// <summary>
+    /// Excludes packages until the rest is consistent; each round runs the checks in order and starts again
+    /// after the first check that excluded something. Keys keep the order of exclusion.
+    /// </summary>
+    private static Dictionary<string, Issue> ExcludeBlocked(SnapshotInputs input, List<PackageManifest> candidates)
+    {
+        var excluded = new Dictionary<string, Issue>();
+        bool changed = true;
+        while (changed)
+        {
+            var active = candidates.Where(p => !excluded.ContainsKey(p.PackageId)).ToList();
+            changed = ExcludeOrphanLayers(active, excluded)
+                || ExcludeMissingRequirements(input, active, excluded)
+                || ExcludeFileConflicts(input, active, excluded);
+        }
+        return excluded;
+    }
+
+    /// <summary>User layers (captured changes) only apply while their base mod is active.</summary>
+    private static bool ExcludeOrphanLayers(List<PackageManifest> active, Dictionary<string, Issue> excluded)
+    {
+        var changed = false;
+        foreach (var layer in active.Where(p => p.LayerOfModId is not null))
+        {
+            if (!active.Any(p => p.LayerOfModId is null && p.ModId == layer.LayerOfModId))
+            {
+                excluded[layer.PackageId] = new Issue(IssueKind.MissingRequirement, Severity.Info,
+                    "user changes apply only while their mod is enabled", layer.PackageId);
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private static bool ExcludeMissingRequirements(SnapshotInputs input, List<PackageManifest> active, Dictionary<string, Issue> excluded)
+    {
+        var changed = false;
+        var provided = new HashSet<string>(input.ExternalCapabilities, StringComparer.Ordinal);
+        foreach (var p in active) foreach (var c in p.Provides) provided.Add(c);
+
+        foreach (var p in active)
+        {
+            foreach (var r in p.Requirements.Where(r => r.Mandatory))
+            {
+                if (provided.Contains(r.Capability)) continue;
+                if (input.Profile.Overrides.Any(o => o.PackageId == p.PackageId && o.Capability == r.Capability)) continue;
+                excluded[p.PackageId] = new Issue(IssueKind.MissingRequirement, Severity.Blocking,
+                    $"missing requirement: {Capabilities.DisplayName(r.Capability)}", p.PackageId, Capability: r.Capability);
+                changed = true;
+                break;
+            }
+        }
+        return changed;
+    }
+
+    /// <summary>Direct path conflicts; stops after the first path that excluded a package.</summary>
+    private static bool ExcludeFileConflicts(SnapshotInputs input, List<PackageManifest> active, Dictionary<string, Issue> excluded)
+    {
+        var changed = false;
+        var groups = active
+            .SelectMany(p => p.Files.Select(f => (Pkg: p, File: f, Key: f.Target.ToUpperInvariant())))
+            .GroupBy(x => x.Key, StringComparer.Ordinal)
+            .OrderBy(g => g.Key, StringComparer.Ordinal);
+        foreach (var g in groups)
+        {
+            if (!ContentDiffers(g)) continue;
+            var pkgIds = g.Select(x => x.Pkg.PackageId).Distinct().ToList();
+            if (input.Profile.PathWinners.TryGetValue(g.Key, out var ruleWinner) && pkgIds.Contains(ruleWinner)) continue;
+
+            if (input.IncumbentOwners.TryGetValue(g.Key, out var incumbent) && pkgIds.Contains(incumbent))
+            {
+                var incumbentHash = g.First(x => x.Pkg.PackageId == incumbent).File.Hash;
+                foreach (var x in g.Where(x => x.Pkg.PackageId != incumbent && x.File.Hash != incumbentHash))
+                {
+                    if (excluded.ContainsKey(x.Pkg.PackageId)) continue;
+                    excluded[x.Pkg.PackageId] = new Issue(IssueKind.FileConflict, Severity.Blocking,
+                        $"file conflict on {x.File.Target}; choose a winner in Priority & conflicts", x.Pkg.PackageId, x.File.Target);
+                    changed = true;
+                }
+            }
+            else
+            {
+                foreach (var x in g)
+                {
+                    if (excluded.ContainsKey(x.Pkg.PackageId)) continue;
+                    excluded[x.Pkg.PackageId] = new Issue(IssueKind.FileConflict, Severity.Blocking,
+                        $"file conflict on {x.File.Target}; choose a winner in Priority & conflicts", x.Pkg.PackageId, x.File.Target);
+                    changed = true;
+                }
+            }
+            if (changed) break;
+        }
+        return changed;
+    }
+
+    /// <summary>
+    /// True when the providers of one path do not all have the same content. Nearly every path has one provider
+    /// or the same content from all: no set per path for that.
+    /// </summary>
+    private static bool ContentDiffers(IEnumerable<(PackageManifest Pkg, PackageFile File, string Key)> providers)
+    {
+        string? firstHash = null;
+        foreach (var x in providers)
+        {
+            if (firstHash is null) firstHash = x.File.Hash;
+            else if (!string.Equals(x.File.Hash, firstHash, StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>Warnings for included packages.</summary>
+    private static void AddOverrideWarnings(SnapshotInputs input, List<PackageManifest> included, List<Issue> issues)
+    {
         var finalProvided = new HashSet<string>(input.ExternalCapabilities, StringComparer.Ordinal);
         foreach (var p in included) foreach (var c in p.Provides) finalProvided.Add(c);
         foreach (var p in included)
@@ -150,8 +204,12 @@ public static class SnapshotBuilder
                     $"enabled with override: {Capabilities.DisplayName(r.Capability)} is missing", p.PackageId, Capability: r.Capability));
             // frameworks install like any other mod; no "unverified" warning any more.
         }
+    }
 
-        // Desired files.
+    /// <summary>Desired files: one winner per path (path rule, then the incumbent owner, then the package order).</summary>
+    private static List<DesiredFile> DesiredFiles(SnapshotInputs input, List<PackageManifest> included)
+    {
+        var profile = input.Profile;
         var order = included.Select((p, i) => (p.PackageId, i)).ToDictionary(x => x.PackageId, x => x.i);
         var files = new List<DesiredFile>();
         foreach (var g in included
@@ -169,44 +227,35 @@ public static class SnapshotBuilder
             var providers = g.Where(x => x.File.Hash == winner.File.Hash).Select(x => x.Pkg.PackageId).Distinct().ToList();
             files.Add(new DesiredFile(winner.File.Target, winner.File.Hash, winner.File.Size, winner.Pkg.PackageId, winner.File.StoredPath, providers));
         }
+        return files;
+    }
 
-        // Archive order (modlist.txt) only when the profile explicitly asks for it.
-        ModlistTarget? modlist = null;
-        var ao = profile.ArchiveOrder;
-        if (ao.Custom)
+    /// <summary>Content of modlist.txt for a custom archive order; null with a blocking issue when unmanaged archives are not confirmed.</summary>
+    private static ModlistTarget? BuildModlist(SnapshotInputs input, ArchiveOrderSettings ao, List<DesiredFile> files, List<Issue> issues)
+    {
+        var managedArchives = files
+            .Select(f => GamePath.Parse(f.Path))
+            .Where(p => p.ParentValue is not null && string.Equals(p.ParentValue, "archive/pc/mod", StringComparison.OrdinalIgnoreCase) && p.Extension == ".archive")
+            .Select(p => p.FileName)
+            .ToList();
+        var unmanaged = input.UnmanagedArchiveNames
+            .Where(n => !managedArchives.Contains(n, StringComparer.OrdinalIgnoreCase))
+            .ToList();
+        if (unmanaged.Count > 0 && !ao.IncludeUnmanagedArchives)
         {
-            var managedArchives = files
-                .Select(f => GamePath.Parse(f.Path))
-                .Where(p => p.ParentValue is not null && string.Equals(p.ParentValue, "archive/pc/mod", StringComparison.OrdinalIgnoreCase) && p.Extension == ".archive")
-                .Select(p => p.FileName)
-                .ToList();
-            var unmanaged = input.UnmanagedArchiveNames
-                .Where(n => !managedArchives.Contains(n, StringComparer.OrdinalIgnoreCase))
-                .ToList();
-            if (unmanaged.Count > 0 && !ao.IncludeUnmanagedArchives)
-            {
-                issues.Add(new Issue(IssueKind.UnmanagedArchivesInCustomOrder, Severity.Blocking,
-                    $"{unmanaged.Count} .archive {Plural.Word(unmanaged.Count, "file")} installed outside AFTERLIFE would be reordered by your load order; confirm including them or remove them"));
-            }
-            else
-            {
-                var all = managedArchives.Concat(unmanaged).ToList();
-                var ordered = new List<string>();
-                foreach (var name in ao.Order)
-                {
-                    var match = all.FirstOrDefault(a => string.Equals(a, name, StringComparison.OrdinalIgnoreCase));
-                    if (match is not null && !ordered.Contains(match)) ordered.Add(match);
-                }
-                ordered.AddRange(all.Where(a => !ordered.Contains(a)).Order(StringComparer.Ordinal));
-                var content = ModlistFormat.Render(ordered);
-                modlist = new ModlistTarget(ordered, content, ContentHash.Of(content));
-            }
+            issues.Add(new Issue(IssueKind.UnmanagedArchivesInCustomOrder, Severity.Blocking,
+                $"{unmanaged.Count} .archive {Plural.Word(unmanaged.Count, "file")} installed outside AFTERLIFE would be reordered by your load order; confirm including them or remove them"));
+            return null;
         }
-
-        if (files.Any(f => f.Path.EndsWith(".archive", StringComparison.OrdinalIgnoreCase)))
-            issues.Add(new Issue(IssueKind.ArchiveContentsNotAnalyzed, Severity.Info, "archive contents not analyzed"));
-
-        return new DeploymentSnapshot(snapshotId, profile.Id, profile.Revision, files,
-            included.Select(p => p.PackageId).ToList(), excluded.Keys.ToList(), modlist, ao.AllowModlistTakeover, issues);
+        var all = managedArchives.Concat(unmanaged).ToList();
+        var ordered = new List<string>();
+        foreach (var name in ao.Order)
+        {
+            var match = all.FirstOrDefault(a => string.Equals(a, name, StringComparison.OrdinalIgnoreCase));
+            if (match is not null && !ordered.Contains(match)) ordered.Add(match);
+        }
+        ordered.AddRange(all.Where(a => !ordered.Contains(a)).Order(StringComparer.Ordinal));
+        var content = ModlistFormat.Render(ordered);
+        return new ModlistTarget(ordered, content, ContentHash.Of(content));
     }
 }
