@@ -113,23 +113,24 @@ public class RemoveUnmanagedTests
     public void A_restore_that_fails_half_way_remembers_what_went_back()
     {
         using var t = new TestEnv();
-        t.Write("archive/pc/mod/one.archive", "1");
-        t.Write("archive/pc/mod/two.archive", "2");
-        var removed = t.C.RemoveUnmanaged(["archive/pc/mod/one.archive", "archive/pc/mod/two.archive"], "Manual");
+        // each in a folder of its own: the removal prunes both folders, so the restore has to make each again
+        t.Write("r6/scripts/One/one.reds", "1");
+        t.Write("r6/scripts/Two/two.reds", "2");
+        var removed = t.C.RemoveUnmanaged(["r6/scripts/One/one.reds", "r6/scripts/Two/two.reds"], "Manual");
         Assert.Equal(2, removed.Moved);
 
-        var moves = 0;
-        t.Fs.BeforeMutation = (op, _) => { if (op == "move" && ++moves == 2) throw new IOException("the disk went away"); };
+        var folders = 0;
+        t.Fs.BeforeMutation = (op, _) => { if (op == "mkdir" && ++folders == 2) throw new IOException("the disk went away"); };
         Assert.Throws<IOException>(() => t.C.RestoreRemoved(removed.BatchId!));
         t.Fs.BeforeMutation = null;
-        Assert.Equal("1", t.Read("archive/pc/mod/one.archive"));
-        Assert.Null(t.Read("archive/pc/mod/two.archive"));
+        Assert.Equal("1", t.Read("r6/scripts/One/one.reds"));
+        Assert.Null(t.Read("r6/scripts/Two/two.reds"));
         Assert.Equal(1, Assert.Single(t.C.Removed.List()).Pending);
 
         var again = t.C.RestoreRemoved(removed.BatchId!);
         Assert.Equal(1, again.Moved);
         Assert.Empty(again.Skipped);
-        Assert.Equal("2", t.Read("archive/pc/mod/two.archive"));
+        Assert.Equal("2", t.Read("r6/scripts/Two/two.reds"));
         Assert.Empty(t.C.Removed.List());
     }
 

@@ -15,9 +15,10 @@ public sealed record RemovalResult(string? BatchId, int Moved, IReadOnlyList<str
 /// Moves files that AFTERLIFE does not manage out of the game into <c>library/removed/&lt;batch&gt;</c>,
 /// So that "remove" is always reversible. Copy → verify hash → delete original; the manifest is written first,
 /// So after a crash every file is still in the game, in the quarantine, or in both. A file that really leaves the
-/// game goes by one rename instead when the library is on the same volume (<see cref="SameVolumeMove"/>).
+/// game goes by one rename instead when the library is on the same volume (<see cref="SameVolumeMove"/>), and comes
+/// back the same way.
 /// </summary>
-/// <param name="rename">Replaces the rename step; a test passes one that returns false to force the copy path.</param>
+/// <param name="rename">Replaces the rename step of both directions; a test passes one that returns false to force the copy path.</param>
 public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, string, FileMeta, bool>? rename = null)
 {
     private readonly Func<string, string, FileMeta, bool> _rename = rename ?? SameVolumeMove.TryRename;
@@ -67,8 +68,11 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
         var files = new List<RemovedFile>();
         var skipped = new List<string>();
         var hashedAt = new Dictionary<string, FileMeta>(StringComparer.Ordinal); // size and write time read before the hash
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var foreign = false; // something that is not ours stands in the batch folder
         foreach (var p in paths)
         {
+            if (!seen.Add(p.Key)) continue; // the same file twice would be stored once and then dropped from the manifest
             var os = p.ToOsPath(gameRoot);
             fs.EnsureNoReparsePoints(gameRoot, os);
             var meta = fs.GetMeta(os);
@@ -96,6 +100,8 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
                 PruneEmptyDirectories(gameRoot, gp);
                 continue;
             }
+            // An occupied place in the batch is never replaced: the file stays in the game and the removal goes on.
+            if (File.Exists(dst) || Directory.Exists(dst)) { foreign = true; skipped.Add(f.Path); continue; }
             var tmp = dst + ".tmp";
             if (File.Exists(tmp)) File.Delete(tmp);
             fs.CopyToTemp(src, tmp);
@@ -105,7 +111,14 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
                 skipped.Add(f.Path); // changed while copying: leave it in the game
                 continue;
             }
-            File.Move(tmp, dst);
+            try { File.Move(tmp, dst); }
+            catch (IOException) when (File.Exists(dst) || Directory.Exists(dst))
+            {
+                File.Delete(tmp); // the place was taken while the copy ran
+                foreign = true;
+                skipped.Add(f.Path);
+                continue;
+            }
             moved++;
             if (keepInGame) continue;
             fs.Delete(src);
@@ -113,12 +126,16 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
         }
 
         var kept = files.Where(f => !skipped.Contains(f.Path)).ToList();
-        if (kept.Count == 0) { TryDeleteTree(BatchDir(id)); return new RemovalResult(null, 0, skipped); }
+        if (kept.Count == 0 && !foreign) { TryDeleteTree(BatchDir(id)); return new RemovalResult(null, 0, skipped); }
+        // With somebody else's file inside, an empty batch is not deleted; its empty manifest keeps it out of the list.
         WriteManifest(new RemovedBatch(id, label, DateTimeOffset.Now, kept));
-        return new RemovalResult(id, moved, skipped);
+        return new RemovalResult(kept.Count == 0 ? null : id, moved, skipped);
     }
 
-    /// <summary>Puts files back where they were. Never overwrites: an occupied target is skipped and reported.</summary>
+    /// <summary>
+    /// Puts files back where they were. Never overwrites: an occupied target is skipped and reported, unless it
+    /// already holds the very content that was removed (a restore cut short after the file went back).
+    /// </summary>
     public RemovalResult Restore(string gameRoot, string batchId)
     {
         var m = Manifest(batchId);
@@ -132,23 +149,11 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
             foreach (var f in batch.Files)
             {
                 if (f.Restored) { updated.Add(f); continue; }
-                var gp = GamePath.Parse(f.Path);
-                var target = gp.ToOsPath(gameRoot);
-                var stored = Stored(batchId, f.Path);
-                if (!File.Exists(stored)) { skipped.Add(f.Path); updated.Add(f); continue; }
-                if (fs.FileExists(target)) { skipped.Add(f.Path); updated.Add(f); continue; }
-                var dir = Path.GetDirectoryName(target)!;
-                fs.EnsureNoReparsePoints(gameRoot, dir);
-                if (!fs.DirectoryExists(dir)) fs.CreateDirectory(dir);
-                var tmp = target + ".afl-restore.tmp";
-                if (fs.FileExists(tmp)) fs.Delete(tmp);
-                fs.CopyToTemp(stored, tmp);
-                if (fs.Hash(tmp) != f.Hash) { fs.Delete(tmp); skipped.Add(f.Path); updated.Add(f); continue; }
-                fs.MoveNoOverwrite(tmp, target);
+                var outcome = RestoreOne(gameRoot, batchId, f);
+                if (outcome == Back.Skipped) { skipped.Add(f.Path); updated.Add(f); continue; }
                 // the file is back in the game from here on, whatever happens to the stored copy
                 updated.Add(f with { Restored = true });
-                restored++;
-                try { File.Delete(stored); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+                if (outcome == Back.Moved) restored++;
             }
         }
         finally
@@ -161,11 +166,61 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
         return new RemovalResult(batchId, restored, skipped);
     }
 
+    private enum Back { Moved, AlreadyThere, Skipped }
+
+    private Back RestoreOne(string gameRoot, string batchId, RemovedFile f)
+    {
+        var target = GamePath.Parse(f.Path).ToOsPath(gameRoot);
+        var stored = Stored(batchId, f.Path);
+        var dir = Path.GetDirectoryName(target)!;
+        // Before anything is read or deleted: a target reached through a junction must not settle the entry.
+        fs.EnsureNoReparsePoints(gameRoot, dir);
+        if (fs.FileExists(target) || fs.DirectoryExists(target))
+        {
+            // Occupied. A restore that died before it wrote the manifest leaves the file in the game and the entry
+            // pending; one read of the game file tells that apart from a new file of the same name.
+            if (!HoldsContentOf(target, f)) return Back.Skipped;
+            try { File.Delete(stored); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            return Back.AlreadyThere;
+        }
+        var meta = fs.GetMeta(stored);
+        if (meta is null) return Back.Skipped;
+        if (!fs.DirectoryExists(dir)) fs.CreateDirectory(dir);
+        // One rename when the library is on the game's volume: the stored file is in exactly one place at any moment
+        // and is not read. The library is ours alone, so the size the manifest recorded is the check; any refusal
+        // (another volume, a lock, a target that appeared) leaves it untouched for the verified copy below.
+        if (meta.Size == f.Size && _rename(stored, target, meta)) return Back.Moved;
+        var tmp = target + ".afl-restore.tmp";
+        if (fs.FileExists(tmp)) fs.Delete(tmp);
+        fs.CopyToTemp(stored, tmp);
+        if (fs.Hash(tmp) != f.Hash) { fs.Delete(tmp); return Back.Skipped; }
+        try { fs.MoveNoOverwrite(tmp, target); }
+        catch (IOException) when (fs.FileExists(target) || fs.DirectoryExists(target))
+        {
+            fs.Delete(tmp); // the place was taken while the copy ran: the newcomer stays, ours stays stored
+            return Back.Skipped;
+        }
+        try { File.Delete(stored); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        return Back.Moved;
+    }
+
+    private bool HoldsContentOf(string gameFile, RemovedFile f)
+    {
+        try { return fs.GetMeta(gameFile) is { } meta && meta.Size == f.Size && fs.Hash(gameFile) == f.Hash; }
+        catch (IOException) { return false; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
+    /// <summary>Flushed to disk before the rename: after a power loss the manifest is the old one or the new one, whole.</summary>
     private void WriteManifest(RemovedBatch b)
     {
         var m = Manifest(b.Id);
         var tmp = m + ".tmp";
-        File.WriteAllText(tmp, Json.Serialize(b));
+        using (var s = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            s.Write(System.Text.Encoding.UTF8.GetBytes(Json.Serialize(b)));
+            s.Flush(flushToDisk: true);
+        }
         File.Move(tmp, m, overwrite: true);
     }
 

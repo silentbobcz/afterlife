@@ -175,7 +175,7 @@ public class QuarantineMoveTests
         Assert.Equal("big mod", t.Read(Big));
         Assert.Equal("somebody else", File.ReadAllText(occupied));
 
-        // the same inside a removal: the copy path refuses as well, and the file stays in the game
+        // the same inside a removal: the copy path refuses as well, the file stays in the game and is reported
         string? stored = null;
         var q = new Quarantine(new LibraryPaths(t.LibraryRoot), t.Fs, (s, target, hashedAt) =>
         {
@@ -183,13 +183,66 @@ public class QuarantineMoveTests
             File.WriteAllText(target, "somebody else");
             return SameVolumeMove.TryRename(s, target, hashedAt);
         });
-        Assert.ThrowsAny<IOException>(() => q.Remove(t.Game, Paths(Big), "Old"));
+        var r = q.Remove(t.Game, Paths(Big), "Old");
+        Assert.Null(r.BatchId);
+        Assert.Equal(0, r.Moved);
+        Assert.Equal(new[] { Big }, r.Skipped);
         Assert.Equal("big mod", t.Read(Big));
         Assert.Equal("somebody else", File.ReadAllText(stored!));
+        Assert.False(File.Exists(stored + ".tmp"));
+        Assert.Empty(q.List());
     }
 
     [Fact]
-    public void Restore_after_a_crash_half_way_puts_back_what_had_left_and_leaves_the_rest()
+    public void A_place_taken_while_the_copy_runs_skips_that_file_and_the_removal_goes_on()
+    {
+        using var t = new TestEnv();
+        t.Write(Big, "big mod");
+        t.Write(Deep, "script");
+        var q = new Quarantine(new LibraryPaths(t.LibraryRoot), t.Fs, (_, _, _) => false);
+        string? taken = null;
+        t.Fs.BeforeMutation = (op, path) =>
+        {
+            if (op != "copy" || !path.EndsWith("Big.archive.tmp", StringComparison.Ordinal)) return;
+            taken = path[..^4];
+            File.WriteAllText(taken, "somebody else");
+        };
+
+        var r = q.Remove(t.Game, Paths(Big, Deep), "Old");
+        t.Fs.BeforeMutation = null;
+
+        Assert.Equal(1, r.Moved);
+        Assert.Equal(new[] { Big }, r.Skipped);
+        Assert.Equal("big mod", t.Read(Big));
+        Assert.Null(t.Read(Deep));
+        Assert.Equal("somebody else", File.ReadAllText(taken!));
+        Assert.False(File.Exists(taken + ".tmp"));
+        var batch = Assert.Single(q.List());
+        var listed = Assert.Single(batch.Files);
+        Assert.Equal(Deep, listed.Path);
+        Assert.Equal(listed.Hash, t.Fs.Hash(StoredFile(q, batch.Id, Deep)));
+    }
+
+    [Fact]
+    public void A_path_given_twice_is_stored_and_listed_once()
+    {
+        using var t = new TestEnv();
+        t.Write(Big, "big mod");
+        var before = t.Tree();
+        var q = new Quarantine(new LibraryPaths(t.LibraryRoot), t.Fs);
+
+        var r = q.Remove(t.Game, Paths(Big, Big), "Old");
+
+        Assert.Equal(1, r.Moved);
+        Assert.Empty(r.Skipped);
+        var batch = Assert.Single(q.List());
+        Assert.Single(batch.Files);
+        Assert.Equal(1, q.Restore(t.Game, batch.Id).Moved);
+        Assert.Equal(before, t.Tree());
+    }
+
+    [Fact]
+    public void Restore_after_a_removal_cut_short_puts_back_what_had_left_and_leaves_the_rest()
     {
         using var t = new TestEnv();
         t.Write("archive/pc/mod/one.archive", "1");
@@ -215,14 +268,13 @@ public class QuarantineMoveTests
         Assert.Equal("3", t.Read("archive/pc/mod/three.archive"));
         Assert.False(File.Exists(StoredFile(q, batch.Id, "archive/pc/mod/three.archive")));
 
+        // the two that never left are found in the game with the content the manifest lists: nothing to do for them
         var back = q.Restore(t.Game, batch.Id);
         Assert.Equal(1, back.Moved);
-        Assert.Equal(new[] { "archive/pc/mod/two.archive", "archive/pc/mod/three.archive" }, back.Skipped);
+        Assert.Empty(back.Skipped);
         Assert.Equal(before, t.Tree());
-
-        // asking again moves nothing and overwrites nothing
-        Assert.Equal(0, q.Restore(t.Game, batch.Id).Moved);
-        Assert.Equal(before, t.Tree());
+        Assert.Empty(q.List());
+        Assert.False(HasBatchFolders(q));
     }
 
     [Fact]
