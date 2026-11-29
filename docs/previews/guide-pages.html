@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guide as several pages</title>
+<!-- Static preview, no code behind it (package O32): the user guide of the website split into a contents page and
+     eight chapter pages, as planned in docs/plans/guide-split.md. Each screen is a frame that holds a copy of
+     site/style.css (fonts from src/Afterlife.App/Assets/Fonts by relative path) plus the new rules, so the 375 px
+     frame runs the real mobile media queries. The new rules are listed at the end of this file. Nothing is loaded
+     from the net. -->
+<style>
+@font-face { font-family: "Chakra Petch"; font-weight: 400; src: local("Chakra Petch"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Regular.ttf"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; src: local("Chakra Petch SemiBold"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-SemiBold.ttf"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; src: local("Chakra Petch Bold"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Bold.ttf"); }
+@font-face { font-family: "JetBrains Mono"; src: local("JetBrains Mono"), url("../../src/Afterlife.App/Assets/Fonts/JetBrainsMono.ttf"); }
+:root {
+  --bg: #050508; --bg2: #0A0C12; --bg3: #11141D;
+  --y: #FCEE0A; --c: #00F0FF; --m: #FF2A6D; --g: #39FF8A; --o: #FF9F1C;
+  --t: #E8E6D9; --t2: #8B8F9C; --line: #1D2230; --line2: #2A3142;
+  --disp: "Chakra Petch", Bahnschrift, "Segoe UI", sans-serif;
+  --body: "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #020203; color: var(--t); font-family: var(--body); }
+body { padding: 20px 16px 48px; max-width: 1320px; margin: 0 auto; }
+h1 { margin: 0 0 6px; font: 700 20px var(--disp); letter-spacing: .12em; color: var(--y); }
+h2 { margin: 40px 0 8px; font: 700 14px var(--disp); letter-spacing: .1em; color: var(--c); text-transform: uppercase; }
+p, li { color: var(--t2); font-size: 14px; line-height: 1.55; margin: 0 0 6px; max-width: 900px; }
+b { color: var(--t); }
+code { font: 13px var(--mono); color: var(--y); }
+.label { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; margin: 0 0 8px; font: 600 12px var(--mono); letter-spacing: .08em; color: var(--t2); }
+.label b { color: var(--y); font-weight: 600; }
+.frame { display: block; width: 100%; height: 900px; border: 1px solid var(--line2); background: var(--bg); }
+.narrow-row { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+.narrow-row .frame { width: 377px; flex: none; }
+.narrow-notes { flex: 1 1 280px; min-width: 0; }
+.check { display: inline-block; padding: 3px 9px; font: 700 12px var(--mono); letter-spacing: .06em; border: 1px solid var(--line2); color: var(--t2); }
+.check.ok { color: var(--g); border-color: var(--g); }
+.check.bad { color: var(--m); border-color: var(--m); }
+.toggle { display: inline-flex; gap: 8px; align-items: center; margin: 10px 0 0; font: 600 12px var(--mono); color: var(--t); cursor: pointer; }
+.toggle input { accent-color: var(--o); }
+pre { margin: 0 0 14px; padding: 14px 16px; overflow: auto; font: 12.5px/1.55 var(--mono); color: var(--t); background: #0A0C12; border: 1px solid var(--line2); border-left: 3px solid var(--o); white-space: pre; }
+ul.dec li { margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<h1>THE GUIDE AS SEVERAL PAGES</h1>
+<p>Preview for the website <b>afterlife.silentbob.cz</b>: today's one long <code>guide.html</code> becomes a contents page and eight chapters (list in section 3 of <code>docs/plans/guide-split.md</code>). Three screens follow: the contents page, a chapter page on a wide screen, and the same chapter on a phone 375 px wide. Texts are the real guide; only the "section N" references are already turned into named links, as the plan says.</p>
+<label class="toggle"><input type="checkbox" id="mark"> Outline in orange what is new (needs the CSS listed at the end)</label>
+
+<h2>1 · Contents page</h2>
+<div class="label"><b>guide.html</b><span>wide screen</span><span>no side menu; each chapter is a card with a one-line summary and its sections</span></div>
+<iframe class="frame" id="f1" data-tpl="tpl-contents" title="Contents page"></iframe>
+
+<h2>2 · Chapter page</h2>
+<div class="label"><b>guide-conflicts-and-load-order.html</b><span>wide screen</span><span>side menu with all chapters, the current one open; previous and next at the end</span></div>
+<iframe class="frame" id="f2" data-tpl="tpl-chapter" title="Chapter page"></iframe>
+
+<h2>3 · The same chapter on a phone</h2>
+<div class="label"><b>guide-conflicts-and-load-order.html</b><span>375 px</span></div>
+<div class="narrow-row">
+  <iframe class="frame" id="f3" data-tpl="tpl-chapter" title="Chapter page at 375 px"></iframe>
+  <div class="narrow-notes">
+    <p><span class="check" id="overflow">checking sideways scroll…</span></p>
+    <p>Below 860 px the side menu becomes a block above the text, as on the FAQ today, but the chapters stay in one column (the FAQ uses two). The top bar wraps, tables and code blocks scroll inside their own box, never the page.</p>
+    <p>Previous and next stand under each other below 520 px.</p>
+  </div>
+</div>
+
+<h2>Decided in the preview</h2>
+<ul class="dec">
+  <li><b>Side menu</b>: the current chapter shows its <code>##</code> sections and, one step further in, its <code>###</code> sections (in chapter 5 the plan's <code>##</code> alone would hide <i>Load order</i>). Chapter numbers 01–08 are only decoration in the menu and on the cards; headings stay without numbers.</li>
+  <li><b>Contents page</b>: cards in two columns on a wide screen, one on a phone; <b>EVERYTHING ON ONE PAGE</b> is a button under the cards (the build adds it, it is not in the Markdown, because GitHub has no such page).</li>
+  <li><b>Kicker</b> above the chapter title: <code>// AFTERLIFE · GUIDE · CHAPTER 5 OF 8</code> (written by the build, no new CSS).</li>
+  <li><b>Previous and next</b>: two cut-corner boxes with the chapter titles; previous has a cyan edge on the left, next a yellow edge on the right. The first chapter has <i>Contents</i> as previous, the last has no next.</li>
+</ul>
+
+<h2>Markup the build writes (for O33)</h2>
+<pre>&lt;div class="wrap guide-contents"&gt;                        &lt;!-- guide.html: no side menu; the list of chapters is the first &lt;ol&gt; --&gt;
+&lt;div class="wrap with-side"&gt;&lt;nav class="side guide"&gt;     &lt;!-- chapter pages --&gt;
+  &lt;div class="side-title"&gt;// GUIDE&lt;/div&gt;
+  &lt;ol class="chapters"&gt;
+    &lt;li&gt;&lt;a href="guide-getting-started.html"&gt;Getting started&lt;/a&gt;&lt;/li&gt;
+    &lt;li class="on"&gt;&lt;a href="guide-conflicts-and-load-order.html" aria-current="page"&gt;…&lt;/a&gt;
+      &lt;div class="sub"&gt;&lt;a href="#requirements-and-core-mods"&gt;…&lt;/a&gt;&lt;a class="l3" href="#load-order"&gt;…&lt;/a&gt;&lt;/div&gt;&lt;/li&gt;
+  &lt;/ol&gt;
+  &lt;a class="side-all" href="guide-all.html"&gt;Everything on one page&lt;/a&gt;
+&lt;/nav&gt;
+&lt;nav class="pager" aria-label="Chapters"&gt;&lt;a class="prev" href="…"&gt;&lt;span&gt;‹ Previous&lt;/span&gt;…&lt;/a&gt;&lt;a class="next" href="…"&gt;&lt;span&gt;Next ›&lt;/span&gt;…&lt;/a&gt;&lt;/nav&gt;  &lt;!-- end of &lt;main&gt; --&gt;</pre>
+
+<h2>CSS to add to site/style.css</h2>
+<p>Append after the existing rules (the <code>@media</code> blocks included). Only classes that do not exist today; nothing in <code>style.css</code> changes.</p>
+<pre id="add-css"></pre>
+
+<!-- ===================================================================== site/style.css (copy, font paths for this folder) -->
+<template id="css-site"><style>
+/* Colours and fonts are the tokens of the app (src/Afterlife.App/App.xaml). */
+@font-face { font-family: "Chakra Petch"; src: url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Regular.ttf"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-SemiBold.ttf"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Chakra Petch"; src: url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Bold.ttf"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../../src/Afterlife.App/Assets/Fonts/JetBrainsMono.ttf"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  --bg: #050508; --bg2: #0A0C12; --bg3: #11141D;
+  --y: #FCEE0A; --c: #00F0FF; --m: #FF2A6D; --g: #39FF8A; --o: #FF9F1C; --v: #B98CFF;
+  --t: #E8E6D9; --t2: #8B8F9C; --line: #1D2230; --line2: #2A3142;
+  --display: "Chakra Petch", Bahnschrift, "Segoe UI", sans-serif;
+  --body: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+  --cut: 12px;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+body {
+  margin: 0; min-height: 100vh; color: var(--t); font: 16px/1.65 var(--body);
+  background:
+    radial-gradient(1100px 520px at 85% -10%, rgba(0, 240, 255, .07), transparent 70%),
+    radial-gradient(900px 480px at -10% 30%, rgba(255, 42, 109, .05), transparent 70%),
+    linear-gradient(rgba(0, 240, 255, .035) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(0, 240, 255, .035) 1px, transparent 1px) 0 0 / 44px 44px,
+    var(--bg);
+}
+/* scanlines */
+body::after { content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px); }
+a { color: var(--c); text-decoration: none; }
+a:hover { text-decoration: underline; }
+img { max-width: 100%; height: auto; }
+::selection { color: var(--bg); background: var(--y); }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 10px 24px; background: rgba(5, 5, 8, .92); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line2); }
+.top::after { content: ""; position: absolute; left: 0; bottom: -1px; width: 220px; height: 2px; background: linear-gradient(90deg, var(--y), transparent); }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 18px var(--display); letter-spacing: .14em; color: var(--y); }
+.brand:hover { text-decoration: none; text-shadow: -2px 0 var(--m), 2px 0 var(--c); }
+.main { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-left: auto; }
+.main a { padding: 4px 10px; font: 600 13px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--t2); border-bottom: 2px solid transparent; }
+.main a:hover { color: var(--t); text-decoration: none; border-bottom-color: var(--line2); }
+.main a.on { color: var(--y); border-bottom-color: var(--y); }
+
+/* layout */
+.wrap { max-width: 920px; margin: 0 auto; padding: 36px 24px 72px; }
+.wrap.home { max-width: 1140px; }
+.wrap.with-side { max-width: 1200px; display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 44px; }
+.side { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 100px); overflow: auto; padding: 16px 14px; background: rgba(10, 12, 18, .85); border: 1px solid var(--line); border-top: 2px solid var(--y); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+.side-title { margin-bottom: 10px; font: 700 12px var(--mono); letter-spacing: .12em; color: var(--y); }
+.side a { display: block; padding: 5px 0 5px 10px; font-size: 14px; line-height: 1.35; color: var(--t2); border-left: 2px solid transparent; }
+.side a:hover { color: var(--t); text-decoration: none; border-left-color: var(--c); }
+
+/* type */
+h1, h2, h3 { font-family: var(--display); line-height: 1.2; }
+h1 { margin: 0 0 20px; font-size: 36px; font-weight: 700; color: var(--y); letter-spacing: .01em; }
+h2 { position: relative; margin: 56px 0 16px; padding-top: 18px; font-size: 24px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; border-top: 1px solid var(--line2); }
+h2::before { content: "// "; color: var(--m); }
+h2::after { content: ""; position: absolute; top: -1px; left: 0; width: 64px; height: 2px; background: var(--m); }
+h3 { margin: 30px 0 8px; font-size: 18px; font-weight: 600; color: var(--c); }
+h3::before { content: "> "; color: var(--t2); font-family: var(--mono); }
+.anchor { color: inherit; }
+.anchor:hover { text-decoration: none; }
+.anchor:hover::after { content: " #"; color: var(--t2); }
+.kicker { margin-bottom: 6px; font: 600 12px var(--mono); letter-spacing: .16em; color: var(--c); }
+.page-kicker { margin-bottom: 10px; color: var(--m); }
+
+p, ul, ol { margin: 0 0 14px; }
+li { margin-bottom: 4px; }
+li::marker { color: var(--y); }
+strong, b { color: #fff; font-weight: 600; }
+code { padding: 1px 5px; font: 14px var(--mono); color: var(--y); background: var(--bg3); border: 1px solid var(--line); overflow-wrap: anywhere; }
+pre { padding: 14px 16px; overflow: auto; background: var(--bg2); border: 1px solid var(--line2); border-left: 3px solid var(--c); }
+pre code { padding: 0; color: var(--t); background: none; border: 0; }
+hr { border: 0; border-top: 1px solid var(--line2); margin: 32px 0; }
+blockquote { margin: 0 0 16px; padding: 10px 16px; color: var(--t2); background: var(--bg2); border-left: 3px solid var(--c); }
+
+/* tables */
+.table { overflow-x: auto; margin: 0 0 18px; border: 1px solid var(--line2); background: rgba(10, 12, 18, .8); clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font: 600 12px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--c); background: var(--bg3); border-bottom-color: var(--line2); }
+tr:last-child td { border-bottom: 0; }
+tr:hover td { background: rgba(0, 240, 255, .04); }
+
+/* home: hero */
+.hero { position: relative; display: flex; align-items: center; gap: 28px; margin-bottom: 8px; padding: 32px 32px 30px; background: linear-gradient(120deg, rgba(252, 238, 10, .06), transparent 45%), var(--bg2); border: 1px solid var(--line2); border-top: 2px solid var(--y); clip-path: polygon(0 0, calc(100% - 28px) 0, 100% 28px, 100% 100%, 28px 100%, 0 calc(100% - 28px)); }
+.hero::before { content: ""; position: absolute; top: 14px; left: 14px; width: 8px; height: 8px; background: var(--m); }
+.hero h1 { margin: 10px 0 0; font-size: 26px; font-weight: 600; color: var(--t); }
+.hero-logo { flex: none; filter: drop-shadow(0 0 18px rgba(252, 238, 10, .25)); }
+.wordmark { position: relative; display: inline-block; font: 700 64px/1 var(--display); letter-spacing: .14em; color: var(--y); }
+.wordmark::before, .wordmark::after { content: attr(data-text); position: absolute; inset: 0; pointer-events: none; }
+.wordmark::before { color: var(--c); transform: translate(-3px, 0); clip-path: inset(0 0 62% 0); opacity: .8; animation: glitch 6s infinite steps(1); }
+.wordmark::after { color: var(--m); transform: translate(3px, 0); clip-path: inset(58% 0 0 0); opacity: .8; animation: glitch 6s infinite steps(1) reverse; }
+@keyframes glitch {
+  0%, 88%, 100% { transform: translate(0, 0); opacity: 0; }
+  90% { transform: translate(-4px, -1px); opacity: .85; }
+  93% { transform: translate(3px, 1px); opacity: .85; }
+  96% { transform: translate(-2px, 0); opacity: .6; }
+}
+.cursor { display: inline-block; width: 8px; height: 13px; margin-left: 4px; vertical-align: -1px; background: var(--c); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* the two editions and where each is downloaded */
+.editions { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin: 22px 0 0; }
+.edition { padding: 14px 16px; font-size: 15px; background: var(--bg2); border: 1px solid var(--line2); border-top: 2px solid var(--y); }
+.edition .kicker { color: var(--y); }
+.edition b { color: var(--t); }
+.edition.offline { color: var(--t2); border-top-color: var(--o); }
+.edition.offline .kicker { color: var(--o); }
+
+/* buttons */
+.cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 30px; }
+.btn { padding: 11px 22px 11px 18px; font: 700 13px var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--c); background: rgba(0, 240, 255, .06); border: 1px solid var(--c); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%); }
+.btn:hover { background: rgba(0, 240, 255, .16); text-decoration: none; }
+.btn.primary { color: var(--bg); background: var(--y); border-color: var(--y); }
+.btn.primary::before { content: "◢ "; }
+.btn.primary:hover { background: #fff36b; box-shadow: 0 0 24px rgba(252, 238, 10, .35); }
+
+/* screenshots */
+.shot { position: relative; margin: 0 0 18px; padding: 10px; background: var(--bg2); border: 1px solid var(--line2); }
+.shot::before, .shot::after { content: ""; position: absolute; width: 18px; height: 18px; border: 2px solid var(--y); pointer-events: none; }
+.shot::before { top: -2px; left: -2px; border-right: 0; border-bottom: 0; }
+.shot::after { right: -2px; bottom: -2px; border-left: 0; border-top: 0; }
+.shot a { display: block; line-height: 0; }
+.shot img { display: block; width: 100%; border: 1px solid var(--line); }
+.shot a:hover img { border-color: var(--c); }
+.shot figcaption { margin-top: 10px; font: 13px/1.45 var(--mono); color: var(--t2); }
+.shot figcaption::before { content: "> "; color: var(--m); }
+.shot-hero { box-shadow: 0 0 0 1px rgba(0, 240, 255, .08), 0 24px 70px rgba(0, 240, 255, .08); }
+.gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.gallery .shot { margin: 0; }
+.gallery .shot img { max-height: 520px; object-fit: contain; object-position: center top; background: var(--bg); }
+
+/* feature cards */
+.features ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
+.features li { position: relative; margin: 0; padding: 18px 18px 16px; font-size: 15px; color: var(--t2); background: rgba(10, 12, 18, .9); border: 1px solid var(--line2); border-left: 2px solid var(--c); clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%); }
+.features li:hover { border-color: var(--line2); border-left-color: var(--y); background: var(--bg3); }
+.features li strong + br { display: none; }
+.features li strong { display: block; margin-bottom: 6px; font: 700 15px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--t); }
+
+/* steps */
+.steps ol { margin: 0 0 18px; padding: 0; list-style: none; counter-reset: step; }
+.steps li { position: relative; margin: 0 0 10px; padding: 14px 16px 14px 64px; background: var(--bg2); border: 1px solid var(--line); counter-increment: step; }
+.steps li::before { content: counter(step, decimal-leading-zero); position: absolute; left: 16px; top: 13px; font: 700 18px var(--mono); color: var(--y); }
+
+.note { position: relative; padding: 12px 16px 12px 34px; font-size: 15px; color: var(--t2); background: var(--bg2); border: 1px solid var(--line); border-left: 3px solid var(--o); }
+.note::before { content: ""; position: absolute; left: 14px; top: 20px; width: 8px; height: 8px; border-radius: 50%; background: var(--o); box-shadow: 0 0 8px var(--o); }
+
+footer { padding: 28px 24px 32px; font-size: 13px; line-height: 1.6; text-align: center; color: var(--t2); background: rgba(5, 5, 8, .9); border-top: 1px solid var(--line2); }
+.foot-brand { margin-bottom: 6px; font: 700 14px var(--display); letter-spacing: .14em; color: var(--y); }
+.foot-brand span { font: 12px var(--mono); letter-spacing: .06em; color: var(--t2); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .wordmark::before, .wordmark::after, .cursor { animation: none; }
+  .wordmark::before, .wordmark::after { opacity: 0; }
+}
+
+@media (max-width: 860px) {
+  .wrap, .wrap.with-side { display: block; padding: 24px 16px 48px; }
+  .side { position: static; max-height: none; margin-bottom: 24px; columns: 2; }
+  .side-title { column-span: all; }
+  .top { padding: 10px 16px; }
+  .main { margin-left: 0; }
+  .hero { flex-direction: column; align-items: flex-start; gap: 16px; padding: 24px 20px; }
+  .hero-logo { width: 72px; height: 72px; }
+  .wordmark { font-size: 40px; }
+  .hero h1 { font-size: 21px; }
+  h1 { font-size: 28px; }
+  .gallery { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 520px) {
+  .side { columns: 1; }
+  .wordmark { font-size: 32px; letter-spacing: .1em; }
+  .btn { flex: 1 1 100%; text-align: center; }
+}
+</style></template>
+
+<!-- ===================================================================== the new rules (shown at the end of the page) -->
+<template id="css-add"><style>
+/* guide: side menu with the chapters (chapter pages) */
+.side.guide .chapters { margin: 0; padding: 0; list-style: none; counter-reset: chapter; }
+.side.guide .chapters li { margin: 0; counter-increment: chapter; }
+.side.guide .chapters > li > a { display: flex; gap: 8px; }
+.side.guide .chapters > li > a::before { content: counter(chapter, decimal-leading-zero); flex: none; font: 600 11px/1.9 var(--mono); color: var(--t2); opacity: .5; }
+.side.guide .chapters > li > a:hover::before { color: var(--c); opacity: 1; }
+.side.guide .chapters > li.on > a { color: var(--t); font-weight: 600; background: rgba(252, 238, 10, .06); border-left-color: var(--y); }
+.side.guide .chapters > li.on > a::before { color: var(--y); opacity: 1; }
+.side.guide .sub { margin: 2px 0 8px 12px; border-left: 1px solid var(--line2); }
+.side.guide .sub a { padding: 3px 0 3px 18px; font-size: 13px; }
+.side.guide .sub a.l3 { display: flex; padding-left: 32px; font-size: 12.5px; }
+.side.guide .sub a.l3::before { content: ">"; flex: none; width: 14px; font-family: var(--mono); color: var(--t2); opacity: .5; }
+.side.guide .side-all { margin-top: 10px; padding-top: 10px; font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--c); border-top: 1px solid var(--line); }
+
+/* guide: previous and next at the end of a chapter */
+.pager { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 48px 0 0; padding-top: 22px; border-top: 1px solid var(--line2); }
+.pager a { min-width: 0; padding: 12px 16px 14px; font: 700 16px/1.3 var(--display); letter-spacing: .04em; color: var(--t); overflow-wrap: anywhere; background: var(--bg2); border: 1px solid var(--line2); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); }
+.pager a span { display: block; margin-bottom: 4px; font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--t2); }
+.pager a:hover { text-decoration: none; background: var(--bg3); color: var(--y); }
+.pager .prev { border-left: 2px solid var(--c); }
+.pager .next { grid-column: 2; text-align: right; border-right: 2px solid var(--y); }
+
+/* guide: the contents page (guide.html), the list of chapters as cards */
+.guide-contents main > ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 14px; margin: 26px 0 8px; padding: 0; list-style: none; counter-reset: chapter; }
+.guide-contents main > ol > li { margin: 0; padding: 14px 18px 14px; font-size: 15px; color: var(--t2); background: rgba(10, 12, 18, .9); border: 1px solid var(--line2); border-top: 2px solid var(--y); clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%); counter-increment: chapter; }
+.guide-contents main > ol > li:hover { border-top-color: var(--c); background: var(--bg3); }
+.guide-contents main > ol > li::before { content: "// " counter(chapter, decimal-leading-zero); display: block; margin-bottom: 4px; font: 600 12px var(--mono); letter-spacing: .14em; color: var(--m); }
+.guide-contents main > ol > li > strong { display: block; margin-bottom: 4px; font: 700 18px/1.25 var(--display); letter-spacing: .04em; text-transform: uppercase; }
+.guide-contents main > ol > li > strong a { color: var(--t); }
+.guide-contents main > ol > li > strong a:hover { color: var(--y); text-decoration: none; }
+.guide-contents main > ol > li > br { display: none; }
+.guide-contents main > ol ul { display: flex; flex-wrap: wrap; margin: 10px 0 0; padding: 9px 0 0; list-style: none; border-top: 1px solid var(--line); }
+.guide-contents main > ol ul li { margin: 0; font-size: 13.5px; line-height: 1.7; }
+.guide-contents main > ol ul li:not(:last-child)::after { content: "·"; margin: 0 8px; color: var(--t2); }
+
+@media (max-width: 860px) {
+  .side.guide { columns: auto; }
+}
+@media (max-width: 520px) {
+  .pager { grid-template-columns: minmax(0, 1fr); }
+  .pager .next { grid-column: auto; }
+}
+</style></template>
+
+<!-- ===================================================================== preview only, not for the site -->
+<template id="css-pv"><style>
+html { overflow-y: hidden; } /* the frame grows to the page; a phone shows no scrollbar either */
+.pv-cut { margin: 18px 0; padding: 8px 12px; font: 12px var(--mono); color: var(--t2); border: 1px dashed var(--line2); }
+.pv-mark .side.guide .chapters, .pv-mark .side.guide .side-all, .pv-mark .pager, .pv-mark.guide-contents-page main > ol, .pv-mark .pv-new { outline: 1px dashed var(--o); outline-offset: 3px; }
+</style></template>
+
+<!-- ===================================================================== screen 1: guide.html -->
+<template id="tpl-contents">
+<div class="top"><a class="brand" href="index.html"><img src="../../branding/out/afterlife-logo-transparent-512.png" alt="" width="28" height="28">AFTERLIFE</a><nav class="main"><a href="index.html">Home</a><a href="guide.html" class="on">Guide</a><a href="faq.html">FAQ</a><a href="changelog.html">Changelog</a><a href="privacy.html">Privacy</a><a href="https://github.com/silentbobcz/afterlife">GitHub</a></nav></div>
+<div class="wrap guide-contents">
+<main>
+<div class="kicker page-kicker">// AFTERLIFE · GUIDE</div><h1>AFTERLIFE user guide</h1>
+<p>This guide covers everything in AFTERLIFE (<code>AFTERLIFE.exe</code>), from the first run to removing it again. It is also on the web at <a href="https://afterlife.silentbob.cz">afterlife.silentbob.cz</a>; <strong>Guide &amp; website ↗</strong> in the footer of the window opens it.</p>
+<ol>
+<li><strong><a href="guide-getting-started.html">Getting started</a></strong><br>What you need, the two editions, the first run and how AFTERLIFE updates itself.<ul><li><a href="guide-getting-started.html#before-you-start">Before you start</a></li><li><a href="guide-getting-started.html#two-editions">Two editions</a></li><li><a href="guide-getting-started.html#first-run">First run</a></li><li><a href="guide-getting-started.html#updating-afterlife">Updating AFTERLIFE</a></li></ul></li>
+<li><strong><a href="guide-the-window.html">The window</a></strong><br>The parts of the window, the mod list, mod details and every key and mouse action.<ul><li><a href="guide-the-window.html#the-window">The window</a></li><li><a href="guide-the-window.html#the-mod-list">The mod list</a></li><li><a href="guide-the-window.html#mod-details">Mod details</a></li><li><a href="guide-the-window.html#keyboard-and-mouse">Keyboard and mouse</a></li></ul></li>
+<li><strong><a href="guide-adding-mods.html">Adding mods</a></strong><br>Drag and drop, Nexus downloads, FOMOD installers, REDmods and mods already in the game folder.<ul><li><a href="guide-adding-mods.html#adding-mods">Adding mods</a></li><li><a href="guide-adding-mods.html#fomod-installers-and-redmods">FOMOD installers and REDmods</a></li><li><a href="guide-adding-mods.html#scan-manual-mods">Scan manual mods</a></li></ul></li>
+<li><strong><a href="guide-apply-and-play.html">Profiles, apply and play</a></strong><br>Profiles, writing your changes to the game, starting it, and files mods change on their own.<ul><li><a href="guide-apply-and-play.html#profiles">Profiles</a></li><li><a href="guide-apply-and-play.html#apply-changes-load-to-the-deck">Apply changes: load to the deck</a></li><li><a href="guide-apply-and-play.html#jack-in-starting-the-game">Jack in: starting the game</a></li><li><a href="guide-apply-and-play.html#files-changed-outside-afterlife">Files changed outside AFTERLIFE</a></li></ul></li>
+<li><strong><a href="guide-conflicts-and-load-order.html">Requirements, conflicts and load order</a></strong><br>What a mod needs, core mods, which mod wins a file and the order archives load in.<ul><li><a href="guide-conflicts-and-load-order.html#requirements-and-core-mods">Requirements and core mods</a></li><li><a href="guide-conflicts-and-load-order.html#conflicts-and-load-order">Conflicts and load order</a></li><li><a href="guide-conflicts-and-load-order.html#load-order">Load order</a></li><li><a href="guide-conflicts-and-load-order.html#save-and-load-the-order-export-order-import-order">Save and load the order</a></li></ul></li>
+<li><strong><a href="guide-nexus-mods.html">Nexus Mods and collections</a></strong><br>Your key, Mod Manager Download, updates, Premium, and whole collections.<ul><li><a href="guide-nexus-mods.html#nexus-mods-key-downloads-updates">Nexus Mods: key, downloads, updates</a></li><li><a href="guide-nexus-mods.html#collections">Collections</a></li></ul></li>
+<li><strong><a href="guide-settings-and-data.html">Settings and your data</a></strong><br>Settings, exporting the mod list, where the data lives and how to remove AFTERLIFE.<ul><li><a href="guide-settings-and-data.html#settings">Settings</a></li><li><a href="guide-settings-and-data.html#export-the-mod-list">Export the mod list</a></li><li><a href="guide-settings-and-data.html#where-afterlife-keeps-its-data">Where AFTERLIFE keeps its data</a></li><li><a href="guide-settings-and-data.html#removing-afterlife">Removing AFTERLIFE</a></li></ul></li>
+<li><strong><a href="guide-troubleshooting.html">Troubleshooting</a></strong><br>What to do after a game update and when something goes wrong.<ul><li><a href="guide-troubleshooting.html#after-a-game-update">After a game update</a></li><li><a href="guide-troubleshooting.html#if-something-goes-wrong">If something goes wrong</a></li></ul></li>
+</ol>
+<p class="cta pv-new"><a class="btn" href="guide-all.html">Everything on one page</a></p>
+</main>
+</div>
+<footer><div class="foot-brand">AFTERLIFE <span>// free &amp; open source</span></div>© 2026 Silentbobcz · MIT License · AFTERLIFE is an unofficial fan work and is not approved or endorsed by CD PROJEKT RED. Cyberpunk 2077 is a trademark of CD PROJEKT S.A. Nexus Mods is a trademark of Black Tree Gaming Ltd.</footer>
+</template>
+
+<!-- ===================================================================== screens 2 and 3: chapter 5 -->
+<template id="tpl-chapter">
+<div class="top"><a class="brand" href="index.html"><img src="../../branding/out/afterlife-logo-transparent-512.png" alt="" width="28" height="28">AFTERLIFE</a><nav class="main"><a href="index.html">Home</a><a href="guide.html" class="on">Guide</a><a href="faq.html">FAQ</a><a href="changelog.html">Changelog</a><a href="privacy.html">Privacy</a><a href="https://github.com/silentbobcz/afterlife">GitHub</a></nav></div>
+<div class="wrap with-side">
+<nav class="side guide" aria-label="Guide"><div class="side-title">// GUIDE</div>
+<ol class="chapters">
+<li><a href="guide-getting-started.html">Getting started</a></li>
+<li><a href="guide-the-window.html">The window</a></li>
+<li><a href="guide-adding-mods.html">Adding mods</a></li>
+<li><a href="guide-apply-and-play.html">Profiles, apply and play</a></li>
+<li class="on"><a href="guide-conflicts-and-load-order.html" aria-current="page">Requirements, conflicts and load order</a>
+<div class="sub"><a href="#requirements-and-core-mods">Requirements and core mods</a><a href="#conflicts-and-load-order">Conflicts and load order</a><a class="l3" href="#load-order">Load order</a><a class="l3" href="#save-and-load-the-order-export-order-import-order">Save and load the order (EXPORT ORDER, IMPORT ORDER)</a></div></li>
+<li><a href="guide-nexus-mods.html">Nexus Mods and collections</a></li>
+<li><a href="guide-settings-and-data.html">Settings and your data</a></li>
+<li><a href="guide-troubleshooting.html">Troubleshooting</a></li>
+</ol>
+<a class="side-all" href="guide-all.html">Everything on one page</a>
+</nav>
+<main>
+<div class="kicker page-kicker">// AFTERLIFE · GUIDE · CHAPTER 5 OF 8</div><h1>Requirements, conflicts and load order</h1>
+
+<h2 id="requirements-and-core-mods"><a class="anchor" href="#requirements-and-core-mods">Requirements and core mods</a></h2>
+<p>AFTERLIFE combines two sources:</p>
+<ul>
+<li><strong>from files</strong> · what the mod's files need (for example a CET Lua mod needs CET, a <code>.reds</code> file needs redscript, an <code>.xl</code> file needs ArchiveXL),</li>
+<li><strong>from Nexus page</strong> · what the author lists on the Nexus page.</li>
+</ul>
+<p>Each requirement shows its state: <strong>deployed</strong> (green), <strong>in library · not deployed</strong>, <strong>installed by hand</strong>, <strong>not in library</strong>. For a missing one, <strong>Open page ↗</strong> opens its Nexus page (or <strong>Search on Nexus ↗</strong> by name), and <strong>Copy name</strong> copies it for searching. Requirements the author marked as <em>optional</em> or <em>recommended</em> do not raise warnings.</p>
+<p>Switching a mod <strong>on</strong> offers to also switch on what it needs (if it is in the library). Switching a mod <strong>off</strong> opens the dialog <strong>SWITCH OFF ‹mod›?</strong> (or <strong>SWITCH OFF 5 MODS?</strong>) with up to three parts, each explained by a sentence under its title: <strong>WILL STOP WORKING</strong> lists the switched-on mods that need it (ticked: they go off with it), <strong>NOT NEEDED ANY MORE</strong> lists the mods nothing else switched on needs once it is off (their own checkbox, unticked) and <strong>STAYS ON</strong>, to read only, lists what it needs that another switched-on mod still uses.</p>
+<p class="pv-cut">[ … rest of the paragraph and the paragraph on core mods, unchanged … ]</p>
+
+<h2 id="conflicts-and-load-order"><a class="anchor" href="#conflicts-and-load-order">Conflicts and load order</a></h2>
+<p>Two mods can bring the same file. AFTERLIFE shows <strong>! CONFLICT · DECIDE</strong> and the Conflicts tab lists the files with the mod that wins each one.</p>
+<ul>
+<li><strong>USE THIS MOD</strong> makes the selected mod win one file.</li>
+<li><strong>USE THIS MOD FOR ALL n FILES</strong> makes it win every conflict it has, in one click.</li>
+<li><strong>LOAD BEFORE ‹mod›</strong> appears next to a conflicting <code>.archive</code> file (in <code>archive/pc/mod</code>) that another mod wins, when both mods are in MODS or a category. It moves the selected mod to just before that mod in the load order, so it wins the file; if the other mod is in another category, the mod moves into it, as with a drag onto that row.</li>
+</ul>
+
+<h3 id="load-order"><a class="anchor" href="#load-order">Load order</a></h3>
+<p><strong>Where it matters.</strong> Only archive mods (<code>.archive</code> files in <code>archive/pc/mod</code>) have a load order. When two of them change the same game asset, the one that loads first wins. The order (written to <code>modlist.txt</code>) does not affect scripts, CET, RED4ext, TweakXL and other mods; for them only the file conflicts above count.</p>
+<p><strong>How the list maps to the order.</strong> The top of the list loads first and wins:</p>
+<ol>
+<li>CORE MODS (always first, cannot be moved),</li>
+<li>then the blocks from top to bottom (NEW, every COLLECTION and MODS),</li>
+<li>inside MODS: the mods without a category first, then each category from top to bottom,</li>
+<li>inside MODS and inside every category the mods load in the order you give them; inside a collection they keep the curator's order.</li>
+</ol>
+<p><strong>To load one mod before another</strong> (for example a texture fix that must win over a bigger texture pack):</p>
+<ol>
+<li>Drag the mod by its <strong>⋮⋮</strong> handle above the other one, inside MODS, inside a category or from one into another. A line shows where it lands. Several checked mods move together and keep their order.</li>
+<li><strong>APPLY CHANGES</strong>. The preview shows the new order before anything is written.</li>
+</ol>
+<p>A mod's local edits (<strong>└ name</strong>) always stay right below the mod and move with it. Categories still group mods, and a whole category moves by its handle or the small arrows. <strong>A→Z</strong> in the header of MODS or a category sorts that section by name once, after a question; nothing changes in the game before you apply. Mods you add go to NEW (see <a href="guide-adding-mods.html#adding-mods">Adding mods</a>); MOVE ALL TO MODS puts them at the end of MODS, without a category; an updated mod keeps the place of the old version.</p>
+<p>Inside an unlocked collection you can drag rows the same way (see <a href="guide-nexus-mods.html#collections">Collections</a>). Moving a mod, a block or a category changes the load order; AFTERLIFE tells you when a conflicting file gets another winner, and nothing changes in the game before you apply.</p>
+
+<h3 id="save-and-load-the-order-export-order-import-order"><a class="anchor" href="#save-and-load-the-order-export-order-import-order">Save and load the order (EXPORT ORDER, IMPORT ORDER)</a></h3>
+<p><strong>EXPORT ORDER</strong> (in the <strong>LIST &amp; ORDER</strong> menu below the list) saves the load order of the selected profile to a text file, <code>afterlife-order-&lt;profile&gt;-&lt;date&gt;.txt</code>: a backup, a way to move the order to another PC, to share it, or to edit it in Notepad.</p>
+<p class="pv-cut">[ … the file format, IMPORT ORDER and "Good to know", unchanged … ]</p>
+
+<nav class="pager" aria-label="Chapters"><a class="prev" href="guide-apply-and-play.html"><span>‹ Previous</span>Profiles, apply and play</a><a class="next" href="guide-nexus-mods.html"><span>Next ›</span>Nexus Mods and collections</a></nav>
+</main>
+</div>
+<footer><div class="foot-brand">AFTERLIFE <span>// free &amp; open source</span></div>© 2026 Silentbobcz · MIT License · AFTERLIFE is an unofficial fan work and is not approved or endorsed by CD PROJEKT RED. Cyberpunk 2077 is a trademark of CD PROJEKT S.A. Nexus Mods is a trademark of Black Tree Gaming Ltd.</footer>
+</template>
+
+<script>
+const styleOf = id => document.getElementById(id).content.querySelector('style').textContent;
+const SITE = styleOf('css-site'), ADD = styleOf('css-add'), PV = styleOf('css-pv');
+document.getElementById('add-css').textContent = ADD.trim();
+
+function pageFor(tpl) {
+  const bodyClass = tpl === 'tpl-contents' ? ' class="guide-contents-page"' : '';
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">'
+    + '<style>' + SITE + '</style><style>' + ADD + '</style><style>' + PV + '</style></head><body' + bodyClass + '>'
+    + document.getElementById(tpl).innerHTML + '</body></html>';
+}
+
+function fit(frame) {
+  const d = frame.contentDocument;
+  if (!d || !d.documentElement) return;
+  frame.style.height = '200px';
+  frame.style.height = d.documentElement.scrollHeight + 'px';
+  if (frame.id === 'f3') {
+    const sw = d.documentElement.scrollWidth, cw = d.documentElement.clientWidth;
+    const out = document.getElementById('overflow');
+    out.textContent = sw > cw ? 'SIDEWAYS SCROLL: page is ' + sw + ' px wide in a ' + cw + ' px frame' : 'NO SIDEWAYS SCROLL · page ' + sw + ' px = frame ' + cw + ' px';
+    out.className = 'check ' + (sw > cw ? 'bad' : 'ok');
+  }
+}
+
+const frames = [...document.querySelectorAll('iframe[data-tpl]')];
+for (const frame of frames) {
+  frame.addEventListener('load', () => {
+    const d = frame.contentDocument;
+    if (!d) return;
+    d.body.classList.toggle('pv-mark', document.getElementById('mark').checked);
+    // links lead nowhere in a preview; anchors scroll to their heading
+    d.addEventListener('click', e => {
+      const a = e.target.closest('a');
+      if (!a) return;
+      e.preventDefault();
+      const href = a.getAttribute('href') || '';
+      if (href.startsWith('#')) { const t = d.getElementById(href.slice(1)); if (t) t.scrollIntoView({ behavior: 'smooth' }); }
+    });
+    fit(frame);
+    if (d.fonts) d.fonts.ready.then(() => fit(frame));
+    setTimeout(() => fit(frame), 400);
+  });
+  frame.srcdoc = pageFor(frame.dataset.tpl);
+}
+window.addEventListener('resize', () => frames.forEach(fit));
+document.getElementById('mark').addEventListener('change', e => {
+  frames.forEach(f => f.contentDocument && f.contentDocument.body.classList.toggle('pv-mark', e.target.checked));
+});
+</script>
+</body>
+</html>
