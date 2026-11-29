@@ -224,8 +224,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             await RefreshAsync(rescan: true);
             ScanCompleted?.Invoke();
         });
-        _ = AfterOpenAsync();
-        await HandlePendingLinksAsync();
+        await LibraryOpenedAsync();
     }
 
     /// <summary>After opening: new requirement rules for old mods, Nexus account and mod pages.</summary>
@@ -358,12 +357,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     NexusKeyStore.Save(vm.NexusKey.Trim());
                     SetAccount(acc, null);
                 }
-                catch (NexusException ex) { Say("The Nexus key was not saved: " + ex.Message + ". Add it later in Settings.", Tone.Warn); return; }
+                catch (NexusException ex) { await LibraryOpenedAsync("The Nexus key was not saved: " + ex.Message + ". Add it later in Settings.", Tone.Warn); return; }
             }
-            _ = AfterOpenAsync();
-            Say(DetectedCount > 0
+            await LibraryOpenedAsync(DetectedCount > 0
                 ? $"Ready. Found {Plural.Of(DetectedCount, "mod")} installed outside AFTERLIFE; they are listed in Scan manual mods and left untouched."
-                : "Ready. Existing files in the game were scanned and left untouched.", Tone.Ok);
+                : "Ready. Existing files in the game were scanned and left untouched.");
         }
         catch (Exception ex) when (IsExpected(ex))
         {

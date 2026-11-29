@@ -23,6 +23,18 @@ public sealed partial class MainViewModel
         return HandleNxmAsync(message);
     }
 
+    /// <summary>
+    /// The library is open now, after the normal start or the first-run setup: starts the checks that follow opening,
+    /// shows <paramref name="message"/> and only then starts the links that waited, so what a link says (a download,
+    /// or that the Nexus key is missing) is the last word and is not covered by the setup's message.
+    /// </summary>
+    private async Task LibraryOpenedAsync(string? message = null, Tone tone = Tone.Ok)
+    {
+        _ = AfterOpenAsync();
+        if (message is not null) Say(message, tone);
+        await HandlePendingLinksAsync();
+    }
+
     /// <summary>Starts every waiting link the way a link arriving now would start (a collection may wait for later ones).</summary>
     private Task HandlePendingLinksAsync()
     {
