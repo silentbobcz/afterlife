@@ -13,15 +13,13 @@ namespace Afterlife.App.ViewModels;
 /// <summary>Getting mods into the library: nxm links, Nexus downloads, files and folders.</summary>
 public sealed partial class MainViewModel
 {
-    /// <summary>Links that arrived before the library was open, in the order they came; each becomes its own download.</summary>
-    private readonly Queue<string> _pendingLinks = new();
-
     /// <summary>
-    /// Set by <see cref="LibraryOpenedAsync"/>, after the first scan and its message. The coordinator is open earlier
-    /// (the scan runs on it), so a link that arrives during the scan waits too and its message is not covered by "Ready".
-    /// Only touched on the UI thread: links come through the window's dispatcher.
+    /// Decides whether a link starts or waits and holds the waiting ones in the order they came (each becomes its own
+    /// download). A link waits until <see cref="LibraryOpenedAsync"/> (after the first scan and its message: the
+    /// coordinator is open earlier, the scan runs on it, and "Ready" must not cover what the link says) and while
+    /// the library is being moved. Only touched on the UI thread: links come through the window's dispatcher.
     /// </summary>
-    private bool _libraryOpened;
+    private readonly LinkGate _links = new();
 
     /// <summary>
     /// Why the key typed at the first-run setup was refused; kept only while the waiting links start, so a link that
@@ -32,8 +30,55 @@ public sealed partial class MainViewModel
     public Task HandleExternalAsync(string message)
     {
         if (!message.StartsWith("nxm://", StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
-        if (!_libraryOpened) { _pendingLinks.Enqueue(message); return Task.CompletedTask; }
-        return HandleNxmAsync(message);
+        switch (_links.Accept(message))
+        {
+            case LinkDecision.Start: return HandleNxmAsync(message);
+            case LinkDecision.WaitNoLibrary: Say("No library is open. " + _links.WaitingText, Tone.Warn); break;
+        }
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// The normal start: opens the library and scans the game. Only when both worked is the library "opened"
+    /// (<see cref="LibraryOpenedAsync"/>: the checks after opening, the waiting links). When either failed nothing of
+    /// that runs; links keep waiting until a library opens later (the first-run setup, a successful move).
+    /// </summary>
+    private async Task OpenLibraryAtStartAsync(string lib)
+    {
+        var ready = false;
+        await RunUiAsync(async () =>
+        {
+            await _host.OpenAsync(lib);
+            await RefreshAsync(rescan: true);
+            ScanCompleted?.Invoke();
+            ready = true;
+        });
+        if (ready) { await LibraryOpenedAsync(); return; }
+        _links.OpenFailed();
+        // the failure itself was just said; add the waiting links to it instead of covering it
+        if (_links.Waiting > 0) SayLines([.. NoticeLines, _links.WaitingText], Tone.Block);
+    }
+
+    /// <summary>
+    /// A library move ended. <paramref name="moved"/> is its own message after a move that worked, null after one
+    /// that failed or was cancelled (Settings shows why). <paramref name="waiting"/> are the links the gate released;
+    /// they start last, so what a link says is not covered by the move's message.
+    /// </summary>
+    private async Task LinksAfterMoveAsync(SettingsVm vm, string? moved, IReadOnlyList<string> waiting)
+    {
+        if (moved is not null)
+        {
+            // the library never got through its first scan at start: the move opened it, so this is its opening
+            if (!_links.IsOpen) { await LibraryOpenedAsync(moved); return; }
+            Say(moved, Tone.Ok);
+        }
+        else if (!_host.IsOpen && _links.Waiting > 0)
+        {
+            // the library could not be opened again: the links stay in the gate; say so once, next to the reason
+            vm.Message = $"{vm.Message} {_links.WaitingText}".TrimStart();
+            vm.MessageTone = Tone.Block;
+        }
+        await HandlePendingLinksAsync(waiting);
     }
 
     /// <summary>
@@ -44,14 +89,14 @@ public sealed partial class MainViewModel
     /// </summary>
     private async Task LibraryOpenedAsync(string? message = null, Tone tone = Tone.Ok, string? keyRefused = null)
     {
-        _libraryOpened = true;
+        var waiting = _links.Opened();
         _ = AfterOpenAsync();
         if (message is not null) Say(message, tone);
         // A link reaches its key check before its first await, so every waiting link has asked by the time the
         // drain returns its task; links that arrive later do not repeat a reason from the setup.
         _keyRefusedReason = keyRefused;
         Task drained;
-        try { drained = HandlePendingLinksAsync(); }
+        try { drained = HandlePendingLinksAsync(waiting); }
         finally { _keyRefusedReason = null; }
         await drained;
     }
@@ -73,11 +118,11 @@ public sealed partial class MainViewModel
         OpenSettings();
     }
 
-    /// <summary>Starts every waiting link the way a link arriving now would start (a collection may wait for later ones).</summary>
-    private Task HandlePendingLinksAsync()
+    /// <summary>Starts every link that waited the way a link arriving now would start (a collection may wait for later ones).</summary>
+    private Task HandlePendingLinksAsync(IReadOnlyList<string> links)
     {
         var started = new List<Task>();
-        while (_pendingLinks.TryDequeue(out var link)) started.Add(HandleNxmAsync(link));
+        foreach (var link in links) started.Add(HandleNxmAsync(link));
         return Task.WhenAll(started);
     }
 

@@ -24,6 +24,23 @@ public sealed partial class MainViewModel
 
         if (MoveBlockedByEnvironment() is { } blocked) { Tell(blocked, Tone.Block); return; }
         if (IsBusy) { Tell("AFTERLIFE is working on something else. Wait until it finishes, then move the library.", Tone.Warn); return; }
+
+        // Nothing downloads now (a download keeps the window busy) and from here until the move ended no link starts:
+        // a download would write into the folder being moved. The guard is set in the same UI turn as the check above,
+        // so it also covers the plan and the question; the waiting links start after the move's own message.
+        _links.BeginMove();
+        string? moved = null;
+        IReadOnlyList<string> waiting;
+        try { moved = await MoveLibraryGuardedAsync(vm, folder); }
+        finally { waiting = _links.EndMove(_host.IsOpen); }
+        await LinksAfterMoveAsync(vm, moved, waiting);
+    }
+
+    /// <summary>The move itself, behind the link guard. Returns its message when the library was moved, null when it was not (Settings says why).</summary>
+    private async Task<string?> MoveLibraryGuardedAsync(SettingsVm vm, string folder)
+    {
+        void Tell(string text, Tone tone) { vm.Message = text; vm.MessageTone = tone; }
+
         var mover = NewLibraryMover();
         LibraryMovePlan plan;
         try
@@ -38,7 +55,7 @@ public sealed partial class MainViewModel
                 return mover.Check(c.Library.Root, folder, c.GameRoot);
             });
         }
-        catch (Exception ex) when (IsExpected(ex)) { Tell(ex.Message, Tone.Block); return; }
+        catch (Exception ex) when (IsExpected(ex)) { Tell(ex.Message, Tone.Block); return null; }
 
         var confirm = new ConfirmVm("MOVE THE LIBRARY?",
             "AFTERLIFE moves everything it keeps (imported mods, profiles, downloads, removed files) to the new folder and uses it from now on. "
@@ -54,7 +71,7 @@ public sealed partial class MainViewModel
                     : "Another drive: every file is copied and checked; the old folder is emptied only after that",
             ],
             linesTitle: "WHAT HAPPENS");
-        if (!await AskAsync(confirm)) return;
+        if (!await AskAsync(confirm)) return null;
 
         string? failed = null;
         await RunUiAsync(async () =>
@@ -80,11 +97,11 @@ public sealed partial class MainViewModel
             await RefreshAsync();
         });
 
-        if (failed is not null) { Tell(failed, Tone.Block); return; }
+        if (failed is not null) { Tell(failed, Tone.Block); return null; }
         // the Settings overlay shows the old folder; close it and say where the library is now
         Overlay = null;
         var rest = Directory.Exists(plan.From) ? " The old folder still holds files AFTERLIFE did not put there or could not delete; nothing in it is needed any more." : "";
-        Say($"Library moved to {plan.To}. Nothing changed in the game." + rest, Tone.Ok);
+        return $"Library moved to {plan.To}. Nothing changed in the game." + rest;
     }
 
     /// <summary>

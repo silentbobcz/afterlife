@@ -218,13 +218,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             Overlay = new FirstRunVm(InitializeAsync);
             return;
         }
-        await RunUiAsync(async () =>
-        {
-            await _host.OpenAsync(lib);
-            await RefreshAsync(rescan: true);
-            ScanCompleted?.Invoke();
-        });
-        await LibraryOpenedAsync();
+        await OpenLibraryAtStartAsync(lib);
     }
 
     /// <summary>After opening: new requirement rules for old mods, Nexus account and mod pages.</summary>
@@ -367,7 +361,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         {
             vm.Warning = ex.Message;
             // the setup window is already closed and the library is open (the first scan failed): say why and start the links that waited
-            if (!_libraryOpened && _host.IsOpen && Overlay is null) await LibraryOpenedAsync(ex.Message, Tone.Block);
+            if (!_links.IsOpen && _host.IsOpen && Overlay is null) await LibraryOpenedAsync(ex.Message, Tone.Block);
         }
     }
 
