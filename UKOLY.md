@@ -1,7 +1,7 @@
 # AFTERLIFE: what waits for you
 
 Last change: 29 November 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A42 B15 C14 D8 · packages S5 O40 F11
+Next free numbers: A42 B15 C14 D8 · packages S5 O43 F12
 
 **State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batches 6, 7 and 8 are merged into the local `main` as **1.0.0-beta.7** (beta.5 and beta.6 were never released): Conflicts grouped by the winning mod, leftover folders, restore by rename, the guide in eight pages with search, a safer library delete and restore, links that wait during a library move. Not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A41. The Nexus login button stays hidden until the Client ID arrives (D7).
 
@@ -43,7 +43,10 @@ Next free numbers: A42 B15 C14 D8 · packages S5 O40 F11
 
 | # | Model | What | State |
 |---|---|---|---|
-| — | — | No batch runs. | — |
+| F11 | sub-Fable | ☐ reserved 29 Nov: library delete, crash and refusal leftovers | ☐ |
+| O40 | sub-Opus | ☐ reserved 29 Nov: Nexus links start after other ways a library opens | ☐ |
+| O41 | sub-Opus | ☐ reserved 29 Nov: split MainViewModel.Collections.cs | ☐ |
+| O42 | sub-Opus | ☐ reserved 29 Nov: guide search on Pagefind Component UI | ☐ |
 
 ## Done
 
