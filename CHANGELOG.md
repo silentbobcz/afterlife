@@ -2,6 +2,12 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0-beta.5
+
+- **Moving files to Removed is much faster on the same disk**: when the library sits on the same disk as the game, files you take out of the game (Scan manual mods, leftovers, files of a deleted mod) are moved in one step instead of being copied and checked three times, so tens of gigabytes take a fraction of the time. On another disk, or when a file is locked or changed meanwhile, AFTERLIFE falls back to the careful copy as before; restoring works the same.
+- **Mod Manager Download during the first-run setup is no longer lost**: links clicked before or while the setup is open start once it is done, and the usual start-up checks (requirements, updates, duplicates) now also run when the Nexus key was refused at setup.
+- **Texts**: the last activity-log lines that said "mod(s)", "step(s)", "file(s)" or "path(s)" use the right singular or plural form.
+
 ## 1.0.0-beta.4
 
 - **A file from a Nexus page you already have a mod of is replaced only when it is certain**: 1.0.0-beta.3 still replaced a mod without asking when an update was merely on offer for it and you downloaded that file from the page yourself, or when the author had uploaded a variant as "a new version" of another file that is still offered. Now only UPDATE and UPDATE ALL replace on your word; a download from the page replaces a mod when the old file is gone from the page's current files or the new one carries the same name, and otherwise comes in as a mod of its own. AFTERLIFE no longer asks about an old file whose newer version is on the page under the same name.
