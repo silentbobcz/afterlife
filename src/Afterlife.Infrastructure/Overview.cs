@@ -30,7 +30,11 @@ public sealed record RequirementStatus(string Capability, string Name, string St
     public string? NexusUrl { get; init; }
 }
 
-public sealed record ConflictInfo(string Path, string? WinnerName, bool ThisModWins, IReadOnlyList<string> Providers);
+/// <summary>
+/// One conflicting file of a mod. <paramref name="WinnerId"/> is the package that wins it now; null when the winner
+/// is held back (then <paramref name="WinnerName"/> is null too).
+/// </summary>
+public sealed record ConflictInfo(string Path, string? WinnerName, bool ThisModWins, IReadOnlyList<string> Providers, string? WinnerId = null);
 
 public sealed record InstallMapLine(string Folder, string Summary);
 
@@ -503,7 +507,7 @@ public static class OverviewBuilder
         string Name(string id) => byId.TryGetValue(id, out var x) ? x.ModName : id;
         var list = new List<ConflictInfo>();
         foreach (var f in lookup.ConflictFilesOf(p.PackageId))
-            list.Add(new ConflictInfo(f.Path, Name(f.OwnerPackageId), f.OwnerPackageId == p.PackageId, f.Providers.Select(Name).ToList()));
+            list.Add(new ConflictInfo(f.Path, Name(f.OwnerPackageId), f.OwnerPackageId == p.PackageId, f.Providers.Select(Name).ToList(), f.OwnerPackageId));
         foreach (var i in issues.Where(i => i.Kind == IssueKind.FileConflict && i.Path is not null))
         {
             if (list.Any(x => string.Equals(x.Path, i.Path, StringComparison.OrdinalIgnoreCase))) continue;
@@ -511,7 +515,7 @@ public static class OverviewBuilder
             var current = lookup.FileAt(key);
             var providers = profile.Entries.Where(e => e.Enabled && byId.TryGetValue(e.PackageId, out var x) && x.Files.Any(ff => GamePath.Parse(ff.Target).Key == key))
                 .Select(e => Name(e.PackageId)).ToList();
-            list.Add(new ConflictInfo(i.Path!, current is null ? null : Name(current.OwnerPackageId), false, providers));
+            list.Add(new ConflictInfo(i.Path!, current is null ? null : Name(current.OwnerPackageId), false, providers, current?.OwnerPackageId));
         }
         return list;
     }

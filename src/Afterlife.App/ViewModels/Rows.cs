@@ -192,8 +192,6 @@ public sealed record RequirementVm(string Name, string Status, Tone Tone, bool S
     public string NameTip => Url is null ? "Copy the name to the clipboard" : "Open its page on Nexus Mods";
 }
 
-public sealed record ConflictVm(string Path, string Detail, bool ThisModWins, ICommand? UseThis, ICommand? LoadBefore = null, string? LoadBeforeLabel = null);
-
 public sealed partial class DetailsVm : ObservableObject
 {
     /// <summary>The page Nexus gave, else built from the mod number, else a search by name.</summary>
@@ -251,20 +249,7 @@ public sealed partial class DetailsVm : ObservableObject
         MissingRequirements = o.Requirements.Where(r => r.CanOverride && r.ProviderPackageId is null).ToList();
         OverrideCommand = new AsyncRelayCommand(() => main.OverrideRequirementsAsync(p.PackageId, MissingRequirements.Select(r => r.Capability).ToList()));
 
-        Conflicts = o.Conflicts.Select(c => new ConflictVm(
-            c.Path,
-            c.ThisModWins ? $"this mod wins · also in {string.Join(", ", c.Providers.Where(n => n != p.ModName))}"
-                          : $"now from {c.WinnerName ?? "nobody (held back)"} · provided by {string.Join(", ", c.Providers)}",
-            c.ThisModWins,
-            c.ThisModWins ? null : new AsyncRelayCommand(() => main.SetWinnerAsync(c.Path, p.PackageId)),
-            // only .archive files of archive/pc/mod follow the load order; the winner must be a mod that can sit next to this one
-            c.ThisModWins || !LoadOrder.IsOrderedArchive(c.Path) || main.LoadBeforeTarget(p.PackageId, c.WinnerName) is null ? null
-                : new AsyncRelayCommand(() => main.LoadBeforeAsync(p.PackageId, main.LoadBeforeTarget(p.PackageId, c.WinnerName)?.PackageId ?? "")),
-            c.WinnerName is null ? null : "LOAD BEFORE " + c.WinnerName)).ToList();
-
-        var losing = o.Conflicts.Where(c => !c.ThisModWins).Select(c => c.Path).ToList();
-        UseThisForAllCommand = losing.Count > 1 ? new AsyncRelayCommand(() => main.SetWinnersAsync(losing, p.PackageId, p.ModName)) : null;
-        UseThisForAllLabel = $"USE THIS MOD FOR ALL {losing.Count} FILES";
+        ConflictsTab = new ConflictsVm(o, main);
 
         InstallMap = o.InstallMap.Select(l => new LineVm(l.Folder, l.Summary)).ToList();
         Files = p.Files.Select(f => f.Target).ToList();
@@ -366,9 +351,8 @@ public sealed partial class DetailsVm : ObservableObject
     public IReadOnlyList<RequirementVm> Requirements { get; }
     public IReadOnlyList<RequirementStatus> MissingRequirements { get; }
     public bool CanOverride => MissingRequirements.Count > 0 && Overview.Wanted;
-    public IReadOnlyList<ConflictVm> Conflicts { get; }
-    public ICommand? UseThisForAllCommand { get; }
-    public string UseThisForAllLabel { get; }
+    /// <summary>The Conflicts tab, grouped by the mod that wins each file.</summary>
+    public ConflictsVm ConflictsTab { get; }
     public IReadOnlyList<LineVm> InstallMap { get; }
     public IReadOnlyList<string> Files { get; }
     public IReadOnlyList<FileFolderVm> FileFolders { get; }
@@ -382,14 +366,11 @@ public sealed partial class DetailsVm : ObservableObject
     };
     public IReadOnlyList<LineVm> Issues { get; }
     public bool HasRequirements => Requirements.Count > 0;
-    public bool HasConflicts => Conflicts.Count > 0;
+    public bool HasConflicts => ConflictsTab.HasConflicts;
     public bool HasIssues => Issues.Count > 0;
     public string RequirementsHeader => (Requirements.Count + ExtraRequirements.Count) == 0
         ? (Overview.Nexus is null ? "No requirements found in the files. Link the mod to Nexus to read its page too." : "No requirements found in the files or on the Nexus page.")
         : Overview.Nexus is null ? "Found in the files. Link the mod to Nexus to read its page too." : "Found in the files and on the Nexus page. Click a name to open it on Nexus.";
-    public string ConflictsHeader => Conflicts.Count == 0
-        ? "No direct file conflicts. Archive contents are not analyzed."
-        : "Same file path in more than one mod. Archive contents are not analyzed.";
     public ICommand OverrideCommand { get; }
     /// <summary>Files already in the game at this mod's paths, with REPLACE and DISCARD IMPORT.</summary>
     public IReadOnlyList<string> ForeignPaths { get; }

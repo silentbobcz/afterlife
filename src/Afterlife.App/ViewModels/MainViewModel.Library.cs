@@ -157,12 +157,12 @@ public sealed partial class MainViewModel
         await RefreshAsync();
     });
 
-    /// <summary>This mod wins every conflict it has, with one click.</summary>
-    public Task SetWinnersAsync(IReadOnlyList<string> paths, string packageId, string name) => RunUiAsync(async () =>
+    /// <summary>This mod wins the given conflicts (all of them, or the files of one winner), with one click.</summary>
+    public Task SetWinnersAsync(IReadOnlyList<string> paths, string packageId, string name, string? status = null) => RunUiAsync(async () =>
     {
         await _host.RunAsync(c => c.UpdateSelected(p => paths.Aggregate(p, (acc, path) => acc.WithWinner(GamePath.Parse(path).Key, packageId))));
         await RefreshAsync();
-        Say($"{name} now wins {paths.Count} conflicting {Plural.Word(paths.Count, "file")}. Apply to update the game.", Tone.Info);
+        Say(status ?? $"{name} now wins {paths.Count} conflicting {Plural.Word(paths.Count, "file")}. Apply to update the game.", Tone.Info);
     });
 
     public Task SetWinnerAsync(string path, string packageId) => RunUiAsync(async () =>

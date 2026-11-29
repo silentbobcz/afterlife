@@ -31,6 +31,7 @@
                 <ResourceDictionary Source="Views/LoadList.xaml" />
                 <ResourceDictionary Source="Views/ToolsMenu.xaml" />
                 <ResourceDictionary Source="Views/Redscript.xaml" />
+                <ResourceDictionary Source="Views/Conflicts.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <DataTemplate DataType="{x:Type vm:CollectionChapterVm}">
@@ -1186,32 +1187,9 @@
                                         Command="{Binding OverrideCommand}" Content="Enable anyway (override)" Visibility="{Binding CanOverride, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
 
-                            <!-- Conflicts -->
-                            <StackPanel Visibility="{Binding IsConflicts, Converter={StaticResource BoolToVis}}">
-                                <TextBlock Margin="0,0,0,8" Style="{StaticResource Meta}" Text="{Binding ConflictsHeader}" />
-                                <!-- one click for the whole mod -->
-                                <Button Margin="0,0,0,10" HorizontalAlignment="Left" Style="{StaticResource PrimaryButton}" Command="{Binding UseThisForAllCommand}" Content="{Binding UseThisForAllLabel}"
-                                        Visibility="{Binding UseThisForAllCommand, Converter={StaticResource NullToVis}}" />
-                                <ItemsControl ItemsSource="{Binding Conflicts}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type vm:ConflictVm}">
-                                            <Border Margin="0,0,0,6" Padding="12,8" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1">
-                                                <StackPanel>
-                                                    <TextBlock Style="{StaticResource Mono}" Text="{Binding Path}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" />
-                                                    <TextBlock Margin="0,2,0,0" Style="{StaticResource Meta}" Text="{Binding Detail}" />
-                                                    <StackPanel Margin="0,6,0,0" Orientation="Horizontal">
-                                                        <Button Style="{StaticResource AccentButton}" Command="{Binding UseThis}" Content="USE THIS MOD"
-                                                                Visibility="{Binding UseThis, Converter={StaticResource NullToVis}}" />
-                                                        <Button Margin="8,0,0,0" MaxWidth="360" Style="{StaticResource AccentButton}" Command="{Binding LoadBefore}" Content="{Binding LoadBeforeLabel}"
-                                                                ToolTip="Moves this mod just before the mod that wins this file in the load order (into its category if it has another one)"
-                                                                Visibility="{Binding LoadBefore, Converter={StaticResource NullToVis}}" />
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </Border>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
+                            <!-- Conflicts: grouped by the mod that wins each file (Views/Conflicts.xaml) -->
+                            <ContentControl Content="{Binding ConflictsTab}" ContentTemplate="{StaticResource ConflictsTabTemplate}" Focusable="False"
+                                            Visibility="{Binding IsConflicts, Converter={StaticResource BoolToVis}}" />
                         </StackPanel>
                         </ScrollViewer>
 
