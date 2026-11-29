@@ -213,6 +213,7 @@ public sealed class LibraryService
             {
                 kept.Add((name, ex.Message.Contains("deployed") ? "still in the game; apply first, then delete" : ex.Message));
             }
+            catch (IOException ex) { kept.Add((name, ex.Message)); } // its folder is in use: the package stays in the library
         }
         return (deleted, kept);
     }
@@ -289,7 +290,7 @@ public sealed class LibraryService
         foreach (var id in ids)
         {
             try { Packages.Delete(id); deleted.Add(names[id]); }
-            catch (InvalidOperationException ex) { kept.Add((names[id], ex.Message)); }
+            catch (Exception ex) when (ex is InvalidOperationException or IOException) { kept.Add((names[id], ex.Message)); } // IOException: its folder is in use, the package stays in the library
         }
         var gone = ids.Where(id => Store.GetPackage(id) is null).ToList();
         var leftovers = _ctx.Scanner.MoveRuntimeLeftovers(gone, names);

@@ -273,6 +273,7 @@ public sealed class FixerService
                 // still in the game or wanted by a profile: it goes after the next apply
                 try { _ctx.Library.RemoveFromLibrary(packageId); }
                 catch (InvalidOperationException) { }
+                catch (IOException) { } // its folder is in use right now: it goes at the next start
             }
             if (Store.GetMeta(LastKey + id) is not { } json) continue;
             FixerResult r;

@@ -29,11 +29,15 @@ public sealed partial class MainViewModel
         // a download would write into the folder being moved. The guard is set in the same UI turn as the check above,
         // so it also covers the plan and the question; the waiting links start after the move's own message.
         _links.BeginMove();
-        string? moved = null;
-        IReadOnlyList<string> waiting;
+        string? moved;
         try { moved = await MoveLibraryGuardedAsync(vm, folder); }
-        finally { waiting = _links.EndMove(_host.IsOpen); }
-        await LinksAfterMoveAsync(vm, moved, waiting);
+        catch
+        {
+            // an unexpected failure must not lose the links the gate held: they start against the library open now
+            _ = HandlePendingLinksAsync(_links.EndMove(_host.IsOpen));
+            throw;
+        }
+        await LinksAfterMoveAsync(vm, moved, _links.EndMove(_host.IsOpen));
     }
 
     /// <summary>The move itself, behind the link guard. Returns its message when the library was moved, null when it was not (Settings says why).</summary>

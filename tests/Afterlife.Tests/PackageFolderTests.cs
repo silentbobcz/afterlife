@@ -187,7 +187,7 @@ public class PackageFolderTests
         var a = t.ImportZip("A", (FileA, "a"));
         var root = t.C.Library.PackageRoot(a.PackageId);
         var precious = FolderLink.Precious(t);
-        if (!FolderLink.TryMake(Path.Combine(root, "files", "link"), Path.GetDirectoryName(precious)!)) return;
+        if (!FolderLink.TryMake(Path.Combine(root, "files", "link"), Path.GetDirectoryName(precious)!)) { Assert.False(OperatingSystem.IsWindows(), "mklink /J could not make the junction"); return; }
 
         Assert.Equal(1, Storage.SizeOf(root));
 
@@ -211,7 +211,7 @@ public class PackageFolderTests
         var batchDir = Path.Combine(q.Root, first.BatchId!);
         var size = Storage.SizeOf(batchDir);
         Assert.True(size > 0);
-        if (!FolderLink.TryMake(Path.Combine(batchDir, "files", "link"), Path.GetDirectoryName(precious)!)) return;
+        if (!FolderLink.TryMake(Path.Combine(batchDir, "files", "link"), Path.GetDirectoryName(precious)!)) { Assert.False(OperatingSystem.IsWindows(), "mklink /J could not make the junction"); return; }
         Assert.Equal(size, Storage.SizeOf(batchDir));
         Assert.Equal(size, q.PurgeAll());
         Assert.False(Directory.Exists(batchDir));
@@ -236,7 +236,7 @@ public class PackageFolderTests
         Directory.CreateDirectory(Path.Combine(temp, "job"));
         File.WriteAllText(Path.Combine(temp, "job", "part.bin"), "12345");
         var precious = FolderLink.Precious(t);
-        if (!FolderLink.TryMake(Path.Combine(temp, "job", "link"), Path.GetDirectoryName(precious)!)) return;
+        if (!FolderLink.TryMake(Path.Combine(temp, "job", "link"), Path.GetDirectoryName(precious)!)) { Assert.False(OperatingSystem.IsWindows(), "mklink /J could not make the junction"); return; }
 
         Assert.Equal(5, Storage.SizeOf(temp));
         Assert.Equal(5, Storage.Empty(temp));
