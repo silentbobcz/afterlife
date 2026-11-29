@@ -14,10 +14,14 @@ public sealed record RemovalResult(string? BatchId, int Moved, IReadOnlyList<str
 /// <summary>
 /// Moves files that AFTERLIFE does not manage out of the game into <c>library/removed/&lt;batch&gt;</c>,
 /// So that "remove" is always reversible. Copy → verify hash → delete original; the manifest is written first,
-/// So after a crash every file is still in the game, in the quarantine, or in both.
+/// So after a crash every file is still in the game, in the quarantine, or in both. A file that really leaves the
+/// game goes by one rename instead when the library is on the same volume (<see cref="SameVolumeMove"/>).
 /// </summary>
-public sealed class Quarantine(LibraryPaths lib, IFileOps fs)
+/// <param name="rename">Replaces the rename step; a test passes one that returns false to force the copy path.</param>
+public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, string, FileMeta, bool>? rename = null)
 {
+    private readonly Func<string, string, FileMeta, bool> _rename = rename ?? SameVolumeMove.TryRename;
+
     public string Root => lib.Removed;
 
     private string BatchDir(string id) => Path.Combine(Root, id);
@@ -62,12 +66,14 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs)
         var id = $"{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid().ToString("N")[..6]}";
         var files = new List<RemovedFile>();
         var skipped = new List<string>();
+        var hashedAt = new Dictionary<string, FileMeta>(StringComparer.Ordinal); // size and write time read before the hash
         foreach (var p in paths)
         {
             var os = p.ToOsPath(gameRoot);
             fs.EnsureNoReparsePoints(gameRoot, os);
             var meta = fs.GetMeta(os);
             if (meta is null) { skipped.Add(p.Value); continue; }
+            hashedAt[p.Value] = meta;
             files.Add(new RemovedFile(p.Value, fs.Hash(os), meta.Size));
         }
         if (files.Count == 0) return new RemovalResult(null, 0, skipped);
@@ -82,6 +88,14 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs)
             var src = gp.ToOsPath(gameRoot);
             var dst = Stored(id, f.Path);
             Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
+            // Leaving the game for good: one rename when nothing stands in the way. Otherwise (another volume,
+            // a locked file, a file touched since it was hashed) it is still untouched and takes the copy path.
+            if (!keepInGame && _rename(src, dst, hashedAt[f.Path]))
+            {
+                moved++;
+                PruneEmptyDirectories(gameRoot, gp);
+                continue;
+            }
             var tmp = dst + ".tmp";
             if (File.Exists(tmp)) File.Delete(tmp);
             fs.CopyToTemp(src, tmp);
