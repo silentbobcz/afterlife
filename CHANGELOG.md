@@ -6,7 +6,7 @@ All notable changes. Versions follow [semantic versioning](https://semver.org/);
 
 - **Moving files to Removed is much faster on the same disk**: when the library sits on the same disk as the game, files you take out of the game (Scan manual mods, leftovers, files of a deleted mod) are moved in one step instead of being copied and checked three times, so tens of gigabytes take a fraction of the time. On another disk, or when a file is locked or changed meanwhile, AFTERLIFE falls back to the careful copy as before; restoring works the same.
 - **Mod Manager Download during the first-run setup is no longer lost**: links clicked before or while the setup is open start once it is done, and the usual start-up checks (requirements, updates, duplicates) now also run when the Nexus key was refused at setup.
-- **Texts**: the last activity-log lines that said "mod(s)", "step(s)", "file(s)" or "path(s)" use the right singular or plural form.
+- **Texts**: the last messages that said "mod(s)", "step(s)", "file(s)" or "path(s)" use the right singular or plural form.
 
 ## 1.0.0-beta.4
 
