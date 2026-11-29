@@ -38,7 +38,7 @@ function check(from, link, what) {
 const pages = fs.readdirSync(dist).filter(f => f.endsWith('.html'));
 let links = 0;
 for (const page of pages) {
-  const html = fs.readFileSync(path.join(dist, page), 'utf8').replace(/<script[\s\S]*?<\/script>/g, '');
+  const html = fs.readFileSync(path.join(dist, page), 'utf8').replace(/(<script[^>]*>)[\s\S]*?<\/script>/g, '$1</script>'); // a script's src is checked, its code is not
   for (const m of html.matchAll(/\s(href|src)="([^"]*)"/g)) { links++; check(page, m[2], m[1]); }
 }
 

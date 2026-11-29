@@ -3,6 +3,11 @@
   "private": true,
   "type": "module",
   "description": "Builds the AFTERLIFE guide website from the Markdown files of the repository.",
-  "scripts": { "build": "node build.mjs && node check-links.mjs" },
-  "dependencies": { "marked": "15.0.12" }
+  "scripts": {
+    "build": "node build.mjs && pagefind --site dist && node check-links.mjs"
+  },
+  "dependencies": {
+    "marked": "15.0.12",
+    "pagefind": "1.6.0"
+  }
 }
