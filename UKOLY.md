@@ -1,11 +1,11 @@
 # AFTERLIFE: what waits for you
 
 Last change: 29 November 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A45 B15 C16 D8 · packages S5 O45 F12
+Next free numbers: A45 B15 C16 D8 · packages S6 O46 F13
 
 **State (29 November):** the last release is **1.0.0-beta.8** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.8>), batches 6 to 9 (beta.5 to beta.7 were never released; their notes are in the release). `main` is pushed, the website is rebuilt. Na Nexus nahraj Offline zip z `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.8-Nexus` podle `file-upload.txt` a changelog z `changelog-nexus.txt`. The test build of the same code is unpacked to `D:/_AI/afterlife/sestaveni/AFTERLIFE` (each new one replaces the previous one); your library folder is shown in Settings → 01 Game & library. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** batch 9 is closed (`archiv/FRONTA-9-davka.md`). Dávka neběží; připomínky čekají v `D:/_AI/afterlife/ZASOBNIK.md`.
+**Queue for the models:** batch 10 is built: [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`), packages F12, O45, S5; the start sentence is in its section "How to start".
 
 ## A. Try
 
@@ -44,7 +44,11 @@ Next free numbers: A45 B15 C16 D8 · packages S5 O45 F12
 
 ## Queue for the models
 
-Batch 9 closed on 29 November; the next batch is built from the backlog.
+| # | Model | What | State |
+|---|---|---|---|
+| F12 | sub-Fable | Conflicts: empty Conflict filter, USE THIS MOD that does not take | ☐ waits |
+| O45 | sub-Opus | `RefreshCommand`, first-run setup over the version check | ☐ waits |
+| S5 | sub-Sonnet | CI actions off Node.js 20 | ☐ waits |
 
 ## Done
 
@@ -52,6 +56,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | Batch 10 built from the backlog: F12, O45, S5. |
 | 29 Nov | 1.0.0-beta.8 released on GitHub (owner's "vydej"); the release notes also carry beta.5–7. Offline zip and Nexus texts in `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.8-Nexus`; a test build of the same commit is in `D:/_AI/afterlife/sestaveni/AFTERLIFE`. A24–A44 can be tried; A33 and A41 are on the web now. |
 | 29 Nov | Batch 9 made and closed (`archiv/FRONTA-9-davka.md`), merged into the local `main` as 1.0.0-beta.8: F11, O40, O41, O42, O43, O44; CI green (617 tests). The final check found a FOMOD regression for collection choices and a misplaced PRIVACY paragraph; both fixed. Steps in A38, A41–A44; the open question is C15. |
 | 29 Nov | O44 added to batch 9 (owner's order): AFTERLIFE checks GitHub for a newer version, a switch (on in the full edition, off in Offline) and CHECK NOW in Settings, a mark next to CORE MODS. |
