@@ -171,14 +171,14 @@ public class ConflictGroupingTests
     public void The_overview_gives_the_winner_id_and_win_all_changes_only_that_group()
     {
         using var t = new TestEnv();
-        var a = t.ImportZip("A", ("archive/pc/mod/one.archive", "A"), ("r6/tweaks/two.yaml", "A"));
-        var c = t.ImportZip("C", ("r6/tweaks/three.yaml", "C"));
-        var b = t.ImportZip("B", ("archive/pc/mod/one.archive", "B"), ("r6/tweaks/two.yaml", "B"), ("r6/tweaks/three.yaml", "B"));
+        var a = t.ImportZip("A", ("archive/pc/mod/one.archive", "A"), ("archive/pc/mod/two.archive", "A"));
+        var c = t.ImportZip("C", ("archive/pc/mod/three.archive", "C"));
+        var b = t.ImportZip("B", ("archive/pc/mod/one.archive", "B"), ("archive/pc/mod/two.archive", "B"), ("archive/pc/mod/three.archive", "B"));
         foreach (var p in new[] { a, b, c }) t.C.SetEnabled(p.PackageId, true);
         t.C.UpdateSelected(p => p
             .WithWinner(GamePath.Parse("archive/pc/mod/one.archive").Key, a.PackageId)
-            .WithWinner(GamePath.Parse("r6/tweaks/two.yaml").Key, a.PackageId)
-            .WithWinner(GamePath.Parse("r6/tweaks/three.yaml").Key, c.PackageId));
+            .WithWinner(GamePath.Parse("archive/pc/mod/two.archive").Key, a.PackageId)
+            .WithWinner(GamePath.Parse("archive/pc/mod/three.archive").Key, c.PackageId));
 
         var groups = ConflictGrouping.Group(OverviewBuilder.Build(t.C).Mods.Single(m => m.Package.PackageId == b.PackageId).Conflicts);
         Assert.Equal([a.PackageId, c.PackageId], groups.Select(g => g.WinnerId));
@@ -190,7 +190,7 @@ public class ConflictGroupingTests
         var after = ConflictGrouping.Group(OverviewBuilder.Build(t.C).Mods.Single(m => m.Package.PackageId == b.PackageId).Conflicts);
         Assert.Equal([ConflictGroupKind.OtherMod, ConflictGroupKind.ThisMod], after.Select(g => g.Kind));
         Assert.Equal(c.PackageId, after[0].WinnerId);
-        Assert.Equal(["r6/tweaks/three.yaml"], after[0].Paths);
+        Assert.Equal(["archive/pc/mod/three.archive"], after[0].Paths);
         Assert.Equal(paths, after[1].Paths);
     }
 }
