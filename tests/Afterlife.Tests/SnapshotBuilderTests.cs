@@ -1,0 +1,150 @@
+using Afterlife.Core;
+
+namespace Afterlife.Tests;
+
+/// <summary>
+/// The snapshot reuses the path groups of the last exclusion round for its desired files. These tests compare the
+/// result with the desired files grouped again from the included packages, the way the builder used to do it.
+/// </summary>
+public class SnapshotBuilderTests
+{
+    private const string CapA = "test.cap.a";
+    private const string CapB = "test.cap.b";
+    private const string CapExternal = "test.cap.external";
+    private const string CapMissing = "test.cap.missing";
+    private const string SharedArchiveKey = "ARCHIVE/PC/MOD/SHARED.ARCHIVE";
+    private const string TweakKey = "R6/TWEAKS/G.YAML";
+    private const string SharedTextKey = "SHARED/X.TXT";
+
+    private static PackageFile F(string target, string hash, long size = 10) =>
+        new("files/" + target, target, hash, size);
+
+    private static PackageManifest Package(string id, PackageFile[] files, string[]? provides = null,
+        string[]? requires = null, string? layerOf = null) =>
+        new(id, "mod" + id, "Mod " + id, "1.0", PackageOrigin.Manual, layerOf, "d", files,
+            provides ?? Array.Empty<string>(), (requires ?? Array.Empty<string>()).Select(c => new RequirementSpec(c, true, "test", "test")).ToList());
+
+    /// <summary>
+    /// A library with every case the exclusion loop knows: a conflict decided by the incumbent owner, an unresolved
+    /// conflict with different letter case, a path rule, the same content from two mods, a layer whose mod falls out,
+    /// a requirement that falls out with its provider, an override, an external capability, archives.
+    /// </summary>
+    private static Dictionary<string, PackageManifest> Library() => new[]
+    {
+        Package("A", [F("r6/scripts/a.reds", "hA"), F("archive/pc/mod/a.archive", "hA2")], provides: [CapA]),
+        Package("B", [F("shared/x.txt", "hB"), F("archive/pc/mod/b.archive", "hB2")], provides: [CapB], requires: [CapA]),
+        Package("C", [F("shared/X.TXT", "hC"), F("Archive/pc/mod/Zeta.archive", "hC2")]),
+        Package("D", [F("r6/scripts/d.reds", "hD")], requires: [CapB]),
+        Package("E", [F("bin/x64/same.dll", "hSame", 20)]),
+        Package("F", [F("bin/x64/same.dll", "hSame", 20), F("archive/pc/mod/alpha.archive", "hF")]),
+        Package("G", [F("r6/tweaks/g.yaml", "hG")]),
+        Package("H", [F("r6/tweaks/g.yaml", "hH"), F("r6/tweaks/h.yaml", "hH2")]),
+        Package("K", [F("archive/pc/mod/shared.archive", "hJ", 30)]),
+        Package("I", [F("archive/pc/mod/shared.archive", "hI", 31)]),
+        Package("J", [F("archive/pc/mod/shared.archive", "hJ", 30)]),
+        Package("L", [F("shared/l.txt", "hL")], layerOf: "modC"),
+        Package("M", [F("r6/scripts/m.reds", "hM")], layerOf: "modA"),
+        Package("N", [F("red4ext/plugins/n.dll", "hN")], requires: [CapMissing]),
+        Package("O", [F("r6/scripts/o.reds", "hO")], requires: [CapExternal]),
+        Package("P", [F("shared/x.txt", "hP")]),
+    }.ToDictionary(p => p.PackageId);
+
+    private static ProfileState Profile()
+    {
+        var profile = ProfileState.Create("test", "Test");
+        foreach (var id in new[] { "A", "B", "C", "D", "E", "F", "G", "H", "K", "I", "J", "L", "M", "N", "O" })
+            profile = profile.WithEntry(id, true);
+        return profile
+            .WithEntry("P", false)
+            .WithEntry("Q", true)
+            .WithWinner(TweakKey, "G")
+            .WithOverride("N", CapMissing);
+    }
+
+    private static SnapshotInputs Inputs(ProfileState profile, IReadOnlyDictionary<string, string>? incumbents = null) =>
+        new(profile, Library(), new HashSet<string> { CapExternal },
+            incumbents ?? new Dictionary<string, string> { [SharedArchiveKey] = "J" }, ["unmanaged.archive"]);
+
+    [Fact]
+    public void Desired_files_match_the_files_grouped_again_from_the_included_mods()
+    {
+        var input = Inputs(Profile());
+        var snapshot = SnapshotBuilder.Build(input, "s1");
+
+        Assert.Equal(Describe(OldDesiredFiles(input, snapshot)), Describe(snapshot.Files));
+
+        // The library really went through several rounds: incumbent conflict, case conflict, orphan layer, requirement.
+        Assert.Equal(["I", "B", "C", "L", "D"], snapshot.ExcludedPackages);
+        Assert.Equal(["A", "E", "F", "G", "H", "K", "J", "M", "N", "O"], snapshot.IncludedPackages);
+        var expectedIssues = new List<(IssueKind Kind, string? PackageId)>
+        {
+            (IssueKind.MissingPackage, "Q"),
+            (IssueKind.FileConflict, "I"),
+            (IssueKind.FileConflict, "B"),
+            (IssueKind.FileConflict, "C"),
+            (IssueKind.MissingRequirement, "D"),
+            (IssueKind.EnabledWithOverride, "N"),
+            (IssueKind.ArchiveContentsNotAnalyzed, null),
+        };
+        Assert.Equal(expectedIssues, snapshot.Issues.Select(i => (i.Kind, i.PackageId)).ToList());
+
+        var shared = snapshot.Files.Single(f => f.Path == "archive/pc/mod/shared.archive");
+        Assert.Equal("J", shared.OwnerPackageId);
+        Assert.Equal(["K", "J"], shared.Providers);
+        Assert.Equal("G", snapshot.Files.Single(f => f.Path == "r6/tweaks/g.yaml").OwnerPackageId);
+        Assert.Equal(["E", "F"], snapshot.Files.Single(f => f.Path == "bin/x64/same.dll").Providers);
+    }
+
+    [Fact]
+    public void Desired_files_match_the_old_grouping_in_other_libraries()
+    {
+        var variants = new List<SnapshotInputs>
+        {
+            // The case conflict decided by a path rule: B, C, the layer of C and D stay in.
+            Inputs(Profile().WithWinner(SharedTextKey, "C")),
+            // No incumbent owner: the whole shared archive group falls out.
+            Inputs(Profile(), new Dictionary<string, string>()),
+            // A custom archive order, so the modlist is built from the reused files too.
+            Inputs(Profile() with
+            {
+                ArchiveOrder = new ArchiveOrderSettings(true, ["Zeta.archive", "shared.archive", "a.archive"], true, false),
+            }),
+            // Nothing enabled.
+            Inputs(ProfileState.Create("empty", "Empty")),
+        };
+
+        foreach (var input in variants)
+        {
+            var snapshot = SnapshotBuilder.Build(input, "s");
+            Assert.Equal(Describe(OldDesiredFiles(input, snapshot)), Describe(snapshot.Files));
+        }
+    }
+
+    private static List<string> Describe(IEnumerable<DesiredFile> files) =>
+        files.Select(f => $"{f.Path}|{f.Hash}|{f.Size}|{f.OwnerPackageId}|{f.StoredPath}|{string.Join(",", f.Providers)}").ToList();
+
+    /// <summary>The desired files as the builder computed them before reusing the groups: grouped and sorted again.</summary>
+    private static List<DesiredFile> OldDesiredFiles(SnapshotInputs input, DeploymentSnapshot snapshot)
+    {
+        var profile = input.Profile;
+        var included = snapshot.IncludedPackages.Select(id => input.Packages[id]).ToList();
+        var order = included.Select((p, i) => (p.PackageId, i)).ToDictionary(x => x.PackageId, x => x.i);
+        var files = new List<DesiredFile>();
+        foreach (var g in included
+                     .SelectMany(p => p.Files.Select(f => (Pkg: p, File: f)))
+                     .GroupBy(x => x.File.Target.ToUpperInvariant(), StringComparer.Ordinal)
+                     .OrderBy(g => g.Key, StringComparer.Ordinal))
+        {
+            (PackageManifest Pkg, PackageFile File) winner;
+            if (profile.PathWinners.TryGetValue(g.Key, out var w) && g.Any(x => x.Pkg.PackageId == w))
+                winner = g.First(x => x.Pkg.PackageId == w);
+            else if (input.IncumbentOwners.TryGetValue(g.Key, out var inc) && g.Any(x => x.Pkg.PackageId == inc))
+                winner = g.First(x => x.Pkg.PackageId == inc);
+            else
+                winner = g.OrderBy(x => order[x.Pkg.PackageId]).First();
+            var providers = g.Where(x => x.File.Hash == winner.File.Hash).Select(x => x.Pkg.PackageId).Distinct().ToList();
+            files.Add(new DesiredFile(winner.File.Target, winner.File.Hash, winner.File.Size, winner.Pkg.PackageId, winner.File.StoredPath, providers));
+        }
+        return files;
+    }
+}

@@ -51,13 +51,13 @@ public static class SnapshotBuilder
             return new DeploymentSnapshot(snapshotId, profile.Id, profile.Revision, [], [], [], null, false, []);
 
         var candidates = CollectCandidates(input, issues);
-        var excluded = ExcludeBlocked(input, candidates);
+        var (excluded, pathGroups) = ExcludeBlocked(input, candidates);
 
         var included = candidates.Where(p => !excluded.ContainsKey(p.PackageId)).ToList();
         issues.AddRange(excluded.Values.Where(i => i.Severity != Severity.Info));
 
         AddOverrideWarnings(input, included, issues);
-        var files = DesiredFiles(input, included);
+        var files = DesiredFiles(input, included, pathGroups);
 
         // Archive order (modlist.txt) only when the profile explicitly asks for it.
         var ao = profile.ArchiveOrder;
@@ -85,19 +85,24 @@ public static class SnapshotBuilder
     /// <summary>
     /// Excludes packages until the rest is consistent; each round runs the checks in order and starts again
     /// after the first check that excluded something. Keys keep the order of exclusion.
+    /// The path groups returned are those of the last round: nothing changed in it, so every check ran and its
+    /// active packages are exactly the included ones, in the same order; <see cref="DesiredFiles"/> reuses them.
     /// </summary>
-    private static Dictionary<string, Issue> ExcludeBlocked(SnapshotInputs input, List<PackageManifest> candidates)
+    private static (Dictionary<string, Issue> Excluded, List<IGrouping<string, (PackageManifest Pkg, PackageFile File, string Key)>> PathGroups)
+        ExcludeBlocked(SnapshotInputs input, List<PackageManifest> candidates)
     {
         var excluded = new Dictionary<string, Issue>();
+        // Overwritten in every round that reaches the file check; the last round always reaches it.
+        List<IGrouping<string, (PackageManifest Pkg, PackageFile File, string Key)>> pathGroups = [];
         bool changed = true;
         while (changed)
         {
             var active = candidates.Where(p => !excluded.ContainsKey(p.PackageId)).ToList();
             changed = ExcludeOrphanLayers(active, excluded)
                 || ExcludeMissingRequirements(input, active, excluded)
-                || ExcludeFileConflicts(input, active, excluded);
+                || ExcludeFileConflicts(input, active, excluded, out pathGroups);
         }
-        return excluded;
+        return (excluded, pathGroups);
     }
 
     /// <summary>User layers (captured changes) only apply while their base mod is active.</summary>
@@ -137,14 +142,19 @@ public static class SnapshotBuilder
         return changed;
     }
 
-    /// <summary>Direct path conflicts; stops after the first path that excluded a package.</summary>
-    private static bool ExcludeFileConflicts(SnapshotInputs input, List<PackageManifest> active, Dictionary<string, Issue> excluded)
+    /// <summary>
+    /// Direct path conflicts; stops after the first path that excluded a package. <paramref name="groups"/> gets the
+    /// files of <paramref name="active"/> grouped by upper-cased target, in ordinal key order.
+    /// </summary>
+    private static bool ExcludeFileConflicts(SnapshotInputs input, List<PackageManifest> active, Dictionary<string, Issue> excluded,
+        out List<IGrouping<string, (PackageManifest Pkg, PackageFile File, string Key)>> groups)
     {
         var changed = false;
-        var groups = active
+        groups = active
             .SelectMany(p => p.Files.Select(f => (Pkg: p, File: f, Key: f.Target.ToUpperInvariant())))
             .GroupBy(x => x.Key, StringComparer.Ordinal)
-            .OrderBy(g => g.Key, StringComparer.Ordinal);
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .ToList();
         foreach (var g in groups)
         {
             if (!ContentDiffers(g)) continue;
@@ -206,18 +216,19 @@ public static class SnapshotBuilder
         }
     }
 
-    /// <summary>Desired files: one winner per path (path rule, then the incumbent owner, then the package order).</summary>
-    private static List<DesiredFile> DesiredFiles(SnapshotInputs input, List<PackageManifest> included)
+    /// <summary>
+    /// Desired files: one winner per path (path rule, then the incumbent owner, then the package order).
+    /// <paramref name="pathGroups"/> are the files of <paramref name="included"/> as the last exclusion round grouped them.
+    /// </summary>
+    private static List<DesiredFile> DesiredFiles(SnapshotInputs input, List<PackageManifest> included,
+        List<IGrouping<string, (PackageManifest Pkg, PackageFile File, string Key)>> pathGroups)
     {
         var profile = input.Profile;
         var order = included.Select((p, i) => (p.PackageId, i)).ToDictionary(x => x.PackageId, x => x.i);
-        var files = new List<DesiredFile>();
-        foreach (var g in included
-                     .SelectMany(p => p.Files.Select(f => (Pkg: p, File: f)))
-                     .GroupBy(x => x.File.Target.ToUpperInvariant(), StringComparer.Ordinal)
-                     .OrderBy(g => g.Key, StringComparer.Ordinal))
+        var files = new List<DesiredFile>(pathGroups.Count);
+        foreach (var g in pathGroups)
         {
-            (PackageManifest Pkg, PackageFile File) winner;
+            (PackageManifest Pkg, PackageFile File, string Key) winner;
             if (profile.PathWinners.TryGetValue(g.Key, out var w) && g.Any(x => x.Pkg.PackageId == w))
                 winner = g.First(x => x.Pkg.PackageId == w);
             else if (input.IncumbentOwners.TryGetValue(g.Key, out var inc) && g.Any(x => x.Pkg.PackageId == inc))
