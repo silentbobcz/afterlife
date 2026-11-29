@@ -5,7 +5,7 @@ Next free numbers: A34 B15 C13 D8 · packages S4 O37 F9
 
 **State (29 November):** the last release is **1.0.0-beta.4** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.4>). Batch 6 is merged into the local `main` as **1.0.0-beta.5** (faster move to Removed, links from the first-run setup, texts, two refactors), not pushed and not released: write "vydej" to publish it, or "sestavení" for a test build to try A24 to A32. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`): batch 6 is done and archived, only O33 (split of the guide) is left; B14 is answered, so it can start. The start sentence is at the end of that file.
+**Queue for the models:** [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`): batch 7, built 29 November, not started yet (guide split O33, Conflicts tab O34, leftover folders F7, restore by rename F8, O35, O36, 404 page S3). The start sentence is at the end of that file; paste it into a new session with Claude Opus.
 
 ## A. Try
 
@@ -19,6 +19,12 @@ Next free numbers: A34 B15 C13 D8 · packages S4 O37 F9
 | A32 | Taking over a large manual mod is fast (F6) | Test build → Scan manual mods; Removed list | 1. S knihovnou na stejném disku jako hra převezmi nebo odeber velký ručně instalovaný mod (několik GB): má to trvat zhruba jako jedno přečtení souborů a soubory zmizí ze složky hry. 2. Obnov tu dávku ze seznamu Removed: všechny soubory jsou zpátky (obnova pořád kopíruje, je pomalejší). 3. Máš-li knihovnu na jiném disku: totéž pořád funguje, jen pomalu jako dřív. | ☐ waits for a build |
 | A33 | The guide as several pages on the web (O33) | <https://afterlife.silentbob.cz/guide.html> after the push to `main` | Kroky přijdou s předávkou O33 (nové stránky, staré odkazy z aplikace a z FAQ). | ☐ waits for O33 |
 
+## C. Decide (one answer is enough)
+
+| # | What | About | Možnosti | State |
+|---|---|---|---|---|
+| C12 | When `main` is pushed to GitHub | Today `main` goes to GitHub only with a release ("vydej"), because a push also publishes the website; the new rule for claiming packages writes to `main`, and a session in the cloud sees only what is on GitHub. | 1 jako dnes: push jen při vydání, značky převzetí platí jen pro vlákna na tomto počítači (doporučuji: web se nemění bez tvého slova). 2 push po každé sloučené dávce: cloudová vlákna vidí stav, ale web se aktualizuje i s nevydanými věcmi v návodu. | ☐ waits |
+
 ## D. Deliver
 
 | # | What | Where to get it | State |
@@ -29,13 +35,13 @@ Next free numbers: A34 B15 C13 D8 · packages S4 O37 F9
 
 | # | Model | What | State |
 |---|---|---|---|
-| S2 | sub-Sonnet | Five log messages with "(s)" | ✅ done |
-| O29 | sub-Opus | Links from the first-run setup | ✅ done |
-| O30 | sub-Opus | Split two long methods (refactor) | ✅ done |
-| F6 | sub-Fable | Move to Removed by rename on the same disk | ✅ done |
-| O31 | sub-Opus | Previews for B12 and B13 | ✅ done |
-| O32 | sub-Opus | Preview for B14 | ✅ done |
-| O33 | sub-Opus | Split the user guide into eight web pages | ☐ ready (B14 answered) |
+| O33 | sub-Opus | Split the user guide into eight web pages | ☐ waiting (batch 7) |
+| O34 | sub-Opus | Conflicts tab grouped by the winning mod (B12) | ☐ waiting |
+| F7 | sub-Fable | Leftover folders of the library (B13) | ☐ waiting |
+| F8 | sub-Fable | Restore from Removed by rename, safer manifest | ☐ waiting |
+| O35 | sub-Opus | Snapshot groups the files once (E11) | ☐ waiting |
+| O36 | sub-Opus | Leftovers of O29 | ☐ waiting |
+| S3 | sub-Sonnet | A 404 page for the website | ☐ waits for O33 |
 
 ## Done
 
@@ -43,6 +49,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | Batch 7 built from the backlog: O33 (carried over), O34 (B12), F7 (B13), F8, O35, O36, S3. Packages of batch 6 are in `archiv/FRONTA-6-davka.md`. |
 | 29 Nov | B12 decided as recommended (variant 1): the Conflicts tab groups the files by the mod that wins them, with one WIN ALL n AGAINST ‹MOD› and one LOAD BEFORE per group. Code in the next batch (backlog). |
 | 29 Nov | B14 decided, all as recommended: chapters as in section 3 of the plan, the look as in the preview, on a phone the side menu is a full block above the text, the current chapter shows its `##` and `###` sections. O33 can start. |
 | 29 Nov | B13 decided as recommended (variant 1): AFTERLIFE shows leftover folders of the library in Settings with count and size, DELETE LEFTOVERS… asks once with the list and deletes. Code in the next batch (backlog). |

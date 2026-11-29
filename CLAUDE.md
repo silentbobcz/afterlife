@@ -47,6 +47,9 @@ Mod manager for Cyberpunk 2077. C# .NET 10, WPF + CommunityToolkit.Mvvm, SQLite,
 - Reserve numbers for `UKOLY.md` items and `FRONTA.md` packages right away: take them from the "next free" line in
   `main`, commit that line alone to `main`, then write the content (at merge time at the latest). Re-read both files
   right before you write to them; another session may have closed the batch meanwhile.
+- A package marked `▶ running: <who>, <when>` in `FRONTA.md` is done by nobody else. Before you start one, re-read
+  `FRONTA.md` in `main`, set the mark and commit that file alone to `main`; a branch or worktree named after the
+  package (`b7-o34`) also means it is taken. Never remove someone else's mark; ask the owner.
 - Helpers on packages each get a working copy, do not commit and do not write to `FRONTA.md` or `UKOLY.md`. The
   session that started them reads the real diff, runs the checks, writes the handovers and merges. When the batch is
   closed it removes their worktrees (`git worktree remove --force`, `git worktree prune`), never another session's.
