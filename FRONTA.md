@@ -21,12 +21,12 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| F11 | sub-Fable | Library delete: a crash after the rename, a refused delete after the profile entries went | ☐ waits |
-| O40 | sub-Opus | Waiting Nexus links start also when a library opens another way | ☐ waits |
-| O41 | sub-Opus | Split `MainViewModel.Collections.cs` under the size limit | ☐ waits |
-| O42 | sub-Opus | Guide search on the Pagefind Component UI | ☐ waits |
-| O43 | sub-Opus | FOMOD: groups with the same name share one choice | ☐ waits |
-| O44 | sub-Opus | Check for a new AFTERLIFE version (GitHub), switch and CHECK NOW in Settings, mark next to CORE MODS | ☐ waits |
+| F11 | sub-Fable | Library delete: a crash after the rename, a refused delete after the profile entries went | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
+| O40 | sub-Opus | Waiting Nexus links start also when a library opens another way | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
+| O41 | sub-Opus | Split `MainViewModel.Collections.cs` under the size limit | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
+| O42 | sub-Opus | Guide search on the Pagefind Component UI | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
+| O43 | sub-Opus | FOMOD: groups with the same name share one choice | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
+| O44 | sub-Opus | Check for a new AFTERLIFE version (GitHub), switch and CHECK NOW in Settings, mark next to CORE MODS | ▶ running: batch 9 production, Opus, 29 Nov 16:20 |
 | F-check | sub-Fable | Final check of the batch | ☐ waits for F11, O40, O41, O42, O43, O44 |
 
 All six packages can run side by side; O44 and O40 both touch the view model of Settings (O40 `MainViewModel.Settings.cs`, O44 `SettingsVm.cs` and a call in `MainViewModel.Settings.cs`): join O44 after O40 there. Near misses to watch when the patches are joined: F11 and O40 both may touch the code that runs when a library opens; F11 only inside `Afterlife.Infrastructure` (the library check on open), O40 only in the view model (`MainViewModel.Import.cs`, `MainViewModel.Settings.cs`). If F11 needs a call in the view model, it goes into `MainViewModel.Library.cs`, and is joined after O40.
