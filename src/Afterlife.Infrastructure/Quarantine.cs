@@ -9,7 +9,39 @@ public sealed record RemovedBatch(string Id, string Label, DateTimeOffset Remove
     public int Pending => Files.Count(f => !f.Restored);
 }
 
-public sealed record RemovalResult(string? BatchId, int Moved, IReadOnlyList<string> Skipped);
+/// <summary>Why a file of a removed batch did not go back into the game.</summary>
+public enum RestoreSkip
+{
+    /// <summary>Another file with the same name is in the game now.</summary>
+    PlaceTaken,
+    /// <summary>The copy kept in the library is missing or no longer matches what was removed.</summary>
+    StoredCopyBad,
+}
+
+public sealed record SkippedRestore(string Path, RestoreSkip Reason);
+
+public sealed record RemovalResult(string? BatchId, int Moved, IReadOnlyList<string> Skipped)
+{
+    /// <summary>After a restore: every path of <see cref="Skipped"/> with its reason, in the same order. Empty after a removal.</summary>
+    public IReadOnlyList<SkippedRestore> SkippedWhy { get; init; } = [];
+
+    /// <summary>What the window says after a restore: how many files went back and, per reason, which stayed.</summary>
+    public string RestoreMessage(string label)
+    {
+        if (Skipped.Count == 0) return $"{label} is back in the game.";
+        var text = new List<string> { $"Restored {Plural.Of(Moved, "file")}." };
+        void Add(RestoreSkip reason, string one, string many)
+        {
+            var paths = SkippedWhy.Where(s => s.Reason == reason).Select(s => s.Path).ToList();
+            if (paths.Count == 0) return;
+            var more = paths.Count > 3 ? $" and {paths.Count - 3} more" : "";
+            text.Add($"Skipped {paths.Count} because {(paths.Count == 1 ? one : many)}: {string.Join(", ", paths.Take(3))}{more}.");
+        }
+        Add(RestoreSkip.PlaceTaken, "a file with the same name is in the game now", "files with the same names are in the game now");
+        Add(RestoreSkip.StoredCopyBad, "its stored copy is missing or damaged", "their stored copies are missing or damaged");
+        return string.Join(" ", text);
+    }
+}
 
 /// <summary>
 /// Moves files that AFTERLIFE does not manage out of the game into <c>library/removed/&lt;batch&gt;</c>,
@@ -55,7 +87,7 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
         foreach (var dir in Directory.EnumerateDirectories(Root))
         {
             var size = Storage.SizeOf(dir);
-            try { Directory.Delete(dir, true); freed += size; }
+            try { SafeTree.Delete(dir); freed += size; }
             catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
         return freed;
@@ -141,32 +173,59 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
         var m = Manifest(batchId);
         if (!File.Exists(m)) throw new InvalidOperationException($"no removed batch {batchId}");
         var batch = Json.Deserialize<RemovedBatch>(File.ReadAllText(m));
-        var skipped = new List<string>();
+        var skipped = new List<SkippedRestore>();
         var updated = new List<RemovedFile>();
-        int restored = 0;
+        int restored = 0, tried = 0;
+        var unsaved = false; // a file went back since the manifest was last written
+        // files not reached yet keep their state
+        RemovedBatch SoFar() => batch with { Files = updated.Concat(batch.Files.Skip(updated.Count)).ToList() };
         try
         {
             foreach (var f in batch.Files)
             {
                 if (f.Restored) { updated.Add(f); continue; }
                 var outcome = RestoreOne(gameRoot, batchId, f);
-                if (outcome == Back.Skipped) { skipped.Add(f.Path); updated.Add(f); continue; }
-                // the file is back in the game from here on, whatever happens to the stored copy
-                updated.Add(f with { Restored = true });
-                if (outcome == Back.Moved) restored++;
+                if (outcome is Back.PlaceTaken or Back.StoredCopyBad)
+                {
+                    skipped.Add(new SkippedRestore(f.Path, outcome == Back.PlaceTaken ? RestoreSkip.PlaceTaken : RestoreSkip.StoredCopyBad));
+                    updated.Add(f);
+                }
+                else
+                {
+                    // the file is back in the game from here on, whatever happens to the stored copy
+                    updated.Add(f with { Restored = true });
+                    unsaved = true;
+                    if (outcome == Back.Moved) restored++;
+                }
+                // a large batch is written down along the way: a crash loses the state of the last stretch only
+                if (++tried % ManifestEvery == 0 && unsaved)
+                {
+                    WriteManifest(SoFar());
+                    unsaved = false;
+                }
             }
         }
         finally
         {
-            // a failure in the middle must not forget what already went back: files not reached keep their state
-            var after = batch with { Files = updated.Concat(batch.Files.Skip(updated.Count)).ToList() };
-            if (after.Pending == 0) TryDeleteTree(BatchDir(batchId));
-            else WriteManifest(after);
+            // a failure in the middle must not forget what already went back
+            var after = SoFar();
+            if (after.Pending > 0) WriteManifest(after);
+            else
+            {
+                TryDeleteTree(BatchDir(batchId));
+                // a folder that would not go must not offer files that are back already
+                try { if (Directory.Exists(BatchDir(batchId))) WriteManifest(after); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
         }
-        return new RemovalResult(batchId, restored, skipped);
+        return new RemovalResult(batchId, restored, skipped.Select(s => s.Path).ToList()) { SkippedWhy = skipped };
     }
 
-    private enum Back { Moved, AlreadyThere, Skipped }
+    /// <summary>During a restore the manifest is written again after every this many files.</summary>
+    public const int ManifestEvery = 200;
+
+    private enum Back { Moved, AlreadyThere, PlaceTaken, StoredCopyBad }
 
     private Back RestoreOne(string gameRoot, string batchId, RemovedFile f)
     {
@@ -179,12 +238,12 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
         {
             // Occupied. A restore that died before it wrote the manifest leaves the file in the game and the entry
             // pending; one read of the game file tells that apart from a new file of the same name.
-            if (!HoldsContentOf(target, f)) return Back.Skipped;
+            if (!HoldsContentOf(target, f)) return Back.PlaceTaken;
             try { File.Delete(stored); } catch (IOException) { } catch (UnauthorizedAccessException) { }
             return Back.AlreadyThere;
         }
         var meta = fs.GetMeta(stored);
-        if (meta is null) return Back.Skipped;
+        if (meta is null) return Back.StoredCopyBad;
         if (!fs.DirectoryExists(dir)) fs.CreateDirectory(dir);
         // One rename when the library is on the game's volume: the stored file is in exactly one place at any moment
         // and is not read. The library is ours alone, so the size the manifest recorded is the check; any refusal
@@ -193,12 +252,12 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
         var tmp = target + ".afl-restore.tmp";
         if (fs.FileExists(tmp)) fs.Delete(tmp);
         fs.CopyToTemp(stored, tmp);
-        if (fs.Hash(tmp) != f.Hash) { fs.Delete(tmp); return Back.Skipped; }
+        if (fs.Hash(tmp) != f.Hash) { fs.Delete(tmp); return Back.StoredCopyBad; }
         try { fs.MoveNoOverwrite(tmp, target); }
         catch (IOException) when (fs.FileExists(target) || fs.DirectoryExists(target))
         {
             fs.Delete(tmp); // the place was taken while the copy ran: the newcomer stays, ours stays stored
-            return Back.Skipped;
+            return Back.PlaceTaken;
         }
         try { File.Delete(stored); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         return Back.Moved;
@@ -242,13 +301,9 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
 
     private static void TryDeleteTree(string dir)
     {
-        try
-        {
-            if (!Directory.Exists(dir)) return;
-            foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories)) File.SetAttributes(f, FileAttributes.Normal);
-            Directory.Delete(dir, true);
-        }
+        try { SafeTree.Delete(dir); }
         catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
     }
 }
 
@@ -258,18 +313,8 @@ public sealed record StorageInfo(int RemovedBatches, long RemovedBytes, int Down
 
 public static class Storage
 {
-    public static long SizeOf(string dir)
-    {
-        if (!Directory.Exists(dir)) return 0;
-        long total = 0;
-        try
-        {
-            foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
-                try { total += new FileInfo(f).Length; } catch (IOException) { }
-        }
-        catch (IOException) { } catch (UnauthorizedAccessException) { }
-        return total;
-    }
+    /// <summary>Bytes under a folder; a junction or link inside is not entered (<see cref="SafeTree"/>).</summary>
+    public static long SizeOf(string dir) => SafeTree.Size(dir);
 
     public static (int Count, long Bytes) FilesIn(string dir)
     {
@@ -286,7 +331,7 @@ public static class Storage
         foreach (var f in Directory.EnumerateFiles(dir))
             try { var n = new FileInfo(f).Length; File.Delete(f); freed += n; } catch (IOException) { } catch (UnauthorizedAccessException) { }
         foreach (var d in Directory.EnumerateDirectories(dir))
-            try { var n = SizeOf(d); Directory.Delete(d, true); freed += n; } catch (IOException) { } catch (UnauthorizedAccessException) { }
+            try { var n = SizeOf(d); SafeTree.Delete(d); freed += n; } catch (IOException) { } catch (UnauthorizedAccessException) { }
         return freed;
     }
 }

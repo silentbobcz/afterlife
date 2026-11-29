@@ -20,6 +20,10 @@ public sealed class LibraryPaths(string root)
     public string Images => Path.Combine(Root, "cache", "images");
 
     public string PackageRoot(string packageId) => Path.Combine(Packages, packageId);
+
+    /// <summary>Starts the name a package folder carries while it is being deleted; no record ever uses such a name.</summary>
+    public const string DeletingPrefix = ".deleting-";
+    public string DeletingRoot(string packageId) => Path.Combine(Packages, DeletingPrefix + packageId);
     public string PackageFile(string packageId, string storedPath) =>
         Path.Combine(PackageRoot(packageId), "files", storedPath.Replace('/', Path.DirectorySeparatorChar));
 
@@ -56,6 +60,9 @@ public sealed class ImportException(string message) : Exception(message);
 public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
 {
     private static readonly string[] ArchiveExtensions = { ".zip", ".7z", ".rar" };
+
+    /// <summary>Deletes a folder with everything in it; replaceable in tests (a folder that refuses to go).</summary>
+    public Action<string> DeleteTree { get; init; } = SafeTree.Delete;
 
     public ImportResult Import(ImportRequest req, ImportLimits? limits = null)
     {
@@ -259,13 +266,12 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
                 null, ContentHash.ManifestDigest(files), files, analysis.Provides, analysis.Requirements, req.Category,
                 req.NexusModId ?? guess.NexusModId, req.NexusFileId, Path.GetFileName(sourceFile), md5, DateTimeOffset.UtcNow)
             { FomodChoices = req.FomodChoices };
-            Directory.Move(staging, paths.PackageRoot(packageId));
-            store.AddPackage(manifest);
+            Record(staging, manifest);
             return new ImportResult(analysis, manifest);
         }
         catch
         {
-            TryDeleteTree(staging);
+            Discard(staging);
             throw;
         }
     }
@@ -292,20 +298,50 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
             }
             var manifest = new PackageManifest(packageId, basePkg.ModId, basePkg.ModName + " (my changes)", DateTimeOffset.UtcNow.ToString("yyyy-MM-dd HH:mm"),
                 PackageOrigin.Captured, basePkg.ModId, ContentHash.ManifestDigest(files), files, [], [], basePkg.Category, ImportedAt: DateTimeOffset.UtcNow);
-            Directory.Move(staging, paths.PackageRoot(packageId));
-            store.AddPackage(manifest);
+            Record(staging, manifest);
             return manifest;
         }
         catch
         {
-            TryDeleteTree(staging);
+            Discard(staging);
             throw;
         }
     }
 
     /// <summary>
+    /// The last step of an import: the staged folder goes to <c>packages</c> and gets its record. When the record
+    /// cannot be written the folder goes back to staging, so <c>packages</c> never keeps a folder without a record.
+    /// </summary>
+    private void Record(string staging, PackageManifest manifest)
+    {
+        var root = paths.PackageRoot(manifest.PackageId);
+        Directory.Move(staging, root);
+        try { store.AddPackage(manifest); }
+        catch
+        {
+            // if even the way back is closed the folder stays where the library check finds it
+            try { Directory.Move(root, staging); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+            throw;
+        }
+    }
+
+    /// <summary>Clears what a failed import staged; a failure here must not hide the error that caused it.</summary>
+    private void Discard(string staging)
+    {
+        try { DeleteTree(staging); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    /// <summary>
     /// Deletes a package unless a profile, the deployed generation or an unfinished operation needs it.
     /// Older generations do not protect it any more: recovery only ever returns to the last generation.
+    /// The folder first takes a name no record uses, then the record goes, then the folder: no record ever points
+    /// to a half-deleted folder. A folder held by another program refuses the rename and nothing changes; one that
+    /// cannot be deleted afterwards stays under the <see cref="LibraryPaths.DeletingPrefix"/> name, where the library
+    /// check lists it as a leftover.
     /// </summary>
     public void Delete(string packageId)
     {
@@ -316,16 +352,39 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
         if (unfinished is not null && Json.Deserialize<DeploymentSnapshot>(unfinished.TargetSnapshotJson).IncludedPackages.Contains(packageId))
             throw new InvalidOperationException("package is needed by an unfinished operation");
         if (store.GetLedger().Values.Any(l => l.Owner == packageId)) throw new InvalidOperationException("package files are still deployed");
-        store.DeletePackageRecord(packageId);
-        TryDeleteTree(paths.PackageRoot(packageId));
-    }
 
-    private static void TryDeleteTree(string dir)
-    {
-        if (!Directory.Exists(dir)) return;
-        foreach (var f in Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories))
-            File.SetAttributes(f, FileAttributes.Normal);
-        Directory.Delete(dir, true);
+        var root = paths.PackageRoot(packageId);
+        var doomed = paths.DeletingRoot(packageId);
+        // no folder under the old name: an earlier delete was cut short after the rename and is finished here
+        var renamed = Directory.Exists(root);
+        if (renamed)
+        {
+            try
+            {
+                if (Directory.Exists(doomed)) DeleteTree(doomed); // what an earlier try left under the same name
+                Directory.Move(root, doomed);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                throw new IOException("the mod's folder in the library is in use by another program; close that program and delete the mod again", ex);
+            }
+        }
+        try { store.DeletePackageRecord(packageId); }
+        catch
+        {
+            if (renamed)
+            {
+                try { Directory.Move(doomed, root); }
+                catch (IOException) { }
+                catch (UnauthorizedAccessException) { }
+            }
+            throw;
+        }
+        try { DeleteTree(doomed); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ActivityLog.Write("cleanup", $"package {packageId} deleted, but its folder could not be removed completely ({ex.GetType().Name}); it stays in packages as {LibraryPaths.DeletingPrefix}{packageId}");
+        }
     }
 
     private static bool IsInside(string file, string dir) =>
