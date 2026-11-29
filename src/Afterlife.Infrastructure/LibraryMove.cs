@@ -87,7 +87,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
             var free = (freeSpace ?? FreeSpaceOf)(dst);
             var needed = bytes + bytes / 20 + (64L << 20);
             if (free is { } f && f < needed)
-                throw new InvalidOperationException($"Not enough free space on that drive: the library needs {Gb(needed)}, {Gb(f)} is free.");
+                throw new InvalidOperationException($"Not enough free space on that drive: the library needs {Sized(needed)}, {Sized(f)} is free.");
         }
         return new LibraryMovePlan(src, dst, bytes, files.Count, sameVolume);
     }
@@ -327,7 +327,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException) { return null; }
     }
 
-    private static string Gb(long bytes) => $"{bytes / (double)(1L << 30):0.0} GB";
+    private static string Sized(long bytes) => ByteSize.Format(bytes);
 
     private void WriteState(LibraryMoveState state)
     {

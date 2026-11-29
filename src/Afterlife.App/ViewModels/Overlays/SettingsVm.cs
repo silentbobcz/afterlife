@@ -271,13 +271,7 @@ public sealed partial class SettingsVm : OverlayVm
         KeptTotal = Size(s.RemovedBytes + s.DownloadBytes + s.TempBytes);
     }
 
-    public static string Size(long b) => b switch
-    {
-        >= 1L << 30 => $"{b / (double)(1L << 30):0.0} GB",
-        >= 1L << 20 => $"{b / (double)(1L << 20):0.0} MB",
-        >= 1L << 10 => $"{b / 1024.0:0} KB",
-        _ => $"{b} B",
-    };
+    public static string Size(long b) => ByteSize.Format(b);
 
     public void LoadStorageLater() => _ = _a.LoadStorage(this);
     [RelayCommand] private Task PurgeRemoved() => _a.Purge(this, "removed");

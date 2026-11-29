@@ -128,11 +128,5 @@ public sealed partial class InboxVm : OverlayVm
     private Task RemoveSelected() => _main.RemoveDetectedAsync(Groups.Where(g => g.IsChecked && g.Removable).Select(g => g.Mod).ToList());
     private bool CanRemove() => Groups.Any(g => g.IsChecked && g.Removable);
 
-    public static string FormatSize(long b) => b switch
-    {
-        < 1024 => $"{b} B",
-        < 1024 * 1024 => $"{b / 1024.0:F0} KB",
-        < 1024L * 1024 * 1024 => $"{b / (1024.0 * 1024):F1} MB",
-        _ => $"{b / (1024.0 * 1024 * 1024):F2} GB",
-    };
+    public static string FormatSize(long b) => ByteSize.Format(b);
 }
