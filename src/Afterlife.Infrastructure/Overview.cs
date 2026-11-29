@@ -31,10 +31,14 @@ public sealed record RequirementStatus(string Capability, string Name, string St
 }
 
 /// <summary>
-/// One conflicting file of a mod. <paramref name="WinnerId"/> is the package that wins it now; null when the winner
-/// is held back (then <paramref name="WinnerName"/> is null too).
+/// One conflicting file of a mod. <paramref name="WinnerId"/> is the package that wins it: the one whose file goes
+/// into the game, or, while no provider is in the game, the one the user chose (<paramref name="WinnerHeldBack"/>:
+/// another conflict still holds it back). Null when the providers are held back and no choice counts (then
+/// <paramref name="WinnerName"/> is null too). <paramref name="Undecided"/>: the providers bring different content
+/// and no winner is chosen, so this file keeps a mod in conflict.
 /// </summary>
-public sealed record ConflictInfo(string Path, string? WinnerName, bool ThisModWins, IReadOnlyList<string> Providers, string? WinnerId = null);
+public sealed record ConflictInfo(string Path, string? WinnerName, bool ThisModWins, IReadOnlyList<string> Providers, string? WinnerId = null,
+    bool WinnerHeldBack = false, bool Undecided = false);
 
 public sealed record InstallMapLine(string Folder, string Summary);
 
@@ -422,7 +426,9 @@ public static partial class OverviewBuilder
 
     /// <summary>
     /// Every path an enabled mod shares with another enabled mod, decided or not: the winner is the mod whose file the
-    /// snapshot puts there (null when none of them is in the game, i.e. all are held back).
+    /// snapshot puts there. When the snapshot puts no file there (all providers are held back), the winner is the mod
+    /// the user chose for the path, if any: it takes the file as soon as its other conflicts are decided. Without
+    /// that a file would stay under "held back" right after its winner was chosen.
     /// </summary>
     private static List<ConflictInfo> Conflicts(PackageManifest p, Dictionary<string, PackageManifest> byId, ProfileState profile, Lookup lookup)
     {
@@ -435,7 +441,14 @@ public static partial class OverviewBuilder
             if (!seen.Add(key)) continue;
             var ids = lookup.PackagesAtPath(key);
             var winner = lookup.FileAt(key)?.OwnerPackageId;
-            list.Add(new ConflictInfo(path, winner is null ? null : Name(winner), winner == p.PackageId, ids.Select(Name).ToList(), winner));
+            var waits = false;
+            if (winner is null && lookup.ChosenWinner(key) is { } chosen)
+            {
+                winner = chosen;
+                waits = true;
+            }
+            list.Add(new ConflictInfo(path, winner is null ? null : Name(winner), winner == p.PackageId, ids.Select(Name).ToList(), winner,
+                waits, lookup.IsUndecided(key)));
         }
         return list;
     }

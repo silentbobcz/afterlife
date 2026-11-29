@@ -160,7 +160,7 @@
                 <ContentControl Focusable="False" VerticalAlignment="Center">
                     <Path Fill="{StaticResource T3}" Width="6" Height="10" HorizontalAlignment="Left" Data="M0,0 H2 V2 H0 Z M4,0 H6 V2 H4 Z M0,4 H2 V6 H0 Z M4,4 H6 V6 H4 Z M0,8 H2 V10 H0 Z M4,8 H6 V10 H4 Z" />
                 </ContentControl>
-                <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Text="Drag a row up or down, or into another category, to change the load order; a whole block moves by its icon. #1, #2 … at the start of a row is its place in the load order. Higher loads first and wins file conflicts; A→Z in a header sorts that section by name once." />
+                <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Text="Drag a row up or down, or into another category, to change the load order; a whole block moves by its icon. #1, #2 … at the start of a row is its place in the load order. Higher loads first: of two .archive files with different names that change the same game asset, the higher one wins (files with the same path are decided in Conflicts); A→Z in a header sorts that section by name once." />
             </Grid>
             <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
@@ -477,9 +477,9 @@
                     <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <ContentControl Focusable="False" VerticalAlignment="Center">
-                    <TextBlock Style="{StaticResource Mono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource T}" Text="LOAD BEFORE" />
+                    <TextBlock Style="{StaticResource Mono}" FontSize="11" FontWeight="Bold" Foreground="{StaticResource T}" Text="CONFLICTS" />
                 </ContentControl>
-                <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Text="In the Conflicts tab of a mod: puts it just before the mod that wins a conflicting .archive file, so it wins that file instead." />
+                <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" Text="When two mods bring a file with the same path, the Conflicts tab of a mod chooses the winner: USE THIS MOD for one file, WIN ALL for the files one other mod wins. The load order does not decide these files." />
             </Grid>
             <Grid Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>

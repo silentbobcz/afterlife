@@ -1,11 +1,11 @@
 # AFTERLIFE: what waits for you
 
 Last change: 29 November 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A45 B15 C16 D8 · packages S6 O46 F13
+Next free numbers: A46 B15 C16 D8 · packages S6 O46 F13
 
 **State (29 November):** the last release is **1.0.0-beta.8** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.8>), batches 6 to 9 (beta.5 to beta.7 were never released; their notes are in the release). `main` is pushed, the website is rebuilt. Na Nexus nahraj Offline zip z `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.8-Nexus` podle `file-upload.txt` a changelog z `changelog-nexus.txt`. The test build of the same code is unpacked to `D:/_AI/afterlife/sestaveni/AFTERLIFE` (each new one replaces the previous one); your library folder is shown in Settings → 01 Game & library. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** batch 10 is built: [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`), packages F12, O45, S5; the start sentence is in its section "How to start".
+**Queue for the models:** batch 10 is closed (`archiv/FRONTA-10-davka.md`). Dávka neběží; připomínky čekají v `D:/_AI/afterlife/ZASOBNIK.md`.
 
 ## A. Try
 
@@ -23,11 +23,11 @@ Next free numbers: A45 B15 C16 D8 · packages S6 O46 F13
 | A37 | Restore from Removed is fast (F8) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` → Removed list; library on the same disk as the game | 1. Odeber velký ručně instalovaný mod (několik GB) a obnov tu dávku: má to trvat vteřiny a soubory jsou zpět. 2. Odeber jeden soubor, vlož do hry jiný se stejným názvem a obnov: AFTERLIFE ho přeskočí a tvůj soubor nechá; dávka zůstane v seznamu. 3. S knihovnou na jiném disku obnova funguje, jen pomaleji. | ☐ waits for you |
 | A38 | Delete when a mod's folder is held (F9, F11) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` → MODS; your library folder (Settings → 01 Game & library) → `packages` → the mod's `pkg-…` folder | 1. Ve složce `pkg-…` zapnutého modu napiš do adresního řádku Průzkumníka `cmd` a Enter, černé okno nech otevřené. 2. Smaž v AFTERLIFE ten mod a ještě jeden: hláška „Not deleted (1): … in use by another program“, druhý zmizí; držený zůstane v knihovně, ve hře a na stejném místě (zapnutý/vypnutý) ve všech profilech. 3. Zavři černé okno a smaž znovu: zmizí. | ☐ waits for you |
 | A39 | Nexus links during MOVE… (F10) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` → Settings → MOVE… | 1. Během kopírování knihovny na jiný disk klikni na Mod Manager Download: stahování začne až po „Library moved to…“. 2. Klikni na odkaz a v otázce MOVE dej Cancel: stahování začne hned. Napiš, jestli se něco stáhlo dřív, než přesun skončil. | ☐ waits for you |
-| A40 | LOAD BEFORE with two mods of the same name (O38) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` → MOD DETAILS → Conflicts | 1. Měj v MODS dva mody stejného jména a třetí, který s nimi sdílí `.archive`. 2. U třetího klikni v Conflicts na LOAD BEFORE u skupiny vítěze. 3. Zkontroluj, že se přesunul těsně před ten z obou, který soubor opravdu vyhrává. | ☐ waits for you |
 | A41 | Search in the guide on the web (O39, O42) | <https://afterlife.silentbob.cz/guide.html> after the push to `main` | 1. Napiš do pole „conflict“ a klikni na „Conflicts and load order“: otevře tu sekci. 2. Zkus totéž v bočním menu kapitoly. 3. Na telefonu: pole je nahoře v bloku menu, ťuknutí do něj stránku nepřiblíží. | ☐ waits for you |
 | A42 | FOMOD groups with the same name (O43) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` → install a mod with a FOMOD installer → INSTALL OPTIONS | 1. V kroku se dvěma skupinami vyber v první, pak ve druhé: první si výběr nechá. 2. Ve skupině „choose one or none“ klikni na volbu, pak None, pak jinou volbu: každé kliknutí platí. 3. INSTALL nainstaluje obojí; u modu z kolekce Vortexu se nainstaluje výběr kolekce. | ☐ waits for you |
 | A43 | Nexus links after a failed start (O40) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe`; your game folder (Settings → 01 Game & library) | 1. Se zavřeným AFTERLIFE přejmenuj složku hry, spusť ho (hlásí, že složku nejde číst) a na Nexusu klikni na Mod Manager Download: „1 Nexus link waits until a library is open.“ 2. Přejmenuj složku zpět a v Nastavení ji vyber znovu (nebo dej REFRESH): stahování začne, jeho hláška je poslední. 3. Další REFRESH nic nového nespustí. | ☐ waits for you |
 | A44 | Notice of a new AFTERLIFE version (O44) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` (its version is lower than the newest on GitHub after the next release) → top of the window next to the NEXUS badge; Settings → 03 Updates | 1. Po startu je vedle NEXUS značka NEW VERSION ‹verze›, klik otevře stránku vydání, horní řádek se nepohne. 2. CHECK NOW v Nastavení napíše výsledek. 3. Vypni „Tell me when a new version of AFTERLIFE is out“: značka zmizí. V AFTERLIFE Offline je volba vypnutá. Napiš, jak se ti líbí vzhled značky a bloku. | ☐ waits for you |
+| A45 | Conflicts tab without LOAD BEFORE (F12) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` (beta.9) → two mods sharing at least two different files → MOD DETAILS → Conflicts | 1. Na záložce není LOAD BEFORE ani text, že rozhoduje load order. 2. USE THIS MOD u jednoho řádku: řádek se hned přesune pod „This mod wins“ („is chosen · in the game once…“) a stavový řádek řekne, kolik souborů zbývá; USE THIS MOD FOR ALL n FILES vyřeší zbytek jedním kliknutím. 3. Číslo u značky konfliktu v hlavičce MODS = počet řádků po FILTERS → Conflict, i po vypnutí všech modů, APPLY a zapnutí. | ☐ waits for you |
 
 ## D. Deliver
 
@@ -37,11 +37,7 @@ Next free numbers: A45 B15 C16 D8 · packages S6 O46 F13
 
 ## Queue for the models
 
-| # | Model | What | State |
-|---|---|---|---|
-| F12 | sub-Fable | Conflicts: empty Conflict filter, USE THIS MOD that does not take | ☐ waits |
-| O45 | sub-Opus | `RefreshCommand`, first-run setup over the version check | ☐ waits |
-| S5 | sub-Sonnet | CI actions off Node.js 20 | ☐ waits |
+Batch 10 closed on 29 November; the next batch is built from the backlog.
 
 ## Done
 
@@ -49,8 +45,8 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 29 Nov | Batch 10 made and closed (`archiv/FRONTA-10-davka.md`), merged into the local `main` as 1.0.0-beta.9: F12, O45, S5; CI green (623 tests). The final check found three texts that still said the load order decides conflicts; fixed. Steps in A45; A40 cancelled (LOAD BEFORE left the Conflicts tab). |
 | 29 Nov | C14 decided: no translation for now; the reply on Nexus says it is not planned. C15 decided as recommended: a mod grabbed during DELETE EVERYWHERE comes back to the profiles as it was. |
-| 29 Nov | Batch 10 built from the backlog: F12, O45, S5. |
 | 29 Nov | 1.0.0-beta.8 released on GitHub (owner's "vydej"); the release notes also carry beta.5–7. Offline zip and Nexus texts in `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.8-Nexus`; a test build of the same commit is in `D:/_AI/afterlife/sestaveni/AFTERLIFE`. A24–A44 can be tried; A33 and A41 are on the web now. |
 | 29 Nov | Batch 9 made and closed (`archiv/FRONTA-9-davka.md`), merged into the local `main` as 1.0.0-beta.8: F11, O40, O41, O42, O43, O44; CI green (617 tests). The final check found a FOMOD regression for collection choices and a misplaced PRIVACY paragraph; both fixed. Steps in A38, A41–A44; the open question is C15. |
 | 29 Nov | O44 added to batch 9 (owner's order): AFTERLIFE checks GitHub for a newer version, a switch (on in the full edition, off in Offline) and CHECK NOW in Settings, a mark next to CORE MODS. |

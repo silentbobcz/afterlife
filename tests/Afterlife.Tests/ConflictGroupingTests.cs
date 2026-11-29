@@ -5,7 +5,7 @@ namespace Afterlife.Tests;
 
 /// <summary>
 /// The Conflicts tab groups the files of the selected mod by the mod that wins them now: one WIN ALL per winner,
-/// one LOAD BEFORE per group with .archive files, big groups folded, the files this mod wins last.
+/// big groups folded, the files this mod wins last. Only the winner choice decides a file, never the load order.
 /// </summary>
 public class ConflictGroupingTests
 {
@@ -54,21 +54,18 @@ public class ConflictGroupingTests
 
         var hd = groups[0];
         Assert.Equal("HD Reworked Project wins 5 files", ConflictGrouping.Header(hd));
-        Assert.Equal("all .archive · load order decides", ConflictGrouping.Line(hd));
+        Assert.Equal("only the winner choice decides · the load order does not", ConflictGrouping.Line(hd));
         Assert.Equal("WIN ALL 5 AGAINST HD REWORKED PROJECT", ConflictGrouping.WinAllLabel(hd));
-        Assert.True(hd.OffersGroupLoadBefore);
-        Assert.Equal("LOAD BEFORE HD REWORKED PROJECT", ConflictGrouping.LoadBeforeLabel(ConflictGrouping.Who(hd)));
         Assert.Equal($"{Me} now wins 5 files against HD Reworked Project. Apply to update the game.", ConflictGrouping.WinAllStatus(hd, Me));
 
         // WIN ALL takes exactly the files of its group
         var up = groups[1];
         Assert.Equal(conflicts.Where(c => c.WinnerId == "up").Select(c => c.Path).OrderBy(p => p, StringComparer.OrdinalIgnoreCase), up.Paths);
-        Assert.Equal("2 of 4 are .archive · load order decides only those", ConflictGrouping.Line(up));
-        Assert.EndsWith("That decides the 2 .archive files only; for the other 2 use WIN ALL.", ConflictGrouping.LoadBeforeTip(up, Me));
+        // .archive files or not: the line never sends the user to the load order
+        Assert.Equal(ConflictGrouping.WinnerChoiceDecides, ConflictGrouping.Line(up));
 
         var blc = groups[2];
-        Assert.Equal("no .archive · only the winner choice decides", ConflictGrouping.Line(blc));
-        Assert.False(blc.OffersGroupLoadBefore);
+        Assert.Equal(ConflictGrouping.WinnerChoiceDecides, ConflictGrouping.Line(blc));
         Assert.True(blc.OffersWinAll);
         var rendering = blc.Files.Single(f => f.Path.EndsWith("rendering.ini"));
         Assert.Equal("now from Better Lighting Config · also in Ultra Plus", ConflictGrouping.RowDetail(rendering, blc, Me));
@@ -101,7 +98,6 @@ public class ConflictGroupingTests
         Assert.Equal("the mods that provide them are held back", ConflictGrouping.Line(held));
         Assert.True(held.OffersUseForThese);
         Assert.False(held.OffersWinAll);
-        Assert.False(held.OffersGroupLoadBefore);
         Assert.Equal("USE THIS MOD FOR THESE 2 FILES", ConflictGrouping.WinAllLabel(held));
         Assert.Equal($"{Me} now wins 2 conflicting files. Apply to update the game.", ConflictGrouping.WinAllStatus(held, Me));
         Assert.Equal($"now from nobody (held back) · provided by {Me}, Billboard Swap", ConflictGrouping.RowDetail(held.Files[0], held, Me));
@@ -115,7 +111,7 @@ public class ConflictGroupingTests
     }
 
     [Fact]
-    public void One_mod_and_one_file_keeps_both_buttons_on_the_row_and_none_on_top()
+    public void One_mod_and_one_file_has_its_button_on_the_row_and_none_on_top()
     {
         var groups = ConflictGrouping.Group([Lost(Archive("hd_reworked_signs"), "hd", "HD Reworked Project")]);
 
@@ -123,17 +119,110 @@ public class ConflictGroupingTests
         Assert.Equal("HD Reworked Project wins 1 file", ConflictGrouping.Header(g));
         Assert.Null(ConflictGrouping.Line(g));
         Assert.False(g.OffersWinAll);
-        Assert.False(g.OffersGroupLoadBefore);
-        Assert.True(g.OffersRowLoadBefore);
         Assert.False(ConflictGrouping.ShowUseForAll(groups));
         Assert.Empty(g.Folded);
     }
 
     [Fact]
-    public void A_one_file_group_without_an_archive_has_no_load_before()
+    public void A_chosen_winner_that_is_still_held_back_is_called_chosen_not_now_from()
     {
-        var g = Assert.Single(ConflictGrouping.Group([Lost("r6/tweaks/a.yaml", "x", "X")]));
-        Assert.False(g.OffersRowLoadBefore);
+        var mine = new ConflictInfo("r6/scripts/a.reds", Me, true, [Me, "Billboard Swap"], "me", WinnerHeldBack: true);
+        var theirs = new ConflictInfo("r6/scripts/b.reds", "Billboard Swap", false, [Me, "Billboard Swap"], "bs", WinnerHeldBack: true);
+        var groups = ConflictGrouping.Group([mine, theirs]);
+
+        Assert.Equal([ConflictGroupKind.OtherMod, ConflictGroupKind.ThisMod], groups.Select(g => g.Kind));
+        Assert.Equal("Billboard Swap is chosen · in the game once its other conflicts are decided", ConflictGrouping.RowDetail(theirs, groups[0], Me));
+        Assert.Equal("this mod is chosen · in the game once its other conflicts are decided · also in Billboard Swap", ConflictGrouping.RowDetail(mine, groups[1], Me));
+    }
+
+    [Fact]
+    public void The_status_after_a_winner_choice_says_what_is_left()
+    {
+        ConflictInfo Open(string path) => new(path, null, false, [Me, "Billboard Swap"], Undecided: true);
+
+        Assert.Equal("Winner chosen. Apply to update the game.", ConflictGrouping.WinnerChosenStatus(Me, [Won("a.ini", "X")], stillInConflict: false));
+        // one file left: its own button is the only one
+        Assert.Equal($"Winner chosen. {Me} is still held back: 1 more file has no winner yet. Press USE THIS MOD on that file.",
+            ConflictGrouping.WinnerChosenStatus(Me, [Won("a.ini", "X"), Open("b.ini")], stillInConflict: true));
+        // several left: the button on top takes them in one click, with the number it really shows
+        Assert.Equal($"Winner chosen. {Me} is still held back: 2 more files have no winner yet. Press USE THIS MOD on each of them, or USE THIS MOD FOR ALL 3 FILES at the top of the tab.",
+            ConflictGrouping.WinnerChosenStatus(Me, [Won("a.ini", "X"), Open("b.ini"), Open("c.ini"), Lost("d.ini", "x", "X")], stillInConflict: true));
+        Assert.Equal($"{Me} is still held back by a conflict; see its Conflicts tab.", ConflictGrouping.StillUndecided(Me, [Won("a.ini", "X")]));
+    }
+
+    [Theory]
+    [InlineData("r6/scripts/ncneon/one.reds", "r6/scripts/ncneon/two.reds")]
+    [InlineData("archive/pc/mod/one.archive", "archive/pc/mod/two.archive")]
+    public void A_winner_chosen_for_a_held_back_file_moves_it_out_of_the_held_back_group(string one, string two)
+    {
+        using var t = new TestEnv();
+        var a = t.ImportZip("A", (one, "from A"), (two, "from A"));
+        var b = t.ImportZip("B", (one, "from B"), (two, "from B"));
+        t.C.UpdateSelected(p => p.WithEntry(a.PackageId, true).WithEntry(b.PackageId, true)
+            .WithOverride(a.PackageId, Capabilities.Redscript).WithOverride(b.PackageId, Capabilities.Redscript));
+        ModOverview Mod(PackageManifest p) => OverviewBuilder.Build(t.C).Mods.Single(m => m.Package.PackageId == p.PackageId);
+        ConflictInfo At(ModOverview m, string path) => m.Conflicts.Single(c => c.Path == path);
+
+        // nothing chosen: both files held back, both mods in conflict
+        var before = Mod(a);
+        Assert.Equal(ModState.Conflict, before.State);
+        Assert.All(before.Conflicts, c => { Assert.Null(c.WinnerId); Assert.True(c.Undecided); Assert.False(c.ThisModWins); });
+        Assert.Equal(ConflictGroupKind.HeldBack, Assert.Single(ConflictGrouping.Group(before.Conflicts)).Kind);
+
+        // USE THIS MOD on one row: that path is this mod's, the other is still held back, the mod is still in conflict
+        t.C.UpdateSelected(p => p.WithWinner(GamePath.Parse(one).Key, a.PackageId));
+        var mid = Mod(a);
+        Assert.Equal(ModState.Conflict, mid.State);
+        Assert.True(At(mid, one).ThisModWins);
+        Assert.Equal(a.PackageId, At(mid, one).WinnerId);
+        Assert.True(At(mid, one).WinnerHeldBack);
+        Assert.False(At(mid, one).Undecided);
+        Assert.Null(At(mid, two).WinnerId);
+        Assert.True(At(mid, two).Undecided);
+        Assert.Equal([ConflictGroupKind.HeldBack, ConflictGroupKind.ThisMod], ConflictGrouping.Group(mid.Conflicts).Select(g => g.Kind));
+        Assert.Equal($"Winner chosen. {a.ModName} is still held back: 1 more file has no winner yet. Press USE THIS MOD on that file.",
+            ConflictGrouping.WinnerChosenStatus(a.ModName, mid.Conflicts, ModFilter.NeedsConflict(mid)));
+        // the other mod sees the same choice
+        var other = Mod(b);
+        Assert.Equal(ModState.Conflict, other.State);
+        Assert.Equal(a.PackageId, At(other, one).WinnerId);
+        Assert.False(At(other, one).ThisModWins);
+        Assert.Null(At(other, two).WinnerId);
+        // nothing of it is in the game plan yet
+        Assert.Empty(t.C.Preview().Snapshot.Files);
+
+        // the second path: no conflict left on either mod, and the files really go into the game
+        t.C.UpdateSelected(p => p.WithWinner(GamePath.Parse(two).Key, a.PackageId));
+        var after = Mod(a);
+        Assert.NotEqual(ModState.Conflict, after.State);
+        Assert.All(after.Conflicts, c => { Assert.True(c.ThisModWins); Assert.False(c.WinnerHeldBack); Assert.False(c.Undecided); });
+        Assert.NotEqual(ModState.Conflict, Mod(b).State);
+        Assert.All(Mod(b).Conflicts, c => Assert.Equal(a.PackageId, c.WinnerId));
+        Assert.Equal("Winner chosen. Apply to update the game.", ConflictGrouping.WinnerChosenStatus(a.ModName, after.Conflicts, ModFilter.NeedsConflict(after)));
+        Assert.All(t.C.Preview().Snapshot.Files, f => Assert.Equal(a.PackageId, f.OwnerPackageId));
+        Assert.Equal(2, t.C.Preview().Snapshot.Files.Count);
+    }
+
+    [Fact]
+    public void A_choice_naming_a_switched_off_mod_does_not_count()
+    {
+        const string path = "archive/pc/mod/x.archive";
+        using var t = new TestEnv();
+        var a = t.ImportZip("A", (path, "A"));
+        var b = t.ImportZip("B", (path, "B"));
+        var c = t.ImportZip("C", (path, "C"));
+        foreach (var p in new[] { a, b, c }) t.C.SetEnabled(p.PackageId, true);
+        t.C.UpdateSelected(p => p.WithWinner(GamePath.Parse(path).Key, c.PackageId));
+        Assert.Equal(c.PackageId, Assert.Single(OverviewBuilder.Build(t.C).Mods.Single(m => m.Package.PackageId == a.PackageId).Conflicts).WinnerId);
+
+        t.C.SetEnabled(c.PackageId, false);
+
+        var mod = OverviewBuilder.Build(t.C).Mods.Single(m => m.Package.PackageId == a.PackageId);
+        Assert.Equal(ModState.Conflict, mod.State);
+        var file = Assert.Single(mod.Conflicts);
+        Assert.Null(file.WinnerId);
+        Assert.False(file.WinnerHeldBack);
+        Assert.True(file.Undecided);
     }
 
     [Fact]

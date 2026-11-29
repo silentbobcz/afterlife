@@ -43,24 +43,34 @@ public sealed record AppSettings(string? LibraryRoot)
     public static string DefaultLibraryRoot =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AFTERLIFE", "Library");
 
-    public static AppSettings Load()
+    /// <param name="file">The settings file; <see cref="SettingsFile"/> when null (tests pass a file of their own).</param>
+    public static AppSettings Load(string? file = null)
     {
+        file ??= SettingsFile;
         try
         {
-            if (File.Exists(SettingsFile))
-                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(SettingsFile), Json.Options) ?? new AppSettings((string?)null);
+            if (File.Exists(file))
+                return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(file), Json.Options) ?? new AppSettings((string?)null);
         }
         catch (JsonException) { /* corrupt settings: fall back to defaults, never crash */ }
         return new AppSettings((string?)null);
     }
 
-    public void Save()
+    /// <summary>
+    /// Writes the whole object. Build it from <see cref="Load"/> read right before saving, never from an older copy:
+    /// another part of the app (the version check, a Settings page) may have saved its own fields meanwhile.
+    /// </summary>
+    public void Save(string? file = null)
     {
-        Directory.CreateDirectory(SettingsDirectory);
-        var tmp = SettingsFile + ".tmp";
+        file ??= SettingsFile;
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var tmp = file + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(this, Json.Options));
-        File.Move(tmp, SettingsFile, overwrite: true);
+        File.Move(tmp, file, overwrite: true);
     }
+
+    /// <summary>Saves where the library lives and keeps every other saved field (first-run setup, library move).</summary>
+    public static void SaveLibraryRoot(string root, string? file = null) => (Load(file) with { LibraryRoot = root }).Save(file);
 
     /// <summary>Explicit argument → environment variable → saved settings → library next to the exe → default.</summary>
     public static string ResolveLibrary(string? explicitRoot)

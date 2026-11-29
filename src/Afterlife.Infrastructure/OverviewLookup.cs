@@ -22,6 +22,9 @@ public static partial class OverviewBuilder
         private readonly Dictionary<string, List<string>> _packagesByPath = new(StringComparer.Ordinal); // enabled mods per path key, in profile order
         private readonly Dictionary<string, List<(string Path, string Key)>> _sharedByPackage = new(StringComparer.Ordinal);
         private readonly Dictionary<string, DesiredFile> _fileByKey;
+        private readonly IReadOnlyDictionary<string, string> _pathWinners;
+        private readonly HashSet<string> _sidelined; // left out for another reason than a file conflict
+        private readonly HashSet<string> _differing = new(StringComparer.Ordinal); // path keys whose contenders bring different content
         private readonly Dictionary<string, NexusModInfo> _pages;
         private readonly Dictionary<string, NexusUpdate> _updates;
 
@@ -39,6 +42,9 @@ public static partial class OverviewBuilder
             LedgerOwners = _ledgerPathsByOwner.ToDictionary(x => x.Key, x => x.Value.Count, StringComparer.Ordinal);
             _issuesByPackage = snapshot.Issues.Where(i => i.PackageId is not null).GroupBy(i => i.PackageId!, StringComparer.Ordinal)
                 .ToDictionary(g => g.Key, g => g.ToList(), StringComparer.Ordinal);
+            _pathWinners = profile.PathWinners;
+            // a mod left out for a missing requirement or as a layer without its mod does not take part in file conflicts
+            _sidelined = snapshot.ExcludedPackages.Where(id => !HeldByFileConflict(id)).ToHashSet(StringComparer.Ordinal);
             foreach (var p in packages)
             {
                 foreach (var cap in p.Provides)
@@ -64,15 +70,20 @@ public static partial class OverviewBuilder
             var byId = new Dictionary<string, PackageManifest>(StringComparer.Ordinal);
             foreach (var p in packages) byId.TryAdd(p.PackageId, p);
             var enabledFiles = new List<(string PackageId, string Path, string Key)>();
+            var firstHash = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var e in profile.Entries)
             {
                 if (!e.Enabled || !byId.TryGetValue(e.PackageId, out var p)) continue;
+                var contends = !_sidelined.Contains(p.PackageId);
                 foreach (var f in p.Files)
                 {
                     var key = GamePath.Parse(f.Target).Key;
                     enabledFiles.Add((p.PackageId, f.Target, key));
                     if (!_packagesByPath.TryGetValue(key, out var ids)) _packagesByPath[key] = ids = [];
                     if (ids.Count == 0 || ids[^1] != p.PackageId) ids.Add(p.PackageId);
+                    if (!contends) continue;
+                    if (!firstHash.TryGetValue(key, out var hash)) firstHash[key] = f.Hash;
+                    else if (!string.Equals(hash, f.Hash, StringComparison.Ordinal)) _differing.Add(key);
                 }
             }
             // each path parsed once: the shared paths of every enabled mod, for the Conflicts tab
@@ -96,6 +107,16 @@ public static partial class OverviewBuilder
         /// <summary>The paths of an enabled mod that another enabled mod has too (path as the mod spells it, and its key).</summary>
         public IReadOnlyList<(string Path, string Key)> SharedPathsOf(string packageId) => _sharedByPackage.GetValueOrDefault(packageId) ?? [];
         public DesiredFile? FileAt(string key) => _fileByKey.GetValueOrDefault(key);
+        private bool HeldByFileConflict(string packageId) =>
+            _issuesByPackage.TryGetValue(packageId, out var issues) && issues.Any(i => i.Kind == IssueKind.FileConflict);
+        /// <summary>
+        /// The mod the user chose for a path, when the choice counts: the mod is switched on, has the path and is not
+        /// left out for a missing requirement. Null otherwise; the snapshot ignores such a choice the same way.
+        /// </summary>
+        public string? ChosenWinner(string key) =>
+            _pathWinners.TryGetValue(key, out var id) && !_sidelined.Contains(id) && PackagesAtPath(key).Contains(id) ? id : null;
+        /// <summary>The mods that take part bring different content for the path and no choice counts: it holds mods back.</summary>
+        public bool IsUndecided(string key) => _differing.Contains(key) && ChosenWinner(key) is null;
         public NexusModInfo? PageOf(string? nexusId) => nexusId is null ? null : _pages.GetValueOrDefault(nexusId);
         public NexusUpdate? UpdateOf(string packageId) => _updates.GetValueOrDefault(packageId);
     }

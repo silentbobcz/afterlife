@@ -15,18 +15,21 @@ Switching a mod **on** offers to also switch on what it needs (if it is in the l
 
 ## Conflicts and load order
 
-Two mods can bring the same file. AFTERLIFE shows **! CONFLICT · DECIDE**, and the Conflicts tab lists the files the selected mod shares with other mods, grouped by the mod that wins each file now. Each group header says who wins and how many files, for example "Ultra Plus wins 5 files". Files whose providers are all held back are grouped under "Nobody (held back)". The files this mod already wins are in the last group, folded, because there is nothing to do there. Groups with more than five files show the first five and a "show all" link.
+Two mods can bring the same file. AFTERLIFE shows **! CONFLICT · DECIDE** and holds such a mod back until every one of its files has a winner. The Conflicts tab lists the files the selected mod shares with other mods, grouped by the mod that wins each file now. Each group header says who wins and how many files, for example "Ultra Plus wins 5 files". Files whose providers are all held back and that have no winner yet are grouped under "Nobody (held back)". The files this mod already wins are in the last group, folded, because there is nothing to do there. Groups with more than five files show the first five and a "show all" link.
 
 - **USE THIS MOD** on a row makes the selected mod win one file.
 - **WIN ALL n AGAINST ‹MOD›** makes it win exactly the files of that group in one click; other mods keep theirs.
 - **USE THIS MOD FOR ALL n FILES** at the top makes it win every file it shares.
-- **LOAD BEFORE ‹MOD›** moves the selected mod to just before the winner in the load order, when both mods are in MODS or a category; if the other mod is in another category, the mod moves into it, as with a drag onto that row. It only matters for `.archive` files in `archive/pc/mod`: the game loads those in load order, so the earlier one wins. Every other file (scripts, tweaks, configs) can exist only once in the game, so only the winner choice decides it. That is why a group's line says how many of its files are `.archive` files, and why LOAD BEFORE is offered only where it changes something: once per group, or on the row when the group has one file.
+
+A file you choose moves to the group of its winner at once. While the mod still has files without a winner it stays held back, the chosen rows say "is chosen · in the game once its other conflicts are decided", and the status line says how many files are left.
+
+**The load order does not decide these files.** A file with the same path can exist only once in the game folder, an `.archive` too, so only the winner choice decides which mod's file is there; moving a mod up or down the list changes nothing about it. The load order matters for something else: two `.archive` files with *different* names that change the same game asset (see below). AFTERLIFE does not look inside archives, so it cannot list those.
 
 Nothing changes in the game until you press **APPLY**.
 
 ### Load order
 
-**Where it matters.** Only archive mods (`.archive` files in `archive/pc/mod`) have a load order. When two of them change the same game asset, the one that loads first wins. The order (written to `modlist.txt`) does not affect scripts, CET, RED4ext, TweakXL and other mods; for them only the file conflicts above count.
+**Where it matters.** Only archive mods (`.archive` files in `archive/pc/mod`) have a load order. When two of them, in files with different names, change the same game asset, the one that loads first wins. The order (written to `modlist.txt`) does not affect scripts, CET, RED4ext, TweakXL and other mods, and it does not decide two files with the same path; for those only the file conflicts above count.
 
 **How the list maps to the order.** The top of the list loads first and wins:
 
