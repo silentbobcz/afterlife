@@ -1,8 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:Afterlife.App.ViewModels">
-    <!-- Conflicts tab of MOD DETAILS (ConflictsVm): the files of the selected mod grouped by the mod that wins them now,
-         as in variant 1 of docs/previews/conflicts-per-mod.html. -->
+    <!-- Conflicts tab of MOD DETAILS (ConflictsVm): the files of the selected mod grouped by the mod that wins them now. -->
 
     <!-- one file: path, who has it, USE THIS MOD -->
     <DataTemplate x:Key="ConflictRowTemplate" DataType="{x:Type vm:ConflictVm}">

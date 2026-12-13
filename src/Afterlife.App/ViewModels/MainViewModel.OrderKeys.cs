@@ -1,5 +1,4 @@
 using Afterlife.Core;
-using Afterlife.Infrastructure;
 
 namespace Afterlife.App.ViewModels;
 
