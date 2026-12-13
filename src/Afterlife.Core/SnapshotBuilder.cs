@@ -168,7 +168,7 @@ public static class SnapshotBuilder
                 {
                     if (excluded.ContainsKey(x.Pkg.PackageId)) continue;
                     excluded[x.Pkg.PackageId] = new Issue(IssueKind.FileConflict, Severity.Blocking,
-                        $"file conflict on {x.File.Target}; choose a winner in Priority & conflicts", x.Pkg.PackageId, x.File.Target);
+                        $"file conflict on {x.File.Target}; choose a winner on the Conflicts tab of MOD DETAILS", x.Pkg.PackageId, x.File.Target);
                     changed = true;
                 }
             }
@@ -178,7 +178,7 @@ public static class SnapshotBuilder
                 {
                     if (excluded.ContainsKey(x.Pkg.PackageId)) continue;
                     excluded[x.Pkg.PackageId] = new Issue(IssueKind.FileConflict, Severity.Blocking,
-                        $"file conflict on {x.File.Target}; choose a winner in Priority & conflicts", x.Pkg.PackageId, x.File.Target);
+                        $"file conflict on {x.File.Target}; choose a winner on the Conflicts tab of MOD DETAILS", x.Pkg.PackageId, x.File.Target);
                     changed = true;
                 }
             }
