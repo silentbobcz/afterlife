@@ -20,8 +20,9 @@ Two mods can bring the same file. AFTERLIFE shows **! CONFLICT · DECIDE** and h
 - **USE THIS MOD** on a row makes the selected mod win one file.
 - **WIN ALL n AGAINST ‹MOD›** makes it win exactly the files of that group in one click; other mods keep theirs.
 - **USE THIS MOD FOR ALL n FILES** at the top makes it win every file it shares.
+- **KEEP THIS MOD** shows on the mod that is already in the game when a newly added mod brings another version of its file. It keeps the file as it is and ends the conflict for the new mod, whose other files can then go into the game. With several such files the group has **KEEP THIS MOD FOR THESE n FILES**.
 
-A file you choose moves to the group of its winner at once. While the mod still has files without a winner it stays held back, the chosen rows say "is chosen · in the game once its other conflicts are decided", and the status line says how many files are left.
+A file you choose moves to the group of its winner at once. While the mod still has files without a winner it stays held back, the chosen rows say "is chosen · in the game once its other conflicts are decided", and the status line says how many files are left. If another mod has that file in the game meanwhile, the row names it ("until then from ‹mod›").
 
 **The load order does not decide these files.** A file with the same path can exist only once in the game folder, an `.archive` too, so only the winner choice decides which mod's file is there; moving a mod up or down the list changes nothing about it. The load order matters for something else: two `.archive` files with *different* names that change the same game asset (see below). AFTERLIFE does not look inside archives, so it cannot list those.
 

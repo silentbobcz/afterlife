@@ -5,8 +5,11 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace Afterlife.App.ViewModels;
 
-/// <summary>One conflicting file: USE THIS MOD on every file another mod or nobody wins.</summary>
-public sealed record ConflictVm(string Path, string Detail, bool ThisModWins, ICommand? UseThis);
+/// <summary>
+/// One conflicting file: USE THIS MOD on every file another mod or nobody wins, KEEP THIS MOD on a file this mod has
+/// in the game while another mod waits for the choice; no button where the choice is already made.
+/// </summary>
+public sealed record ConflictVm(string Path, string Detail, bool ThisModWins, ICommand? UseThis, string UseLabel, string UseTip);
 
 /// <summary>
 /// The Conflicts tab of MOD DETAILS: the files of the selected mod grouped by the mod that wins them now
@@ -39,7 +42,10 @@ public sealed class ConflictsVm
         : "Same file path in more than one mod. Archive contents are not analyzed.";
 }
 
-/// <summary>The files one winner has: header, the line under it, WIN ALL for the group, the rows with "show all n".</summary>
+/// <summary>
+/// The files one winner has: header, the line under it, the group button (WIN ALL, or KEEP THIS MOD FOR THESE n FILES
+/// on the files of this mod), the rows with "show all n".
+/// </summary>
 public sealed partial class ConflictGroupVm : ObservableObject
 {
     public ConflictGroupVm(ConflictGroup g, string modId, string modName, MainViewModel main)
@@ -49,6 +55,9 @@ public sealed partial class ConflictGroupVm : ObservableObject
         Line = ConflictGrouping.Line(g);
         Tone = g.Kind switch { ConflictGroupKind.ThisMod => Tone.Ok, ConflictGroupKind.HeldBack => Tone.Warn, _ => Tone.Block };
         IsFoldable = g.Kind == ConflictGroupKind.ThisMod;
+        var keep = g.Keepable.Select(f => f.Path).ToList();
+        // files that wait for KEEP THIS MOD must not hide behind the folded header
+        IsOpen = keep.Count > 0;
 
         if (g.OffersWinAll || g.OffersUseForThese)
         {
@@ -58,12 +67,22 @@ public sealed partial class ConflictGroupVm : ObservableObject
             WinAllLabel = ConflictGrouping.WinAllLabel(g);
             WinAllTip = ConflictGrouping.WinAllTip(g, modName);
         }
+        else if (g.OffersKeepAll)
+        {
+            WinAllCommand = new AsyncRelayCommand(() => main.SetWinnersAsync(keep, modId, modName, ConflictGrouping.KeepStatus(keep.Count, modName)));
+            WinAllLabel = ConflictGrouping.KeepAllLabel(keep.Count);
+            WinAllTip = ConflictGrouping.KeepAllTip(keep.Count, modName);
+        }
 
-        ConflictVm Row(ConflictInfo c) => new(
-            c.Path,
-            ConflictGrouping.RowDetail(c, g, modName),
-            c.ThisModWins,
-            c.ThisModWins ? null : new AsyncRelayCommand(() => main.SetWinnerAsync(c.Path, modId)));
+        ConflictVm Row(ConflictInfo c)
+        {
+            var detail = ConflictGrouping.RowDetail(c, g, modName);
+            if (ConflictGrouping.CanKeep(c))
+                return new(c.Path, detail, true, new AsyncRelayCommand(() => main.SetWinnersAsync([c.Path], modId, modName, ConflictGrouping.KeepStatus(1, modName))),
+                    ConflictGrouping.KeepLabel, ConflictGrouping.KeepTip);
+            return new(c.Path, detail, c.ThisModWins, c.ThisModWins ? null : new AsyncRelayCommand(() => main.SetWinnerAsync(c.Path, modId)),
+                ConflictGrouping.UseLabel, ConflictGrouping.UseTip);
+        }
         Shown = g.Shown.Select(Row).ToList();
         Folded = g.Folded.Select(Row).ToList();
         ShowAllLabel = ConflictGrouping.ShowAllLabel(g);

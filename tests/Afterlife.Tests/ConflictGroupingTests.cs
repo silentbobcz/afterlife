@@ -136,6 +136,60 @@ public class ConflictGroupingTests
     }
 
     [Fact]
+    public void A_chosen_winner_that_waits_names_the_mod_whose_file_the_game_has_until_then()
+    {
+        const string path = "r6/scripts/a.reds";
+        // the tab of the chosen mod: its row is under "This mod", and no file of it waits for KEEP THIS MOD
+        var mine = new ConflictInfo(path, Me, true, [Me, "Billboard Swap", "Ultra Plus"], "me", WinnerHeldBack: true, NowFrom: "Billboard Swap");
+        var chosen = Assert.Single(ConflictGrouping.Group([mine]));
+        Assert.Equal(ConflictGroupKind.ThisMod, chosen.Kind);
+        Assert.Empty(chosen.Keepable);
+        Assert.Equal("this mod is chosen · in the game once its other conflicts are decided · until then from Billboard Swap · also in Ultra Plus",
+            ConflictGrouping.RowDetail(mine, chosen, Me));
+
+        // the tab of the mod that is in the game meanwhile
+        var theirs = new ConflictInfo(path, "Billboard Swap", false, [Me, "Billboard Swap"], "bs", WinnerHeldBack: true, NowFrom: Me);
+        Assert.Equal("Billboard Swap is chosen · in the game once its other conflicts are decided · until then from this mod",
+            ConflictGrouping.RowDetail(theirs, Assert.Single(ConflictGrouping.Group([theirs])), Me));
+
+        // the tab of a third mod
+        var third = new ConflictInfo(path, "Billboard Swap", false, [Me, "Billboard Swap", "Ultra Plus"], "bs", WinnerHeldBack: true, NowFrom: "Ultra Plus");
+        Assert.Equal("Billboard Swap is chosen · in the game once its other conflicts are decided · until then from Ultra Plus",
+            ConflictGrouping.RowDetail(third, Assert.Single(ConflictGrouping.Group([third])), Me));
+    }
+
+    [Fact]
+    public void Files_this_mod_has_in_the_game_without_a_choice_offer_keep_this_mod()
+    {
+        ConflictInfo Unconfirmed(string path) => new(path, Me, true, [Me, "Billboard Swap"], "me", Undecided: true);
+        var settled = Won("r6/tweaks/c.yaml", "Ultra Plus");
+        var chosenWaiting = new ConflictInfo("r6/tweaks/d.yaml", Me, true, [Me, "Ultra Plus"], "me", WinnerHeldBack: true);
+
+        var one = Assert.Single(ConflictGrouping.Group([Unconfirmed("r6/scripts/a.reds"), settled, chosenWaiting]));
+        Assert.Equal(ConflictGroupKind.ThisMod, one.Kind);
+        Assert.Equal(["r6/scripts/a.reds"], one.Keepable.Select(f => f.Path));
+        // one file: the button on its row is enough
+        Assert.False(one.OffersKeepAll);
+        Assert.Equal("1 file in the game without a choice · another mod waits until you keep or replace it", ConflictGrouping.Line(one));
+        Assert.True(ConflictGrouping.CanKeep(one.Keepable[0]));
+        Assert.False(ConflictGrouping.CanKeep(settled));
+        Assert.False(ConflictGrouping.CanKeep(chosenWaiting));
+        // nothing here is lost to another mod, so the button on top stays away
+        Assert.False(ConflictGrouping.ShowUseForAll([one]));
+
+        var two = Assert.Single(ConflictGrouping.Group([Unconfirmed("r6/scripts/a.reds"), Unconfirmed(Archive("b")), settled]));
+        Assert.True(two.OffersKeepAll);
+        Assert.False(two.OffersWinAll);
+        Assert.Equal("2 files in the game without a choice · another mod waits until you keep or replace them", ConflictGrouping.Line(two));
+        Assert.Equal("KEEP THIS MOD FOR THESE 2 FILES", ConflictGrouping.KeepAllLabel(two.Keepable.Count));
+        Assert.Equal($"{Me} keeps 2 files; they stay as in the game. Apply if another mod was waiting for this choice.", ConflictGrouping.KeepStatus(2, Me));
+        Assert.Equal($"{Me} keeps 1 file; it stays as in the game. Apply if another mod was waiting for this choice.", ConflictGrouping.KeepStatus(1, Me));
+
+        // a file another mod wins is never kept
+        Assert.Empty(ConflictGrouping.Group([new ConflictInfo("a.ini", "X", false, [Me, "X"], "x", Undecided: true)])[0].Keepable);
+    }
+
+    [Fact]
     public void The_status_after_a_winner_choice_says_what_is_left()
     {
         ConflictInfo Open(string path) => new(path, null, false, [Me, "Billboard Swap"], Undecided: true);

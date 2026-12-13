@@ -170,6 +170,42 @@ public class SnapshotBuilderTests
         Assert.Equal("J", on.Files.Single(f => f.Path == SharedArchive).OwnerPackageId);
     }
 
+    [Fact]
+    public void Keeping_the_incumbent_as_the_chosen_winner_lets_the_newcomer_in_and_changes_no_file()
+    {
+        // C has shared/x.txt in the game, P brings other content for it
+        var incumbents = new Dictionary<string, string> { [SharedTextKey] = "C" };
+        var profile = On("C", "P");
+
+        var open = SnapshotBuilder.Build(Inputs(profile, incumbents), "s");
+        Assert.Equal(["P"], open.ExcludedPackages);
+        Assert.Contains(open.Issues, i => i.Kind == IssueKind.FileConflict && i.PackageId == "P");
+
+        var kept = SnapshotBuilder.Build(Inputs(profile.WithWinner(SharedTextKey, "C"), incumbents), "s");
+        Assert.Empty(kept.ExcludedPackages);
+        Assert.DoesNotContain(kept.Issues, i => i.Kind == IssueKind.FileConflict);
+        Assert.Equal(Describe(open.Files), Describe(kept.Files));
+        Assert.Equal("C", kept.Files.Single(f => f.Path.ToUpperInvariant() == SharedTextKey).OwnerPackageId);
+    }
+
+    [Fact]
+    public void With_three_mods_on_a_path_the_chosen_one_beats_the_incumbent_and_nobody_is_held_back()
+    {
+        var incumbents = new Dictionary<string, string> { [SharedTextKey] = "C" };
+        // A only provides what B requires
+        var profile = On("A", "B", "C", "P");
+
+        var open = SnapshotBuilder.Build(Inputs(profile, incumbents), "s");
+        Assert.Equal(["B", "P"], open.ExcludedPackages.Order());
+        Assert.Equal("C", open.Files.Single(f => f.Path.ToUpperInvariant() == SharedTextKey).OwnerPackageId);
+
+        var chosen = SnapshotBuilder.Build(Inputs(profile.WithWinner(SharedTextKey, "B"), incumbents), "s");
+        Assert.Empty(chosen.ExcludedPackages);
+        var file = chosen.Files.Single(f => f.Path.ToUpperInvariant() == SharedTextKey);
+        Assert.Equal("B", file.OwnerPackageId);
+        Assert.Equal("hB", file.Hash);
+    }
+
     private static List<string> Describe(IEnumerable<DesiredFile> files) =>
         files.Select(f => $"{f.Path}|{f.Hash}|{f.Size}|{f.OwnerPackageId}|{f.StoredPath}|{string.Join(",", f.Providers)}").ToList();
 

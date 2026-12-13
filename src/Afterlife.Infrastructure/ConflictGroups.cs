@@ -18,6 +18,15 @@ public sealed record ConflictGroup(ConflictGroupKind Kind, string? WinnerId, str
     /// <summary>USE THIS MOD FOR THESE n FILES: more than one file whose providers are all held back.</summary>
     public bool OffersUseForThese => Kind == ConflictGroupKind.HeldBack && Count > 1;
 
+    /// <summary>
+    /// The files this mod has in the game only because it was there first: another mod brings different content and
+    /// waits in conflict until a winner is chosen. KEEP THIS MOD records this mod as that winner.
+    /// </summary>
+    public IReadOnlyList<ConflictInfo> Keepable => Kind == ConflictGroupKind.ThisMod ? Files.Where(ConflictGrouping.CanKeep).ToList() : [];
+
+    /// <summary>KEEP THIS MOD FOR THESE n FILES: more than one file of this mod waits for a choice.</summary>
+    public bool OffersKeepAll => Keepable.Count > 1;
+
     /// <summary>The files shown before "show all n"; the files this mod wins are folded as a whole instead.</summary>
     public IReadOnlyList<ConflictInfo> Shown => Kind == ConflictGroupKind.ThisMod ? Files : Files.Take(ConflictGrouping.FoldAfter).ToList();
 
@@ -98,7 +107,12 @@ public static class ConflictGrouping
     /// <summary>The line under the header; null for a one-file group of another mod or of nobody.</summary>
     public static string? Line(ConflictGroup g)
     {
-        if (g.Kind == ConflictGroupKind.ThisMod) return "nothing to do · click to see them";
+        if (g.Kind == ConflictGroupKind.ThisMod)
+        {
+            var keep = g.Keepable.Count;
+            return keep == 0 ? "nothing to do · click to see them"
+                : $"{Plural.Of(keep, "file")} in the game without a choice · another mod waits until you keep or replace {Plural.Word(keep, "it", "them")}";
+        }
         if (g.Count < 2) return null;
         return g.Kind == ConflictGroupKind.HeldBack ? "the mods that provide them are held back" : WinnerChoiceDecides;
     }
@@ -116,6 +130,29 @@ public static class ConflictGrouping
     public static string WinAllStatus(ConflictGroup g, string mod) => g.Kind == ConflictGroupKind.HeldBack
         ? $"{mod} now wins {g.Count} conflicting {Plural.Word(g.Count, "file")}. Apply to update the game."
         : $"{mod} now wins {Plural.Of(g.Count, "file")} against {Who(g)}. Apply to update the game.";
+
+    /// <summary>
+    /// A file this mod wins only as the one already in the game: the contents differ and no choice counts, so the
+    /// other mod stays in conflict. Not for a chosen winner, and not for identical files.
+    /// </summary>
+    public static bool CanKeep(ConflictInfo c) => c.ThisModWins && c.Undecided && !c.WinnerHeldBack;
+
+    public const string KeepLabel = "KEEP THIS MOD";
+
+    public const string UseLabel = "USE THIS MOD";
+
+    public const string UseTip = "The file of this mod goes into the game for this path. Apply to update the game.";
+
+    public const string KeepTip = "This mod keeps the file it already has in the game. The other mods with this file stop waiting in conflict; the rest of their files can go into the game.";
+
+    public static string KeepAllLabel(int n) => $"KEEP THIS MOD FOR THESE {n} {Plural.Word(n, "FILE", "FILES")}";
+
+    public static string KeepAllTip(int n, string mod) =>
+        $"{mod} keeps the {Plural.Of(n, "file")} it already has in the game. The other mods with these files stop waiting in conflict; the rest of their files can go into the game.";
+
+    /// <summary>The status line after KEEP THIS MOD, on a row or for the group.</summary>
+    public static string KeepStatus(int n, string mod) =>
+        $"{mod} keeps {Plural.Of(n, "file")}; {Plural.Word(n, "it stays", "they stay")} as in the game. Apply if another mod was waiting for this choice.";
 
     public const string WinnerChosen = "Winner chosen. Apply to update the game.";
 
@@ -142,20 +179,23 @@ public static class ConflictGrouping
     /// <summary>
     /// The text under a path: "this mod wins · also in A, B"; "now from Winner" with "· also in X" when a third mod
     /// has the file too; for the held-back group "now from nobody (held back) · provided by A, B". A chosen winner
-    /// that another conflict still holds back is "chosen", not "now from": its file is not in the game yet.
+    /// that another conflict still holds back is "chosen", not "now from": its file is not in the game yet, and the
+    /// mod whose file the game has until then is named after it.
     /// </summary>
     public static string RowDetail(ConflictInfo c, ConflictGroup g, string mod)
     {
         const string waits = "in the game once its other conflicts are decided";
+        var until = c.WinnerHeldBack && c.NowFrom is not null ? $" · until then from {(c.NowFrom == mod ? "this mod" : c.NowFrom)}" : "";
         if (c.ThisModWins)
         {
-            var mine = c.WinnerHeldBack ? "this mod is chosen · " + waits : "this mod wins";
-            return $"{mine} · also in {string.Join(", ", c.Providers.Where(n => n != mod))}";
+            if (!c.WinnerHeldBack) return $"this mod wins · also in {string.Join(", ", c.Providers.Where(n => n != mod))}";
+            var rest = c.Providers.Where(n => n != mod && n != c.NowFrom).ToList();
+            return $"this mod is chosen · {waits}{until}" + (rest.Count == 0 ? "" : $" · also in {string.Join(", ", rest)}");
         }
         if (g.Kind == ConflictGroupKind.HeldBack) return $"now from nobody (held back) · provided by {string.Join(", ", c.Providers)}";
         var winner = Who(g);
-        var others = c.Providers.Where(n => n != mod && n != winner).ToList();
-        var now = c.WinnerHeldBack ? $"{winner} is chosen · {waits}" : $"now from {winner}";
+        var others = c.Providers.Where(n => n != mod && n != winner && n != c.NowFrom).ToList();
+        var now = c.WinnerHeldBack ? $"{winner} is chosen · {waits}{until}" : $"now from {winner}";
         return others.Count == 0 ? now : $"{now} · also in {string.Join(", ", others)}";
     }
 
