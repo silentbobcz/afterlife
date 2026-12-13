@@ -97,14 +97,18 @@ public sealed class LibraryService
     /// The new version takes the place of the old one everywhere: in every profile (same position, same on/off),
     /// As the winner of its file conflicts, in its requirement overrides and in every collection. The old version is
     /// Then in no profile and can be deleted from the library once the game no longer has its files.
+    /// With <paramref name="profileId"/> only that profile changes: the other profiles keep the old version, which
+    /// must stay in the library while <see cref="ProfilesUsing"/> names any; collections follow once none is left.
     /// </summary>
-    public void ReplaceVersion(string oldId, string newId)
+    public void ReplaceVersion(string oldId, string newId, string? profileId = null)
     {
         if (Store.GetPackage(newId) is null) throw new InvalidOperationException($"unknown package {newId}");
-        ActivityLog.Write("update", $"{Store.GetPackage(oldId)?.ModName ?? oldId} [{oldId}] → [{newId}] in every profile and collection");
+        var only = profileId is null ? null : Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
+        ActivityLog.Write("update", $"{Store.GetPackage(oldId)?.ModName ?? oldId} [{oldId}] → [{newId}] "
+            + (only is null ? "in every profile and collection" : $"only in the profile {only.Name}"));
         Store.InTransaction(() =>
         {
-            foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff))
+            foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && (only is null || p.Id == only.Id)))
             {
                 var entries = p.Entries.ToList();
                 var at = entries.FindIndex(e => e.PackageId == oldId);
@@ -126,9 +130,16 @@ public sealed class LibraryService
                     q = q with { Overrides = p.Overrides.Select(o => o.PackageId == oldId ? o with { PackageId = newId } : o).Distinct().ToList() };
                 Store.SaveProfile(q with { Revision = p.Revision + 1 });
             }
-            ReplaceInCollections(oldId, newId);
+            // a collection is shared by the profiles: it takes the new version when the last profile has let the old one go
+            IReadOnlyList<string> still = only is null ? [] : ProfilesUsing(oldId);
+            if (still.Count == 0) ReplaceInCollections(oldId, newId);
+            else ActivityLog.Write("update", $"[{oldId}] stays in the library, still in: {string.Join(", ", still)}");
         });
     }
+
+    /// <summary>Names of the profiles (Mods off aside) that list the package, on or off.</summary>
+    public IReadOnlyList<string> ProfilesUsing(string packageId) =>
+        Store.GetProfiles().Where(p => !p.IsSystemModsOff && p.Entries.Any(e => e.PackageId == packageId)).Select(p => p.Name).ToList();
 
     /// <summary>The new version of a mod takes the place of the old one in every collection.</summary>
     public void ReplaceInCollections(string oldId, string newId)

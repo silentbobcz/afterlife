@@ -114,7 +114,6 @@ public sealed partial class MainViewModel
     private async Task ApplyLayoutAsync(BlockLayout layout, List<string> order, string message)
     {
         if (_overview is null) return;
-        var before = Winners();
         var slugOfName = SlugOfName();
         var byId = Mods.ToDictionary(m => m.PackageId, m => m.Overview);
         var composed = BlockLayout.Compose(order, id => byId.TryGetValue(id, out var m) ? SectionOf(m, layout, slugOfName) : BlockLayout.ModsBlock,
@@ -123,31 +122,7 @@ public sealed partial class MainViewModel
         var changed = !composed.SequenceEqual(CurrentOrder()) || !_overview.OrderIsCustom;
         if (changed) await _host.RunAsync(c => c.Reorder(_overview.Status.Selected.Id, composed));
         await RefreshAsync();
-        Say(message + (changed ? " Load order follows the list: higher loads first." + FlipText(before) + " Apply to update the game." : ""), Tone.Info);
-    }
-
-    /// <summary>File conflicts and their winner, to tell what a move changed.</summary>
-    private Dictionary<string, string?> Winners()
-    {
-        var result = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-        if (_overview is null) return result;
-        foreach (var m in _overview.Mods)
-            foreach (var c in m.Conflicts)
-                result[c.Path] = c.WinnerName;
-        return result;
-    }
-
-    private string FlipText(Dictionary<string, string?> before)
-    {
-        var after = Winners();
-        var flips = before.Where(kv => after.TryGetValue(kv.Key, out var w) && w != kv.Value && w is not null)
-            .GroupBy(kv => (Old: kv.Value, New: after[kv.Key]))
-            .Select(g => (g.Key.Old, g.Key.New, Count: g.Count())).ToList();
-        if (flips.Count == 0) return "";
-        var first = flips[0];
-        var total = flips.Sum(f => f.Count);
-        return $" {total} conflicting {Plural.Word(total, "file")} now {Plural.Word(total, "comes", "come")} from another mod" +
-               (first.Old is null ? "" : $" (for example {first.New} now wins over {first.Old})") + ".";
+        Say(message + (changed ? " Load order follows the list: higher loads first. Apply to update the game." : ""), Tone.Info);
     }
 
     /// <summary>Load position of a block or category (for drag and drop between blocks).</summary>

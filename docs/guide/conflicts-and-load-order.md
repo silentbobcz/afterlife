@@ -20,8 +20,9 @@ Two mods can bring the same file. AFTERLIFE shows **! CONFLICT · DECIDE** and h
 - **USE THIS MOD** on a row makes the selected mod win one file.
 - **WIN ALL n AGAINST ‹MOD›** makes it win exactly the files of that group in one click; other mods keep theirs.
 - **USE THIS MOD FOR ALL n FILES** at the top makes it win every file it shares.
+- **KEEP THIS MOD** shows on the mod that is already in the game when a newly added mod brings another version of its file. It keeps the file as it is and ends the conflict for the new mod, whose other files can then go into the game. With several such files the group has **KEEP THIS MOD FOR THESE n FILES**.
 
-A file you choose moves to the group of its winner at once. While the mod still has files without a winner it stays held back, the chosen rows say "is chosen · in the game once its other conflicts are decided", and the status line says how many files are left.
+A file you choose moves to the group of its winner at once. While the mod still has files without a winner it stays held back, the chosen rows say "is chosen · in the game once its other conflicts are decided", and the status line says how many files are left. If another mod has that file in the game meanwhile, the row names it ("until then from ‹mod›").
 
 **The load order does not decide these files.** A file with the same path can exist only once in the game folder, an `.archive` too, so only the winner choice decides which mod's file is there; moving a mod up or down the list changes nothing about it. The load order matters for something else: two `.archive` files with *different* names that change the same game asset (see below). AFTERLIFE does not look inside archives, so it cannot list those.
 
@@ -50,7 +51,7 @@ From the keyboard (only in the load order view, not while sorted with **SORT**):
 
 A mod's local edits (**└ name**) always stay right below the mod and move with it. Categories still group mods, and a whole category moves by its handle or the small arrows. **A→Z** in the header of MODS or a category sorts that section by name once, after a question; nothing changes in the game before you apply. Mods you add go to NEW ([Adding mods](adding-mods.md#adding-mods)); MOVE ALL TO MODS puts them at the end of MODS, without a category; an updated mod keeps the place of the old version. The order belongs to the profile: another profile can order the same mods differently (categories are shared by all profiles).
 
-Inside an unlocked collection you can drag rows the same way ([Collections](nexus-mods.md#collections)). Moving a mod, a block or a category changes the load order; AFTERLIFE tells you when a conflicting file gets another winner, and nothing changes in the game before you apply. AFTERLIFE writes the order to `modlist.txt` when you apply. Until you change the order of a profile, the game uses its default (alphabetical by archive name) and the list shows the mods of MODS by name. **Reset order** returns to that default. Sorting the list (**SORT**) changes only the view, never the order.
+Inside an unlocked collection you can drag rows the same way ([Collections](nexus-mods.md#collections)). Moving a mod, a block or a category changes only the load order (conflicts are decided on the **Conflicts** tab of MOD DETAILS), and nothing changes in the game before you apply. AFTERLIFE writes the order to `modlist.txt` when you apply. Until you change the order of a profile, the game uses its default (alphabetical by archive name) and the list shows the mods of MODS by name. **Reset order** returns to that default. Sorting the list (**SORT**) changes only the view, never the order.
 
 ### Save and load the order (EXPORT ORDER, IMPORT ORDER)
 

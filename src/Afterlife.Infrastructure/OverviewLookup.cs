@@ -5,6 +5,32 @@ namespace Afterlife.Infrastructure;
 public static partial class OverviewBuilder
 {
     /// <summary>
+    /// Every path an enabled mod shares with another enabled mod, decided or not. The winner is the mod the user chose
+    /// for the path when that choice counts, else the mod whose file the snapshot puts there. A chosen mod that the
+    /// snapshot leaves out (another conflict holds it back) is the winner all the same, marked as waiting: its row
+    /// must not offer the choice again, and the mod whose file the game has until then is named with it.
+    /// </summary>
+    private static List<ConflictInfo> Conflicts(PackageManifest p, Dictionary<string, PackageManifest> byId, ProfileState profile, Lookup lookup)
+    {
+        string Name(string id) => byId.TryGetValue(id, out var x) ? x.ModName : id;
+        var list = new List<ConflictInfo>();
+        if (profile.IsSystemModsOff) return list;
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (path, key) in lookup.SharedPathsOf(p.PackageId))
+        {
+            if (!seen.Add(key)) continue;
+            var ids = lookup.PackagesAtPath(key);
+            var inSnapshot = lookup.FileAt(key)?.OwnerPackageId;
+            var chosen = lookup.ChosenWinner(key);
+            var waits = chosen is not null && chosen != inSnapshot;
+            var winner = waits ? chosen : inSnapshot;
+            list.Add(new ConflictInfo(path, winner is null ? null : Name(winner), winner == p.PackageId, ids.Select(Name).ToList(), winner,
+                waits, lookup.IsUndecided(key), waits && inSnapshot is not null ? Name(inSnapshot) : null));
+        }
+        return list;
+    }
+
+    /// <summary>
     /// Everything the per-mod loop in <see cref="Build"/> asks repeatedly, computed once: without it every mod filtered
     /// The whole ledger, every collection and the whole package list, and read its Nexus rows from the database.
     /// </summary>

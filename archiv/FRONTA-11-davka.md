@@ -20,12 +20,12 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| F13 | sub-Fable | Conflicts: chosen winner in the three-mod case; "keep this" for the mod already in the game | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
-| O46 | sub-Opus | New-version check: only `v*` tags (beta.9 offers the OAuth test build) | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
-| S6 | sub-Sonnet | Two misleading texts: the conflict note after a move, the snapshot error | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
-| O47 | sub-Opus | Clean-up: old previews, unused `using`, `MainViewModel.cs` under 600 lines | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
-| F14 | sub-Fable | A setting: an update changes every profile or only the active one (RyzhikID) | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
-| F-check | sub-Fable | Final check of the batch | ▶ running: batch 11 production, Opus (new sub-Fable at the end) |
+| F13 | sub-Fable | Conflicts: chosen winner in the three-mod case; "keep this" for the mod already in the game | ✅ checked |
+| O46 | sub-Opus | New-version check: only `v*` tags (beta.9 offers the OAuth test build) | ✅ checked |
+| S6 | sub-Sonnet | Two misleading texts: the conflict note after a move, the snapshot error | ✅ checked |
+| O47 | sub-Opus | Clean-up: old previews, unused `using`, `MainViewModel.cs` under 600 lines | ✅ checked |
+| F14 | sub-Fable | A setting: an update changes every profile or only the active one (RyzhikID) | ✅ checked |
+| F-check | sub-Fable | Final check of the batch | ✅ done |
 
 F13, O46, S6, O47 and F14 can run side by side. Near misses: S6 changes `MainViewModel.Blocks.cs` and F13 may read `FlipText` there (step 1 of F13 decides the winner `FlipText` sees): run S6 after F13, or in the same session. O47 moves code out of `MainViewModel.cs` only; if F13 needs a call there, join it after O47. F14 and F13 both touch `MainViewModel.*` partials but different ones (`Updates.cs` against `Library.cs`).
 
@@ -39,6 +39,12 @@ Can start now. Why Fable: it changes what the conflict overview reports as the w
 
 Done when: checks pass. A item for the owner: the three-mod case and KEEP THIS on the deployed mod, with the click path. Not verifiable outside Windows: the window and the real game.
 
+**Handover F13** (13 Dec, sub-Fable)
+- State: done. Changed: `OverviewLookup.cs` (`Conflicts()` moved here), `Overview.cs` (`ConflictInfo.NowFrom`), `ConflictGroups.cs`, `ConflictsVm.cs`, `Conflicts.xaml`, guide chapter; tests `ConflictWinnerTests.cs` (new), `ConflictGroupingTests.cs`, `SnapshotBuilderTests.cs`. Commit fcd8850.
+- Verified: CI green (649 tests, run 49161402445). Not verified: the window, the real game (A46).
+- Decided myself: the literal three-mod case did not exist (a chosen B always wins in the snapshot); the real bug was B held back by a conflict on another path while A is in the game. The row says "in the game once its other conflicts are decided · until then from ‹A›" instead of "once you APPLY" (APPLY alone does not bring B in). The group KEEP button reuses the WIN ALL slot.
+- For later: a mod whose every file is won after KEEP THIS MOD stays "+ PENDING · APPLY" (no-op plan, `Overview.cs` `Classify`); in the backlog.
+
 ## O46. New-version check reads only release tags `v*` (`src/Afterlife.Infrastructure/AppUpdateCheck.cs`, tests)
 
 Can start now. Seen in the video of RyzhikID (12 Dec): beta.9 shows "NEW VERSION 1.0.0-beta.OAUTH2.1". That release is a test build for Nexus Mods (tag `1.0.0-beta.OAUTH2.1`, without `v`) and must stay on GitHub; by semver `beta.OAUTH2.1` > `beta.9` (words sort after numbers).
@@ -48,6 +54,11 @@ Can start now. Seen in the video of RyzhikID (12 Dec): beta.9 shows "NEW VERSION
 3. Tests: a list with `v1.0.0-beta.9`, `1.0.0-beta.OAUTH2.1` and `v1.0.0-beta.10` gives `beta.10`; with only the first two, beta.9 is the newest; stored `1.0.0-beta.OAUTH2.1` is not shown.
 
 Done when: checks pass. A item: after the release of beta.10, beta.9 offers beta.10, not the OAuth build (fold it into A44 if that is still open).
+
+**Handover O46** (13 Dec, sub-Opus)
+- State: done. Changed: `AppUpdateCheck.cs` (`IsReleaseTag`, `IsSkippedTagPage`, `KnownNewer`), `AppUpdateCheckTests.cs`. Commit 47d32a8.
+- Verified: CI green (649 tests, run 49161402445). Not verified: a real check against GitHub after beta.10 (folded into A44).
+- Decided myself: the filter sits in the GitHub source, not in `Newest`; `V1.0.0` (capital) is not a release tag; a stored test build is only hidden, the next daily check replaces it.
 
 ## S6. Two misleading texts (`src/Afterlife.App/ViewModels/MainViewModel.Blocks.cs`, `src/Afterlife.Core/SnapshotBuilder.cs`, `docs/guide/conflicts-and-load-order.md`)
 
@@ -59,6 +70,11 @@ Run after F13 or in the same session (F13 may touch `FlipText`).
 
 Done when: checks pass, `rg "Priority & conflicts|come from another mod"` finds nothing in `src`, `tests`, `docs`. No A item (texts).
 
+**Handover S6** (13 Dec, sub-Sonnet)
+- State: done. Changed: `MainViewModel.Blocks.cs` (`FlipText`, `Winners` gone), `SnapshotBuilder.cs` (2 texts), guide chapter (one sentence, shortened by the production session). Commit 73a8729.
+- Verified: the `rg` check is empty in `src`, `tests`, `docs`, `site`; CI green (649 tests, run 49161402445). No test asserted the old texts.
+- Note: per F13 a move can still change the reported winner name only for identical files, no rule, none in the game; nothing changes in the game, so the text went.
+
 ## O47. Clean-up (`docs/previews/`, `src/Afterlife.App/ViewModels/MainViewModel.OrderKeys.cs`, `MainViewModel.cs`, a new `MainViewModel.*.cs` partial)
 
 Can start now.
@@ -68,6 +84,10 @@ Can start now.
 3. `MainViewModel.cs` has 616 lines, over the 600 limit in `CLAUDE.md`. Move one coherent group of members (e.g. the start-up or status helpers) to a new partial file named after it, with no change of behaviour; aim under 550 lines.
 
 Done when: checks pass, `MainViewModel.cs` under 600 lines. No A item (nothing visible changes).
+
+**Handover O47** (13 Dec, sub-Opus)
+- State: done. Deleted the four previews; removed `using Afterlife.Infrastructure` from `MainViewModel.OrderKeys.cs`; profile commands moved verbatim to `MainViewModel.Profiles.cs`; `MainViewModel.cs` 616 → 550 lines; the one link (a comment in `Conflicts.xaml`) dropped. Commit f05be45.
+- Verified: moved block compared line by line with the removed one; CI green (649 tests, run 49161402445).
 
 ## F14. A setting: an update changes every profile (default) or only the active one (`src/Afterlife.Infrastructure/LibraryService.cs`, `Coordinator.cs`, `AppSettings.cs`; `src/Afterlife.App/ViewModels/MainViewModel.Updates.cs`, `Overlays/SettingsVm*.cs`, `Views/SettingsView.xaml`; tests)
 
@@ -83,9 +103,18 @@ From the Nexus forum (RyzhikID, beta.9, video youtu.be/gEdhSBhV8oU, 12 Dec): one
 
 Done when: checks pass. A item for the owner (the RyzhikID case): two profiles with the same mod, the switch on, UPDATE in one profile, the other keeps the old version and the game in it is unchanged; then UPDATE in the second. Not verifiable outside Windows: the window.
 
+**Handover F14** (13 Dec, sub-Fable)
+- State: done. Changed: `AppSettings.cs`, `LibraryService.cs` (`ReplaceVersion(…, profileId)`, `ProfilesUsing`), `Coordinator.cs`, `MainViewModel.Updates.cs`, `MainViewModel.Versions.cs`, `SettingsView.xaml`; new `ProfileUpdates.cs`, `MainViewModel.ProfileUpdates.cs`, `SettingsVm.Updates.cs`, `ProfileUpdateTests.cs`. Commits 5715e04, 30b4e0c (F-check fix).
+- Verified: CI green (649 tests, run 49161402445). Not verified: the window, the view-model flows (UPDATE from the library, UPDATE ALL) have no unit test (A47).
+- Decided myself: with Mods off selected the update changes every profile; the new version takes the old one's category; an unknown profile id throws; "leftover old versions" at start skips a version a profile still uses.
+- What the other profile shows: the MODS list lists every library package, so both versions are visible; the old one keeps place and on/off with the UPDATE badge, the new one is listed off. MOD DETAILS shows "Newer on Nexus"; UPDATE there needs no download.
+- For later (backlog): the UPDATE badge stays on the other profile's old version in the updated profile; the download path switches an off mod on (pre-existing); a stale offer after a second update in the first profile.
+
 ## F-check. Final check of the batch
 
 After the other packages. Goes through the batch commits against the packages and the handovers, mostly "Not verified" and "Decided myself"; runs the checks; fixes and notes what it finds. Then the batch is closed (`D:/_AI/_skills/ukoly-a-fronty/references/uzavreni-davky.md`).
+
+**Handover F-check** (13 Dec, new sub-Fable): no blocking bug. Fixed: Premium UPDATE ALL listed another profile's old version under "Not updated" (30b4e0c). Found and moved to the backlog: the pending state after KEEP THIS MOD, the UPDATE badge on another profile's version, an off mod switched on by a download update, a stale offer, the KEEP tooltip wording. CI green (649 tests, run 49161402445).
 
 ## How to start
 

@@ -61,3 +61,14 @@ Starší řádky z oddílu Hotovo v `UKOLY.md`. Jen archiv; co platí dál, je v
 | 29 Nov | Batch 5 closed and archived (`archiv/FRONTA-5-davka.md`): O28 is in `main` since beta.2, tried in A28; its leftover (links during the first-run setup) is package O29. |
 | 29 Nov | D6 done: the Offline zip 1.0.0-beta.4 is on Nexus Mods. |
 | 29 Nov | D1, D4 and D5 closed, the answers will not come: the commenter's screenshots and wishes (D1), the redscript log (D4) and the answer about "30 windows" (D5). The packages they would have refined are finished without them. |
+| 29 Nov | 1.0.0-beta.9 released on GitHub (owner's "vydej"). Offline zip, Nexus texts and the forum reply in `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.9-Nexus`. |
+| 29 Nov | Batch 10 made and closed (`archiv/FRONTA-10-davka.md`), merged into the local `main` as 1.0.0-beta.9: F12, O45, S5; CI green (623 tests). The final check found three texts that still said the load order decides conflicts; fixed. Steps in A45; A40 cancelled (LOAD BEFORE left the Conflicts tab). |
+| 29 Nov | C14 decided: no translation for now; the reply on Nexus says it is not planned. C15 decided as recommended: a mod grabbed during DELETE EVERYWHERE comes back to the profiles as it was. |
+| 29 Nov | 1.0.0-beta.8 released on GitHub (owner's "vydej"); the release notes also carry beta.5–7. Offline zip and Nexus texts in `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.8-Nexus`; a test build of the same commit is in `D:/_AI/afterlife/sestaveni/AFTERLIFE`. A24–A44 can be tried; A33 and A41 are on the web now. |
+| 29 Nov | Batch 9 made and closed (`archiv/FRONTA-9-davka.md`), merged into the local `main` as 1.0.0-beta.8: F11, O40, O41, O42, O43, O44; CI green (617 tests). The final check found a FOMOD regression for collection choices and a misplaced PRIVACY paragraph; both fixed. Steps in A38, A41–A44; the open question is C15. |
+| 29 Nov | O44 added to batch 9 (owner's order): AFTERLIFE checks GitHub for a newer version, a switch (on in the full edition, off in Offline) and CHECK NOW in Settings, a mark next to CORE MODS. |
+| 29 Nov | O43 (the FOMOD report from Nexus) added to batch 9; the translation wish is C14. |
+| 29 Nov | C12 and C13 decided as recommended: `main` goes to GitHub only with a release ("vydej"), so the claim marks hold only for sessions on this PC; the leftover-folder hint stays as it is. |
+| 29 Nov | Batch 9 built from the backlog: F11, O40, O41, O42. |
+| 29 Nov | Batch 8 made and closed (`archiv/FRONTA-8-davka.md`), merged into the local `main` as 1.0.0-beta.7: F9, F10, O37, O38, S4, O39; CI green (559 tests). The final check found that a refused delete stopped the other deletes, that links were lost when a move failed unexpectedly, and junction tests that could pass without a junction; all fixed. Steps in A38–A41. C13 stays open. |
+| 29 Nov | Batch 8 built from the backlog: F9, F10, O37, O38, S4, O39; the question about the leftover-folder hint is C13. |

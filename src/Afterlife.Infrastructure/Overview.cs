@@ -32,13 +32,14 @@ public sealed record RequirementStatus(string Capability, string Name, string St
 
 /// <summary>
 /// One conflicting file of a mod. <paramref name="WinnerId"/> is the package that wins it: the one whose file goes
-/// into the game, or, while no provider is in the game, the one the user chose (<paramref name="WinnerHeldBack"/>:
-/// another conflict still holds it back). Null when the providers are held back and no choice counts (then
+/// into the game, or the one the user chose while another conflict still holds that mod back
+/// (<paramref name="WinnerHeldBack"/>); until then the game has the file of <paramref name="NowFrom"/>, or no file
+/// when that is null. Null when the providers are held back and no choice counts (then
 /// <paramref name="WinnerName"/> is null too). <paramref name="Undecided"/>: the providers bring different content
 /// and no winner is chosen, so this file keeps a mod in conflict.
 /// </summary>
 public sealed record ConflictInfo(string Path, string? WinnerName, bool ThisModWins, IReadOnlyList<string> Providers, string? WinnerId = null,
-    bool WinnerHeldBack = false, bool Undecided = false);
+    bool WinnerHeldBack = false, bool Undecided = false, string? NowFrom = null);
 
 public sealed record InstallMapLine(string Folder, string Summary);
 
@@ -420,35 +421,6 @@ public static partial class OverviewBuilder
             var source = r.Origin switch { "nexus" => "Nexus page", "content" => "scripts", _ => "files" };
             if (onPage && source != "Nexus page") source += " · Nexus page";
             list.Add(s with { Source = source, NexusUrl = nexusId is null ? null : $"https://www.nexusmods.com/{NxmLink.Cyberpunk}/mods/{nexusId}" });
-        }
-        return list;
-    }
-
-    /// <summary>
-    /// Every path an enabled mod shares with another enabled mod, decided or not: the winner is the mod whose file the
-    /// snapshot puts there. When the snapshot puts no file there (all providers are held back), the winner is the mod
-    /// the user chose for the path, if any: it takes the file as soon as its other conflicts are decided. Without
-    /// that a file would stay under "held back" right after its winner was chosen.
-    /// </summary>
-    private static List<ConflictInfo> Conflicts(PackageManifest p, Dictionary<string, PackageManifest> byId, ProfileState profile, Lookup lookup)
-    {
-        string Name(string id) => byId.TryGetValue(id, out var x) ? x.ModName : id;
-        var list = new List<ConflictInfo>();
-        if (profile.IsSystemModsOff) return list;
-        var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var (path, key) in lookup.SharedPathsOf(p.PackageId))
-        {
-            if (!seen.Add(key)) continue;
-            var ids = lookup.PackagesAtPath(key);
-            var winner = lookup.FileAt(key)?.OwnerPackageId;
-            var waits = false;
-            if (winner is null && lookup.ChosenWinner(key) is { } chosen)
-            {
-                winner = chosen;
-                waits = true;
-            }
-            list.Add(new ConflictInfo(path, winner is null ? null : Name(winner), winner == p.PackageId, ids.Select(Name).ToList(), winner,
-                waits, lookup.IsUndecided(key)));
         }
         return list;
     }

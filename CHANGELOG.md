@@ -2,6 +2,14 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0-beta.10
+
+- **Update only the selected profile**: Settings › 03 Updates has a switch that makes an update change only the selected profile (off by default: every profile changes, as before). The other profiles keep the old version; it stays in the library until the last of them is updated, and UPDATE there takes the new version from the library without a download. Collections follow after the last profile.
+- **KEEP THIS MOD**: on the Conflicts tab, the mod already in the game gets KEEP THIS MOD (and KEEP THIS MOD FOR THESE n FILES), which ends the conflict for a newly added mod without changing the file. A mod chosen for a file but still held back by another conflict is shown as chosen, with the mod the game uses until then, instead of as a loser with a USE THIS MOD button that did nothing.
+- **New-version check reads only release tags**: only tags that start with `v` count, so a test build for Nexus Mods (`1.0.0-beta.OAUTH2.1`) is no longer offered as a newer AFTERLIFE, and one already found is hidden.
+- **Clearer texts**: moving mods in the load order no longer claims that conflicting files now come from another mod (the order never decides those files); the snapshot error points to the Conflicts tab of MOD DETAILS.
+- **Clean-up**: old previews that still showed LOAD BEFORE are gone, and the profile commands moved to their own file; nothing changes in the window.
+
 ## 1.0.0-beta.9
 
 - **Conflicts tab decides by winner only**: LOAD BEFORE is gone from the Conflicts tab, because a file with the same path is decided only by the winner choice, never by the load order, and the texts say so. USE THIS MOD on a held-back file moves it to its winner at once, and the status line says how many files are still left and points to USE THIS MOD FOR ALL n FILES. The Conflict and Missing counts in the block headers always equal what the filter shows.
