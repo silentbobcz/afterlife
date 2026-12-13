@@ -3,7 +3,7 @@
 Last change: 13 December 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
 Next free numbers: A48 B16 C16 D8 · packages S7 O48 F15
 
-**State (13 December):** batch 11 (**1.0.0-beta.10**) is done on the branch `batch-11`, CI green; it goes into `main` after your „sloučit“. **1.0.0-beta.9** (batch 10) is released (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.9>). Na Nexus nahraj Offline zip podle `file-upload.txt`, changelog z `changelog-nexus.txt` a na fórum pošli `forum-reply.txt`; vše je v `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.9-Nexus`, its full edition is unpacked to the test build `D:/_AI/afterlife/sestaveni/AFTERLIFE` (each new one replaces the previous one); your library folder is shown in Settings → 01 Game & library. The Nexus login button stays hidden until the Client ID arrives (D7).
+**State (13 December):** batch 11 (**1.0.0-beta.10**) is merged into the local `main`, CI green; it goes to GitHub with „vydej“. **1.0.0-beta.9** (batch 10) is released (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.9>). Na Nexus nahraj Offline zip podle `file-upload.txt`, changelog z `changelog-nexus.txt` a na fórum pošli `forum-reply.txt`; vše je v `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.9-Nexus`, its full edition is unpacked to the test build `D:/_AI/afterlife/sestaveni/AFTERLIFE` (each new one replaces the previous one); your library folder is shown in Settings → 01 Game & library. The Nexus login button stays hidden until the Client ID arrives (D7).
 
 **Queue for the models:** no batch is running; notes wait in `ZASOBNIK.md`. Batch 11 is in `archiv/FRONTA-11-davka.md`.
 
@@ -47,5 +47,5 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
-| 13 Dec | Batch 11 made and closed (`archiv/FRONTA-11-davka.md`) on the branch `batch-11` as 1.0.0-beta.10: F13, O46, S6, O47, F14; CI green (649 tests). The final check found no blocking bug and fixed one (UPDATE ALL listed another profile's old version as not updated); five smaller findings went to the backlog. Steps in A46, A47 and A44 (step 4). Not merged into `main` yet: waits for your „sloučit“. |
+| 13 Dec | Batch 11 made and closed (`archiv/FRONTA-11-davka.md`), merged into the local `main` as 1.0.0-beta.10: F13, O46, S6, O47, F14; CI green (649 tests). The final check found no blocking bug and fixed one (UPDATE ALL listed another profile's old version as not updated); five smaller findings went to the backlog. Steps in A46, A47 and A44 (step 4). |
 | 13 Dec | Batch 11 built from the backlog: F13, O46, S6, O47, F14 and F-check. B15 decided: for now only a setting (an update changes every profile, default, or only the active one) = F14; choosing an older version per mod and "Remove from this profile" go to the backlog for Wednesday 16 Dec. |
