@@ -1,11 +1,11 @@
 # AFTERLIFE: what waits for you
 
-Last change: 29 November 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A46 B15 C16 D8 · packages S6 O46 F13
+Last change: 13 December 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
+Next free numbers: A46 B16 C16 D8 · packages S7 O48 F15
 
 **State (29 November):** the last release is **1.0.0-beta.8** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.8>), batches 6 to 9 (beta.5 to beta.7 were never released; their notes are in the release). `main` is pushed, the website is rebuilt. Na Nexus nahraj Offline zip z `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.8-Nexus` podle `file-upload.txt` a changelog z `changelog-nexus.txt`. **1.0.0-beta.9** (batch 10) is released (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.9>). Na Nexus nahraj Offline zip podle `file-upload.txt`, changelog z `changelog-nexus.txt` a na fórum pošli `forum-reply.txt`; vše je v `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.9-Nexus`, its full edition is unpacked to the test build `D:/_AI/afterlife/sestaveni/AFTERLIFE` (each new one replaces the previous one); your library folder is shown in Settings → 01 Game & library. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** batch 10 is closed (`archiv/FRONTA-10-davka.md`). Dávka neběží; připomínky čekají v `D:/_AI/afterlife/ZASOBNIK.md`.
+**Queue for the models:** batch 11 is built ([FRONTA.md](FRONTA.md)): F13, O46, S6, O47, F14 (waits for B15) and the final check. The start sentence is in FRONTA.md, section How to start.
 
 ## A. Try
 
@@ -29,6 +29,12 @@ Next free numbers: A46 B15 C16 D8 · packages S6 O46 F13
 | A44 | Notice of a new AFTERLIFE version (O44) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` (its version is lower than the newest on GitHub after the next release) → top of the window next to the NEXUS badge; Settings → 03 Updates | 1. Po startu je vedle NEXUS značka NEW VERSION ‹verze›, klik otevře stránku vydání, horní řádek se nepohne. 2. CHECK NOW v Nastavení napíše výsledek. 3. Vypni „Tell me when a new version of AFTERLIFE is out“: značka zmizí. V AFTERLIFE Offline je volba vypnutá. Napiš, jak se ti líbí vzhled značky a bloku. | ☐ waits for you |
 | A45 | Conflicts tab without LOAD BEFORE (F12) | Test build `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` (beta.9) → two mods sharing at least two different files → MOD DETAILS → Conflicts | 1. Na záložce není LOAD BEFORE ani text, že rozhoduje load order. 2. USE THIS MOD u jednoho řádku: řádek se hned přesune pod „This mod wins“ („is chosen · in the game once…“) a stavový řádek řekne, kolik souborů zbývá; USE THIS MOD FOR ALL n FILES vyřeší zbytek jedním kliknutím. 3. Číslo u značky konfliktu v hlavičce MODS = počet řádků po FILTERS → Conflict, i po vypnutí všech modů, APPLY a zapnutí. | ☐ waits for you |
 
+## B. Think over and decide
+
+| # | What | Where | Co mám rozhodnout | State |
+|---|---|---|---|---|
+| B15 | A mod in different versions in different profiles (RyzhikID, Nexus forum 12 Dec: one profile per game patch, a translation mod to drop only in the new profile) | [FRONTA.md](FRONTA.md), package F14 | Varianta 1 (doporučuji): UPDATE mění verzi jen v aktivním profilu, stará verze zůstane v ostatních profilech a v knihovně, dokud ji některý profil používá; navíc REMOVE FROM THIS PROFILE (mod zmizí jen z profilu, v knihovně zůstane). Varianta 2: jen REMOVE FROM THIS PROFILE, verze dál společná pro všechny profily (menší změna). Varianta 3: zatím nic, RyzhikID dostane odpověď, že se to zvažuje. Napiš „B15 varianta 1/2/3“. | ☐ waits for you |
+
 ## D. Deliver
 
 | # | What | Where to get it | State |
@@ -37,7 +43,7 @@ Next free numbers: A46 B15 C16 D8 · packages S6 O46 F13
 
 ## Queue for the models
 
-Batch 10 closed on 29 November; the next batch is built from the backlog.
+Batch 11 is in [FRONTA.md](FRONTA.md) (built 13 December); F14 waits for B15.
 
 ## Done
 
@@ -45,6 +51,7 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 13 Dec | Batch 11 built from the backlog: F13, O46, S6, O47, F14 (waits for B15) and F-check; the profile question is B15. |
 | 29 Nov | 1.0.0-beta.9 released on GitHub (owner's "vydej"). Offline zip, Nexus texts and the forum reply in `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.9-Nexus`. |
 | 29 Nov | Batch 10 made and closed (`archiv/FRONTA-10-davka.md`), merged into the local `main` as 1.0.0-beta.9: F12, O45, S5; CI green (623 tests). The final check found three texts that still said the load order decides conflicts; fixed. Steps in A45; A40 cancelled (LOAD BEFORE left the Conflicts tab). |
 | 29 Nov | C14 decided: no translation for now; the reply on Nexus says it is not planned. C15 decided as recommended: a mod grabbed during DELETE EVERYWHERE comes back to the profiles as it was. |
