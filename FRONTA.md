@@ -1,6 +1,6 @@
 # AFTERLIFE: queue for the models (batch 11)
 
-Built 13 December 2026 from the owner's backlog (the Nexus forum post and video of RyzhikID on beta.9, the final check of batch 10, the handover of F12). What waits for the owner is in [UKOLY.md](UKOLY.md); the results of A24–A45 are not in yet and nothing there blocks this batch except F14, which waits for B15.
+Built 13 December 2026 from the owner's backlog (the Nexus forum post and video of RyzhikID on beta.9, the final check of batch 10, the handover of F12). What waits for the owner is in [UKOLY.md](UKOLY.md); the results of A24–A45 are not in yet and nothing there blocks this batch.
 Next free numbers: the counter is in the header of `UKOLY.md` (the one in `main` counts).
 
 Clone: `D:/_AI/afterlife/repo`, stays on `main`. Every helper works in its own worktree started from the **local** `main` and named after the package (`git worktree add ../wt/b11-f13 -b b11-f13 main`); the production session collects the patches in one work branch `batch-11`. The local `main` may be ahead of GitHub: never start from `origin/main`.
@@ -24,10 +24,10 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 | O46 | sub-Opus | New-version check: only `v*` tags (beta.9 offers the OAuth test build) | ☐ waits |
 | S6 | sub-Sonnet | Two misleading texts: the conflict note after a move, the snapshot error | ☐ waits |
 | O47 | sub-Opus | Clean-up: old previews, unused `using`, `MainViewModel.cs` under 600 lines | ☐ waits |
-| F14 | sub-Fable | Mod versions per profile and "Remove from this profile" (RyzhikID) | ☐ waits for B15 |
+| F14 | sub-Fable | A setting: an update changes every profile or only the active one (RyzhikID) | ☐ waits |
 | F-check | sub-Fable | Final check of the batch | ☐ waits for the others |
 
-F13, O46, S6 and O47 can run side by side. Near misses: S6 changes `MainViewModel.Blocks.cs` and F13 may read `FlipText` there (step 1 of F13 decides the winner `FlipText` sees): run S6 after F13, or in the same session. O47 moves code out of `MainViewModel.cs` only; if F13 needs a call there, join it after O47. F14 starts only after the owner answers B15; if B15 is still open when the rest is done, the batch closes without it and F14 moves to the next batch.
+F13, O46, S6, O47 and F14 can run side by side. Near misses: S6 changes `MainViewModel.Blocks.cs` and F13 may read `FlipText` there (step 1 of F13 decides the winner `FlipText` sees): run S6 after F13, or in the same session. O47 moves code out of `MainViewModel.cs` only; if F13 needs a call there, join it after O47. F14 and F13 both touch `MainViewModel.*` partials but different ones (`Updates.cs` against `Library.cs`).
 
 ## F13. Conflicts: the chosen winner in the three-mod case, "keep this" for the mod already in the game (`src/Afterlife.Infrastructure/Overview.cs`, `OverviewLookup.cs`, `ConflictGroups.cs`; `src/Afterlife.App/ViewModels/ConflictsVm.cs`, `MainViewModel.Library.cs`, `Views/Conflicts.xaml`)
 
@@ -69,13 +69,19 @@ Can start now.
 
 Done when: checks pass, `MainViewModel.cs` under 600 lines. No A item (nothing visible changes).
 
-## F14. Mod versions per profile, "Remove from this profile" (waits for B15)
+## F14. A setting: an update changes every profile (default) or only the active one (`src/Afterlife.Infrastructure/LibraryService.cs`, `Coordinator.cs`, `AppSettings.cs`; `src/Afterlife.App/ViewModels/MainViewModel.Updates.cs`, `Overlays/SettingsVm*.cs`, `Views/SettingsView.xaml`; tests)
 
-Waits for the owner's answer to B15 in `UKOLY.md`. Why Fable: it changes the data of profiles and the library (one mod in several versions at once), a migration of stored profiles.
+Can start now (B15 decided 13 Dec: only the setting now; choosing a version per mod and "Remove from this profile" come later, they are in the backlog). Why Fable: one mod in two versions in the library at once, and the clean-up that deletes the old version must not delete a version another profile still uses.
 
 From the Nexus forum (RyzhikID, beta.9, video youtu.be/gEdhSBhV8oU, 12 Dec): one profile per game patch (CORE 2.50 in the game, new CORE 2.51 copied from it). In 2.51 he wanted to drop Hotscenes RU (a translation for 5.42.0; Hotscenes waits for 5.43.0) only for that profile; the only way was DELETE EVERYWHERE, which took it from Street, 2.50, 2.51 and the game. Today `ReplaceVersion` changes the version in all profiles and a mod can only be deleted everywhere.
 
-The steps are written once B15 is decided (variant 1: UPDATE only in the active profile, the old version stays in the others and in the library while a profile uses it, plus REMOVE FROM THIS PROFILE; variant 2: only REMOVE FROM THIS PROFILE). The production session writes them here before it starts F14.
+1. **The setting.** `AppSettings`: a new field (e.g. `UpdateOnlyActiveProfile`, default `false` = today's behaviour). Settings, the page with the updates: a switch "When a mod is updated: change it in every profile / only in the active profile" with one line of help. Save only this field (O45 rule: build from the current settings with `with`).
+2. **Update in one profile.** `ReplaceVersion(oldId, newId, profileId?)`: with a profile id, only that profile changes (entry, `PathWinners`, `Overrides`); collections and categories follow only when no profile uses the old version any more. `ReplaceOlderAsync` (`MainViewModel.Updates.cs` ~396) passes the active profile when the setting is on; a batch of updates too. The log line says which profile.
+3. **Keep the old version while a profile uses it.** The clean-up after an update (`_replacedOld`, `MainViewModel.Updates.cs` ~415–430) deletes the old version only when no profile (system profiles aside) has it; otherwise it stays in the library and the status says "‹mod› ‹old› stays in profiles ‹names›". Updating the same mod later in another profile replaces it there and then the old version goes.
+4. **What the list shows.** Both versions are in the library, the MODS list of each profile shows its own entry. Check that the update check does not offer the new version as a fresh download for the profile with the old one: it offers UPDATE, which replaces it in that profile (the new version is already in the library, no download). Write in the handover what the list and MOD DETAILS show in the other profile.
+5. **Tests:** setting off → every profile changes, old version deleted (today's tests unchanged). Setting on, two profiles with the mod → only the active one has the new version, the other keeps the old one with the same position and on/off, the old version is not deleted; then update in the second profile → old version gone. A collection follows only after the last profile.
+
+Done when: checks pass. A item for the owner (the RyzhikID case): two profiles with the same mod, the switch on, UPDATE in one profile, the other keeps the old version and the game in it is unchanged; then UPDATE in the second. Not verifiable outside Windows: the window.
 
 ## F-check. Final check of the batch
 
@@ -92,6 +98,6 @@ Přečti D:/_AI/afterlife/repo/FRONTA.md, povolej sub-agenty a proveď dávku 11
 - O46 sub-Opus: kontrola nové verze jen z tagů v*; hotovo = testy z bodu 3
 - O47 sub-Opus: úklid náhledů, using, MainViewModel.cs pod 600 řádků
 - S6 sub-Sonnet: hlášky FlipText a snapshot, řádek 53 návodu; až po F13
-- F14 vynech, pokud B15 v UKOLY.md není rozhodnuté
+- F14 sub-Fable: volba v nastavení, aktualizace jen v aktivním profilu; hotovo = testy z bodu 5
 Na konci F-check novým sub-Fable, CI přes gh workflow run build.yml --ref batch-11, předávky a uzavření dávky. Do main slučuj až po mém „sloučit“.
 ```
