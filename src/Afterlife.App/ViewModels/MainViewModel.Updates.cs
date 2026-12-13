@@ -312,8 +312,10 @@ public sealed partial class MainViewModel
             foreach (var (name, u, id) in list)
             {
                 Say($"Updating {name} ({++i}/{list.Count})…", Tone.Info);
-                // a version already in the library (another profile was updated first) is not downloaded again
-                if (!(await UpdateFromLibraryAsync(id, u, quiet: true) ?? await UpdateOneAsync(u, quiet: true))) failed.Add(name);
+                // a version already in the library (another profile was updated first) is not downloaded again;
+                // false = the old version belongs to another profile, nothing to do here and no failure
+                var fromLibrary = await UpdateFromLibraryAsync(id, u, quiet: true);
+                if (fromLibrary is null && !await UpdateOneAsync(u, quiet: true)) failed.Add(name);
             }
         }
         finally { _updateBatch = false; }
