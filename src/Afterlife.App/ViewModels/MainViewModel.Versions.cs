@@ -91,7 +91,9 @@ public sealed partial class MainViewModel
             .SelectMany(g =>
             {
                 var newest = g.OrderByDescending(m => m.Package.ImportedAt ?? DateTimeOffset.MinValue).First();
-                return g.Where(m => m != newest && !m.InGame && !OnSomewhere(m.Package.PackageId) && CollectionsOf(m.Package.PackageId).Count == 0)
+                // a version a profile lists without the newest one is that profile's version (updates of one profile only), not a leftover
+                return g.Where(m => m != newest && !m.InGame && !OnSomewhere(m.Package.PackageId) && CollectionsOf(m.Package.PackageId).Count == 0
+                                    && !ProfileUpdates.Waits(profiles, m.Package, newest.Package))
                         .Select(m => (Old: m, Newest: newest));
             }).ToList();
         if (old.Count == 0) return;

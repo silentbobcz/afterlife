@@ -22,6 +22,11 @@ public sealed record AppSettings(string? LibraryRoot)
     public bool CheckUpdatesActiveOnly { get; init; }
     /// <summary>Every mod is read in full once in this many days, besides the feed of changed mods. 0 switches it off.</summary>
     public int FullCheckDays { get; init; } = 7;
+    /// <summary>
+    /// An update puts the new version only into the selected profile; the other profiles keep the old one until they
+    /// are updated too. Off: the new version takes the place of the old one in every profile.
+    /// </summary>
+    public bool UpdateOnlyActiveProfile { get; init; }
     /// <summary>Ask GitHub whether a newer AFTERLIFE is out. Null until the user chooses: see <see cref="AppVersionCheckOn"/>.</summary>
     public bool? CheckAppVersion { get; init; }
     /// <summary>When AFTERLIFE last asked for a newer version of itself; the check at start runs at most once a day.</summary>
