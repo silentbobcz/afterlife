@@ -20,12 +20,12 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty (sources in `D:/_AI/_skills/<skill>
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| F13 | sub-Fable | Conflicts: chosen winner in the three-mod case; "keep this" for the mod already in the game | ☐ waits |
-| O46 | sub-Opus | New-version check: only `v*` tags (beta.9 offers the OAuth test build) | ☐ waits |
-| S6 | sub-Sonnet | Two misleading texts: the conflict note after a move, the snapshot error | ☐ waits |
-| O47 | sub-Opus | Clean-up: old previews, unused `using`, `MainViewModel.cs` under 600 lines | ☐ waits |
-| F14 | sub-Fable | A setting: an update changes every profile or only the active one (RyzhikID) | ☐ waits |
-| F-check | sub-Fable | Final check of the batch | ☐ waits for the others |
+| F13 | sub-Fable | Conflicts: chosen winner in the three-mod case; "keep this" for the mod already in the game | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
+| O46 | sub-Opus | New-version check: only `v*` tags (beta.9 offers the OAuth test build) | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
+| S6 | sub-Sonnet | Two misleading texts: the conflict note after a move, the snapshot error | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
+| O47 | sub-Opus | Clean-up: old previews, unused `using`, `MainViewModel.cs` under 600 lines | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
+| F14 | sub-Fable | A setting: an update changes every profile or only the active one (RyzhikID) | ▶ running: batch 11 production, Opus, 13 Dec 21:33 |
+| F-check | sub-Fable | Final check of the batch | ▶ running: batch 11 production, Opus (new sub-Fable at the end) |
 
 F13, O46, S6, O47 and F14 can run side by side. Near misses: S6 changes `MainViewModel.Blocks.cs` and F13 may read `FlipText` there (step 1 of F13 decides the winner `FlipText` sees): run S6 after F13, or in the same session. O47 moves code out of `MainViewModel.cs` only; if F13 needs a call there, join it after O47. F14 and F13 both touch `MainViewModel.*` partials but different ones (`Updates.cs` against `Library.cs`).
 
