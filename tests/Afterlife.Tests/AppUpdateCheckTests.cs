@@ -86,6 +86,43 @@ public class AppUpdateCheckTests
     }
 
     [Fact]
+    public async Task Only_release_tags_with_v_are_offered_and_a_test_build_is_skipped()
+    {
+        var withNext = "[" + string.Join(",", Release("v1.0.0-beta.9"), Release("1.0.0-beta.OAUTH2.1"), Release("v1.0.0-beta.10")) + "]";
+        var result = await Check(new FakeGitHub(HttpStatusCode.OK, withNext)).CheckAsync("1.0.0-beta.9");
+        Assert.Equal(AppUpdateOutcome.Newer, result.Outcome);
+        Assert.Equal("1.0.0-beta.10", result.Version);
+
+        var withoutNext = "[" + string.Join(",", Release("v1.0.0-beta.9"), Release("1.0.0-beta.OAUTH2.1")) + "]";
+        Assert.Equal(AppUpdateOutcome.Newest, (await Check(new FakeGitHub(HttpStatusCode.OK, withoutNext)).CheckAsync("1.0.0-beta.9")).Outcome);
+        Assert.Equal("v1.0.0-beta.9", Assert.Single(GitHubReleaseSource.Parse(withoutNext)).Tag);
+    }
+
+    [Theory]
+    [InlineData("v1.0.0-beta.9", true)]
+    [InlineData("v1.0.0", true)]
+    [InlineData("1.0.0-beta.OAUTH2.1", false)]
+    [InlineData("1.0.0-beta.9", false)]
+    [InlineData("V1.0.0", false)]
+    [InlineData("vnext", false)]
+    [InlineData("v", false)]
+    [InlineData(null, false)]
+    public void A_release_tag_is_v_and_a_version(string? tag, bool release) => Assert.Equal(release, GitHubReleaseSource.IsReleaseTag(tag));
+
+    [Fact]
+    public void A_stored_test_build_is_not_shown()
+    {
+        var stored = new AppSettings((string?)null)
+        {
+            NewerAppVersion = "1.0.0-beta.OAUTH2.1",
+            NewerAppVersionUrl = "https://github.com/silentbobcz/afterlife/releases/tag/1.0.0-beta.OAUTH2.1",
+        };
+        Assert.Null(AppUpdateCheck.KnownNewer(stored, "1.0.0-beta.9"));
+        var release = stored with { NewerAppVersion = "1.0.0-beta.10", NewerAppVersionUrl = "https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.10" };
+        Assert.Equal("1.0.0-beta.10", AppUpdateCheck.KnownNewer(release, "1.0.0-beta.9")?.Version);
+    }
+
+    [Fact]
     public async Task The_newest_version_is_reported_when_nothing_is_newer()
     {
         var result = await Check(new FakeGitHub(HttpStatusCode.OK, "[" + Release("v1.0.0-beta.8") + "," + Release("v1.0.0-beta.7") + "]")).CheckAsync("1.0.0-beta.8");

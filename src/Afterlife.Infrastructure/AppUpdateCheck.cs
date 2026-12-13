@@ -75,9 +75,13 @@ public sealed class AppUpdateCheck(IAppReleaseSource source)
     public static bool Due(DateTimeOffset? lastCheck, DateTimeOffset now) =>
         lastCheck is not { } last || last > now || now - last >= Interval;
 
-    /// <summary>A newer release found earlier that is still newer than this build (gone once the user has updated).</summary>
+    /// <summary>
+    /// A newer release found earlier that is still newer than this build (gone once the user has updated).
+    /// One stored before release tags had to start with v (a test build such as 1.0.0-beta.OAUTH2.1) is not shown;
+    /// the next daily check replaces it.
+    /// </summary>
     public static AppUpdateResult? KnownNewer(AppSettings settings, string currentVersion) =>
-        settings.NewerAppVersion is { } v && settings.NewerAppVersionUrl is { } url
+        settings.NewerAppVersion is { } v && settings.NewerAppVersionUrl is { } url && !GitHubReleaseSource.IsSkippedTagPage(url)
         && SemVersion.TryParse(v) is { } newer && SemVersion.TryParse(currentVersion) is { } current && newer.CompareTo(current) > 0
             ? new AppUpdateResult(AppUpdateOutcome.Newer, v, url)
             : null;
@@ -134,7 +138,11 @@ public sealed class GitHubReleaseSource(HttpClient? client = null) : IAppRelease
         }
     }
 
-    /// <summary>The published releases in the answer; drafts and entries without a tag are left out.</summary>
+    /// <summary>
+    /// The published releases in the answer; drafts and tags that are not release tags are left out.
+    /// Test builds for Nexus Mods stay on GitHub under tags without the v (1.0.0-beta.OAUTH2.1); by semver
+    /// "OAUTH2" sorts after any number, so without this rule beta.9 would offer a test build as the newest version.
+    /// </summary>
     public static IReadOnlyList<AppRelease> Parse(string json)
     {
         using var doc = JsonDocument.Parse(json);
@@ -144,11 +152,26 @@ public sealed class GitHubReleaseSource(HttpClient? client = null) : IAppRelease
         {
             if (e.ValueKind != JsonValueKind.Object) continue;
             if (e.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True) continue;
-            if (!e.TryGetProperty("tag_name", out var tag) || tag.ValueKind != JsonValueKind.String || string.IsNullOrWhiteSpace(tag.GetString())) continue;
+            if (!e.TryGetProperty("tag_name", out var tag) || tag.ValueKind != JsonValueKind.String || !IsReleaseTag(tag.GetString())) continue;
             var url = e.TryGetProperty("html_url", out var u) && u.ValueKind == JsonValueKind.String ? u.GetString() : null;
             list.Add(new AppRelease(tag.GetString()!.Trim(), SafeUrl(url)));
         }
         return list;
+    }
+
+    /// <summary>A release tag is v followed by a version (v1.0.0-beta.9); any other tag is a test build or no release.</summary>
+    public static bool IsReleaseTag(string? tag)
+    {
+        var t = tag?.Trim();
+        return t is { Length: > 1 } && t[0] == 'v' && char.IsAsciiDigit(t[1]) && SemVersion.TryParse(t) is not null;
+    }
+
+    /// <summary>The page of a GitHub release whose tag is not a release tag (stored by an older build); other pages are kept.</summary>
+    public static bool IsSkippedTagPage(string url)
+    {
+        const string marker = "/releases/tag/";
+        var at = url.IndexOf(marker, StringComparison.OrdinalIgnoreCase);
+        return at >= 0 && !IsReleaseTag(Uri.UnescapeDataString(url[(at + marker.Length)..].TrimEnd('/')));
     }
 
     /// <summary>Only a page on github.com is opened in the browser; anything else falls back to the list of releases.</summary>
