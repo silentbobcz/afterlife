@@ -1,7 +1,7 @@
 # AFTERLIFE: what waits for you
 
 Last change: 13 December 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A46 B16 C16 D8 · packages S7 O48 F15
+Next free numbers: A48 B16 C16 D8 · packages S7 O48 F15
 
 **State (29 November):** the last release is **1.0.0-beta.8** (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.8>), batches 6 to 9 (beta.5 to beta.7 were never released; their notes are in the release). `main` is pushed, the website is rebuilt. Na Nexus nahraj Offline zip z `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.8-Nexus` podle `file-upload.txt` a changelog z `changelog-nexus.txt`. **1.0.0-beta.9** (batch 10) is released (<https://github.com/silentbobcz/afterlife/releases/tag/v1.0.0-beta.9>). Na Nexus nahraj Offline zip podle `file-upload.txt`, changelog z `changelog-nexus.txt` a na fórum pošli `forum-reply.txt`; vše je v `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.9-Nexus`, its full edition is unpacked to the test build `D:/_AI/afterlife/sestaveni/AFTERLIFE` (each new one replaces the previous one); your library folder is shown in Settings → 01 Game & library. The Nexus login button stays hidden until the Client ID arrives (D7).
 
