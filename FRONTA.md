@@ -20,8 +20,8 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty, grafika-cyberpunk (sources in `D:/
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| O51 | sub-Opus | The window for version per profile and Remove from this profile | ☐ waits |
-| F-check | sub-Fable | Final check of O51 | ☐ waits for O51 |
+| O51 | sub-Opus | The window for version per profile and Remove from this profile | ▶ running: batch 13 production, Opus 5.5, 16 December 22:30 |
+| F-check | sub-Fable | Final check of O51 | ▶ running: batch 13 production, Fable, after O51 |
 
 ## O51. The window for version per profile (`src/Afterlife.App/Views/`, new `MainViewModel.*.cs` and `Rows` partials, `docs/guide/`)
 
