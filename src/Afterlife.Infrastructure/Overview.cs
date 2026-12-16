@@ -104,6 +104,9 @@ public sealed record ModOverview(
     /// <summary>The collection fixes its place in the load order of this profile.</summary>
     public bool OrderLocked { get; init; }
 
+    /// <summary>The mod was taken out of the selected profile (<see cref="ProfileUpdates.IsRemoved"/>), not merely switched off.</summary>
+    public bool RemovedFromProfile { get; init; }
+
     /// <summary>Required mods that are missing (files or Nexus page, not optional ones), for the warning in the row.</summary>
     public IReadOnlyList<string> Missing =>
         Requirements.Where(r => r.Tone == Tone.Block || r.Status is "not in library" or "in library · not enabled").Select(r => r.Name)
@@ -348,6 +351,7 @@ public static partial class OverviewBuilder
                 Collections = lookup.CollectionNames(p.PackageId),
                 CollectionOptional = lookup.IsCollectionOptional(p.PackageId),
                 OrderLocked = lookup.IsOrderLocked(p.PackageId),
+                RemovedFromProfile = ProfileUpdates.IsRemoved(profile, p),
                 RequirementLinks = NexusLinks(page, lookup, ledgerOwners, external),
             });
         }

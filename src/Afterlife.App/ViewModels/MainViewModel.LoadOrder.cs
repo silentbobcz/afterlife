@@ -130,11 +130,12 @@ public sealed partial class MainViewModel
         if (!o.OrderIsCustom) { await ForgetTakeOverAsync(profile.Id); return; }
         var slugOfName = SlugOfName();
         var byId = _loadOrdered.ToDictionary(m => m.PackageId, m => m.Overview, StringComparer.Ordinal);
-        var composed = BlockLayout.Compose(CurrentOrder(), id => byId.TryGetValue(id, out var m) ? SectionOf(m, _layout, slugOfName) : BlockLayout.ModsBlock,
-            _layout.Sections(CollectionSlugs));
+        var packages = byId.Values.Select(m => m.Package).ToDictionary(p => p.PackageId, StringComparer.Ordinal);
+        // only what the profile lists after a reorder is compared, or a row it never takes would start one on every refresh
+        var composed = ProfileUpdates.Reorderable(profile, BlockLayout.Compose(CurrentOrder(), id => byId.TryGetValue(id, out var m) ? SectionOf(m, _layout, slugOfName) : BlockLayout.ModsBlock,
+            _layout.Sections(CollectionSlugs)), packages);
         var set = composed.ToHashSet(StringComparer.Ordinal);
         var now = profile.Entries.Select(e => e.PackageId).Where(set.Contains).ToList();
-        var packages = byId.Values.Select(m => m.Package).ToDictionary(p => p.PackageId, StringComparer.Ordinal);
         var archives = ProfileService.ArchiveOrderOf(composed, packages);
         if (now.SequenceEqual(composed) && archives.SequenceEqual(profile.ArchiveOrder.Order, StringComparer.OrdinalIgnoreCase))
         {
