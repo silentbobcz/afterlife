@@ -76,7 +76,7 @@ public sealed partial class MainViewModel
         }
         return LoadOrder.Arrange(rows, r => r.PackageId, r => r.BlockRank,
             r => parentOf.TryGetValue(r.PackageId, out var p) ? p : null,
-            r => byName && r.InFreeBlock, r => r.Overview.Package.ModName, r => r.Overview.Package.Version, RowNames);
+            r => (byName && r.InFreeBlock) || r.IsRemoved, r => r.Overview.Package.ModName, r => r.Overview.Package.Version, RowNames);
     }
 
     /// <summary>Position numbers after CORE MODS, counted like <see cref="CurrentOrder"/> (and so like modlist.txt).</summary>
@@ -88,7 +88,8 @@ public sealed partial class MainViewModel
         var n = 0;
         foreach (var r in loadOrdered)
         {
-            var counted = !IsModsOff && !r.IsCore && r.Overview.Package.LayerOfModId is null;
+            // a mod the profile does not list is not in modlist.txt: no number, so the others keep theirs
+            var counted = !IsModsOff && _modRows?.IsNumbered(r.PackageId) == true;
             // a mod without an .archive in archive/pc/mod is not touched by the order: the number stays, dimmed
             var matters = r.HasOrderedArchive;
             r.SetOrder(counted ? $"#{++n}" : null, matters ? tip : "Load order does not affect this mod", matters);
@@ -100,11 +101,11 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// The place for a drop on a row. A layer is part of its mod, so a drop on it lands right after that mod and its
-    /// layers; null where nothing can be dropped (core mods, a layer shown apart from its mod).
+    /// layers; null where nothing can be dropped (core mods, removed mods, a layer shown apart from its mod).
     /// </summary>
     public DropSpot? DropTargetOf(ModRowVm row, bool after)
     {
-        if (row.IsCore) return null;
+        if (row.IsCore || row.IsRemoved) return null;
         var target = row;
         if (row.Overview.Package.LayerOfModId is not null)
         {

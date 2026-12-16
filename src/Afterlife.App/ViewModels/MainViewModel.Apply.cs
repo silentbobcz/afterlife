@@ -22,7 +22,12 @@ public sealed partial class MainViewModel
         // a mod without files of its own brings nothing in and takes nothing out
         var added = _overview.Mods.Count(m => m.Wanted && !m.InGame && m.State != ModState.NoOwnFiles);
         var removed = _overview.Mods.Count(m => !m.Wanted && m.InGame && m.State != ModState.Off);
+        // another version of a mod: one package in, one out, but one mod for the user
+        var swapped = _overview.Mods.Count(m => m.Wanted && !m.InGame && m.State == ModState.PendingUpdate);
+        added -= swapped;
+        removed -= Math.Min(swapped, removed);
         var lines = new List<string>();
+        if (swapped > 0) lines.Add($"↻ {Plural.Of(swapped, "mod")} in another version");
         if (added > 0) lines.Add($"+ {Plural.Of(added, "mod")} into the game");
         if (removed > 0) lines.Add($"− {Plural.Of(removed, "mod")} out of the game");
         // mods held back because a framework they need is off lose their files too; name the reason
@@ -52,12 +57,13 @@ public sealed partial class MainViewModel
             { CloseCommand = new RelayCommand(() => Overlay = null) };
     });
 
-    /// <summary>Core mods that the next apply takes out of the game.</summary>
+    /// <summary>Core mods that the next apply takes out of the game; one that only changes its version stays.</summary>
     private List<(string Capability, string Name)> LeavingCore()
     {
         if (_overview is null) return [];
         return _overview.Mods.Where(m => m.IsCore && m.InGame && (!m.Wanted || IsModsOff))
             .SelectMany(m => m.Package.Provides.Where(c => c.StartsWith("framework:", StringComparison.Ordinal)))
+            .Where(c => IsModsOff || !_overview.Mods.Any(m => m.Wanted && m.Package.Provides.Contains(c)))
             .Distinct().Select(c => (c, Capabilities.DisplayName(c))).ToList();
     }
 

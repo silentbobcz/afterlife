@@ -183,22 +183,31 @@ public sealed partial class MainViewModel
 
     public Task RemoveFromLibraryAsync(string packageId, string name) => DeleteManyAsync([packageId]);
 
+    /// <summary>DISCARD IMPORT: this one version only; the other versions of the mod stay.</summary>
+    public Task DiscardVersionAsync(string packageId) => DeleteManyAsync([packageId], allVersions: false);
+
     /// <summary>
     /// One question, then everything: switched off in every profile, taken out of the game (deck) and deleted
     /// From the library. Core mods also list the mods that need them.
     /// </summary>
-    private Task DeleteManyAsync(IReadOnlyCollection<string> ids) => RunUiAsync(async () =>
+    /// <param name="allVersions">Every version of the mods, as the question lists them; false deletes exactly the given packages.</param>
+    private Task DeleteManyAsync(IReadOnlyCollection<string> given, bool allVersions = true) => RunUiAsync(async () =>
     {
-        if (_overview is null || ids.Count == 0) return;
-        var rows = _overview.Mods.Where(m => ids.Contains(m.Package.PackageId)).ToList();
-        var inGame = rows.Count(r => r.InGame);
+        if (_overview is null || given.Count == 0) return;
+        var rows = allVersions ? WithAllVersions(_overview, given) : _overview.Mods.Where(m => given.Contains(m.Package.PackageId)).ToList();
+        if (rows.Count == 0) return;
+        var ids = rows.Select(r => r.Package.PackageId).ToList();
+        // the versions of one mod are one mod in the texts
+        var mods = rows.GroupBy(r => ModKey(r.Package), StringComparer.Ordinal).ToList();
+        var subject = mods.Count > 1 ? $"{mods.Count} mods" : allVersions ? rows[0].Package.ModName : $"{rows[0].Package.ModName} {rows[0].Package.Version}";
+        var inGame = mods.Count(g => g.Any(r => r.InGame));
         var profiles = _overview.Profiles.Where(p => !p.IsSystem).Select(p => p.Name).ToList();
-        var lines = rows.Select(r => $"{r.Package.ModName}{(r.InGame ? "   · in game" : "")}").ToList();
+        var lines = new List<string>();
         var caps = rows.SelectMany(r => r.Package.Provides).Where(c => c.StartsWith("framework:", StringComparison.Ordinal)).ToList();
         var dependents = caps.Count == 0 ? [] : await _host.RunAsync(c => c.DependentsOf(caps, ids));
-        var msg = $"{(rows.Count == 1 ? rows[0].Package.ModName : $"{rows.Count} mods")} will be removed from every profile ({string.Join(", ", profiles)}), "
-            + (inGame > 0 ? $"taken out of the game ({inGame} in game now) " : "")
-            + "and deleted from the AFTERLIFE library. Your original archives on disk are not touched.";
+        var msg = $"{subject} will be removed from every profile ({string.Join(", ", profiles)}), "
+            + (inGame == 0 ? "" : mods.Count == 1 ? "taken out of the game " : $"taken out of the game ({inGame} in game now) ")
+            + $"and deleted from the AFTERLIFE library{(rows.Count == mods.Count ? "" : mods.Count == 1 ? " with all its versions" : " with all their versions")}. Your original archives on disk are not touched.";
         if (dependents.Count > 0)
         {
             lines.Add("");
@@ -207,13 +216,12 @@ public sealed partial class MainViewModel
         }
         var vm = new ConfirmVm("DELETE EVERYWHERE?", msg, "DELETE EVERYWHERE", danger: true, lines,
             dependents.Count == 0 ? null : dependents.Count == 1 ? "Switch off this mod too" : $"Switch off these {dependents.Count} mods too", true,
-            rows.Count == 1 && dependents.Count == 0 ? null : "WHAT HAPPENS");
+            "WHAT HAPPENS") { Pairs = DeleteLines(rows) };
         if (!await AskAsync(vm)) return;
         if (dependents.Count > 0 && vm.OptionChecked) await _host.RunAsync(c => c.DeactivateEverywhere(dependents.Select(d => d.PackageId).ToList()));
 
         IsOperating = true;
-        var title = rows.Count == 1 ? rows[0].Package.ModName : $"{rows.Count} mods";
-        if (inGame > 0) BeginBreach($"PURGE · {title}", rows.Sum(r => r.InstallMap.Count));
+        if (inGame > 0) BeginBreach($"PURGE · {subject}", rows.Sum(r => r.InstallMap.Count));
         try
         {
             var progress = DeployProgressSink();
@@ -222,7 +230,7 @@ public sealed partial class MainViewModel
             if (r.Execution is not null && r.Kept.Count == 0) SetPhase(DeployPhase.Done, 0, 0);
             var report = new List<string>();
             if (r.Deleted.Count > 0) report.Add($"Deleted everywhere ({r.Deleted.Count}):");
-            report.AddRange(r.Deleted.Select(n => "  · " + n));
+            report.AddRange(r.Deleted.GroupBy(n => n).Select(g => "  · " + g.Key + (g.Count() > 1 ? $" ({g.Count()} versions)" : "")));
             if (r.Kept.Count > 0) report.Add($"Not deleted ({r.Kept.Count}):");
             report.AddRange(r.Kept.Select(k => $"  · {k.Name}: {k.Reason}"));
             if (dependents.Count > 0 && vm.OptionChecked) report.Add($"Switched off {Plural.Of(dependents.Count, "mod")} that needed it.");
@@ -245,7 +253,7 @@ public sealed partial class MainViewModel
         _multi = Mods.Where(m => m.IsChecked).ToList();
         SelectedCount = _multi.Count;
         HasMultiSelection = _multi.Count > 0;
-        var visible = Mods.Where(Visible).ToList();
+        var visible = Mods.Where(m => !m.IsRemoved && Visible(m)).ToList(); // what select all takes
         AllChecked = visible.Count > 0 && visible.All(m => m.IsChecked);
         UpdateHiddenChecked(); // MainViewModel.Selection.cs
     }
@@ -256,20 +264,26 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private void ClearSearch() => SearchText = "";
 
-    /// <summary>Select all = exactly the rows the search shows (hidden rows are cleared); false clears everything.</summary>
+    /// <summary>
+    /// Select all = exactly the rows the search shows (hidden rows are cleared), without the mods removed from the profile,
+    /// which are checked by hand; false clears everything.
+    /// </summary>
     public void SetAllChecked(bool value)
     {
         _building = true;
-        try { foreach (var m in Mods) m.IsChecked = value && Visible(m); }
+        try { foreach (var m in Mods) m.IsChecked = value && !m.IsRemoved && Visible(m); }
         finally { _building = false; }
         UpdateChecked();
     }
 
+    private const string OnlyRemovedChecked = "The checked mods are not in this profile. ADD brings a mod back.";
+
     [RelayCommand]
     private Task BulkActivate() => RunUiAsync(async () =>
     {
-        IReadOnlyList<string>? ids = _multi.Select(m => m.PackageId).ToList();
-        if (ids.Count == 0 || _overview is null) return;
+        if (_multi.Count == 0 || _overview is null) return;
+        IReadOnlyList<string>? ids = Switchable(_multi); // never brings back a removed mod
+        if (ids.Count == 0) { Say(OnlyRemovedChecked, Tone.Info); return; }
         ids = await WithRelatedAsync(ids, true);
         if (ids is null) return;
         await _host.RunAsync(c => c.SetEnabledMany(_overview.Status.Selected.Id, ids, true));
@@ -280,8 +294,9 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task BulkDeactivate() => RunUiAsync(async () =>
     {
-        IReadOnlyList<string>? ids = _multi.Select(m => m.PackageId).ToList();
-        if (ids.Count == 0 || _overview is null) return;
+        if (_multi.Count == 0 || _overview is null) return;
+        IReadOnlyList<string>? ids = Switchable(_multi);
+        if (ids.Count == 0) { Say(OnlyRemovedChecked, Tone.Info); return; }
         ids = await WithRelatedAsync(ids, false);
         if (ids is null) return;
         await _host.RunAsync(c => c.SetEnabledMany(_overview.Status.Selected.Id, ids, false));

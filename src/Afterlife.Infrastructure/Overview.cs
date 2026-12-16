@@ -135,6 +135,8 @@ public sealed record InstallOverview(
     public IReadOnlyList<CoreModStatus> CoreMods { get; init; } = [];
     /// <summary>The selected profile uses its own load order; otherwise the game loads archives alphabetically.</summary>
     public bool OrderIsCustom { get; init; }
+    /// <summary>Every profile as it was when this was built, to say which profile uses which version.</summary>
+    public IReadOnlyList<ProfileState> ProfileStates { get; init; } = [];
     public bool IsDeployedProfile => Status.LastGeneration?.ProfileId == Status.Selected.Id;
 }
 
@@ -151,6 +153,7 @@ public static partial class OverviewBuilder
     public static IReadOnlyList<InactiveRequirement> InactiveRequirements(InstallOverview o, IEnumerable<string> packageIds)
     {
         var byId = o.Mods.ToDictionary(m => m.Package.PackageId, StringComparer.Ordinal);
+        var rows = ModRows.Of(o);
         var turningOn = packageIds.ToHashSet(StringComparer.Ordinal);
         var result = new List<InactiveRequirement>();
         var seen = new HashSet<string>(turningOn, StringComparer.Ordinal);
@@ -163,8 +166,10 @@ public static partial class OverviewBuilder
                 if (r.ProviderPackageId is { } pid && r.Tone != Tone.Ok) needs.Add((pid, r.Name));
             foreach (var r in m.RequirementLinks.Where(r => !r.External && !r.Optional && r.ModId is not null))
                 foreach (var x in o.Mods.Where(x => NexusInfo.IdOf(x.Package).Id == r.ModId)) needs.Add((x.Package.PackageId, r.Name));
-            foreach (var (id, what) in needs)
+            foreach (var (needed, what) in needs)
             {
+                // the version this profile uses; a mod the user took out of the profile is not brought back on the side
+                if (rows.RowOf(needed) is not { } id || rows.IsRemoved(id)) continue;
                 if (!byId.TryGetValue(id, out var provider) || provider.Wanted || !seen.Add(id)) continue;
                 result.Add(new InactiveRequirement(id, provider.Package.ModName, m.Package.ModName, what));
                 queue.Enqueue(id);
@@ -362,11 +367,12 @@ public static partial class OverviewBuilder
             .Select(g => g.FileName).ToList();
 
         var (canLaunch, hint) = LaunchState(status, preview);
-        return new InstallOverview(status, profiles, mods, preview, frameworks, preview.Scan.Unmanaged, archiveNames, canLaunch, hint, Summary(preview.Plan, preview.Snapshot))
+        return new InstallOverview(status, profiles, WithVersions(mods, profile, c.Profiles, byId), preview, frameworks, preview.Scan.Unmanaged, archiveNames, canLaunch, hint, Summary(preview.Plan, preview.Snapshot))
         {
             RemovedBatches = c.Removed.List(),
-            CoreMods = CoreMods(byId, external, ledgerOwners, preview.Scan.ExternalVersions),
+            CoreMods = CoreMods(byId, external, ledgerOwners, preview.Scan.ExternalVersions, profile),
             OrderIsCustom = custom,
+            ProfileStates = c.Profiles,
         };
     }
 
@@ -425,7 +431,7 @@ public static partial class OverviewBuilder
             else if (providers.Any(x => profile.IsEnabled(x.PackageId)))
                 s = new(r.Capability, name, "held back", Tone.Warn, providers.First(x => profile.IsEnabled(x.PackageId)).PackageId, true);
             else if (providers.Count > 0)
-                s = new(r.Capability, name, "in library · not enabled", Tone.Warn, providers[0].PackageId, true);
+                s = new(r.Capability, name, "in library · not enabled", Tone.Warn, PreferredProvider(providers, profile).PackageId, true);
             else
                 s = new(r.Capability, name, "not in library", Tone.Block, null, true);
             var nexusId = FrameworkCatalog.Find(r.Capability)?.NexusModId;
@@ -487,7 +493,7 @@ public static partial class OverviewBuilder
     }
 
     private static List<CoreModStatus> CoreMods(Dictionary<string, PackageManifest> byId, IReadOnlySet<string> external,
-        Dictionary<string, int> ledgerOwners, IReadOnlyDictionary<string, string?> externalVersions)
+        Dictionary<string, int> ledgerOwners, IReadOnlyDictionary<string, string?> externalVersions, ProfileState profile)
     {
         var list = new List<CoreModStatus>();
         foreach (var c in FrameworkCatalog.Contracts)
@@ -499,7 +505,10 @@ public static partial class OverviewBuilder
             else if (external.Contains(c.Capability))
                 list.Add(new CoreModStatus(c.Capability, name, externalVersions.TryGetValue(c.Capability, out var v) ? v : null, CoreSource.Manual, c.NexusUrl, c.Optional, null));
             else if (providers.Count > 0)
-                list.Add(new CoreModStatus(c.Capability, name, providers[0].Version, CoreSource.Library, c.NexusUrl, c.Optional, providers[0].PackageId));
+            {
+                var mine = PreferredProvider(providers, profile);
+                list.Add(new CoreModStatus(c.Capability, name, mine.Version, CoreSource.Library, c.NexusUrl, c.Optional, mine.PackageId));
+            }
             else list.Add(new CoreModStatus(c.Capability, name, null, CoreSource.Missing, c.NexusUrl, c.Optional, null));
         }
         return list;

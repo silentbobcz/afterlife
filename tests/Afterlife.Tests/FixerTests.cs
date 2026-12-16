@@ -173,6 +173,49 @@ public class FixerTests
     }
 
     [Fact]
+    public void An_older_build_a_profile_chose_stays_in_the_library_also_while_it_is_off()
+    {
+        using var t = Open();
+        Drop(t, "q-1", ("fixer.json", Manifest("q", "1")), ("archive/pc/mod/q.archive", "a"));
+        t.C.Fixer.Process();
+        var first = Assert.Single(t.C.Store.GetPackages());
+        var photo = t.C.CreateProfile("Photo").Id;
+        t.ApplyOk();
+        Drop(t, "q-2", ("fixer.json", Manifest("q", "2")), ("archive/pc/mod/q.archive", "b"));
+        t.C.Fixer.Process();
+        t.C.UseVersion(photo, first.PackageId); // listed, switched off
+
+        t.ApplyOk();
+        t.C.Fixer.AfterApply();
+        Assert.Equal("b", t.Read("archive/pc/mod/q.archive"));
+        Assert.NotNull(t.C.Store.GetPackage(first.PackageId));
+
+        // once the profile goes over to the new build, the old one is a leftover
+        t.C.UseVersion(photo, t.C.Store.GetPackages().Single(p => p.Version == "2").PackageId);
+        t.C.Fixer.AfterApply();
+        Assert.Equal("2", Assert.Single(t.C.Store.GetPackages()).Version);
+    }
+
+    [Fact]
+    public void A_new_build_replaces_the_older_one_the_selected_profile_chose()
+    {
+        using var t = Open();
+        Drop(t, "q-1", ("fixer.json", Manifest("q", "1")), ("archive/pc/mod/q.archive", "a"));
+        t.C.Fixer.Process();
+        var first = Assert.Single(t.C.Store.GetPackages());
+        t.ApplyOk();
+        Drop(t, "q-2", ("fixer.json", Manifest("q", "2")), ("archive/pc/mod/q.archive", "b"));
+        t.C.Fixer.Process();
+        t.C.UseVersion(t.C.SelectedProfile.Id, first.PackageId);
+
+        Drop(t, "q-3", ("fixer.json", Manifest("q", "3")), ("archive/pc/mod/q.archive", "c"));
+        var r = Assert.Single(t.C.Fixer.Process());
+
+        Assert.True(t.C.SelectedProfile.IsEnabled(r.PackageId!));
+        Assert.DoesNotContain(t.C.SelectedProfile.Entries, e => e.PackageId == first.PackageId);
+    }
+
+    [Fact]
     public void Removal_switches_the_quest_off_everywhere_and_apply_takes_it_out()
     {
         using var t = Open();

@@ -228,7 +228,7 @@ public sealed partial class MainViewModel
             await RefreshAsync();
             if (!asked) return;
             // as many as the list shows: an update of a version only another profile uses is offered there
-            var found = _overview.Mods.Count(m => m.Update is not null && foundFor.Contains(m.Package.PackageId));
+            var found = Mods.Count(m => m.HasUpdate && foundFor.Contains(m.PackageId));
             var newer = found == 0 ? null : $"{Plural.Of(found, "mod")} {Plural.Word(found, "has", "have")} a newer version on Nexus";
             if (unread > 0)
                 Say($"{newer ?? "No newer versions found so far"}, but {Plural.Of(unread, "mod")} could not be checked ("
@@ -300,7 +300,7 @@ public sealed partial class MainViewModel
         if (_updateQueue is not null) { await UpdateQueueMenuAsync(); return; }
         if (NexusKeyStore.Load() is not null && _nexusAccount is null) await CheckNexusAsync(null);
         if (_nexusAccount is not { IsPremium: true }) { await UpdateAllViaWebsiteAsync(); return; }
-        var list = _overview.Mods.Where(m => m.Update is not null).Select(m => (m.Package.ModName, Update: m.Update!, m.Package.PackageId)).ToList();
+        var list = OfferedUpdates();
         if (list.Count == 0) return;
         var ok = await AskAsync(new ConfirmVm("UPDATE ALL?",
             $"AFTERLIFE downloads {list.Count} newer {Plural.Word(list.Count, "version")} from Nexus Mods, puts {Plural.Word(list.Count, "it", "them")} in place of the old {Plural.Word(list.Count, "one", "ones")} (profiles, collections, categories), updates the game and deletes the old versions from the library.{UpdateScopeNote}",
@@ -335,7 +335,7 @@ public sealed partial class MainViewModel
     private async Task UpdateAllViaWebsiteAsync()
     {
         if (_overview is null) return;
-        var list = _overview.Mods.Where(m => m.Update is not null).Select(m => (m.Package.ModName, Update: m.Update!, m.Package.PackageId)).ToList();
+        var list = OfferedUpdates();
         if (list.Count == 0) return;
         if (!SafeNxmRegistered())
         {

@@ -72,6 +72,7 @@ public sealed partial class MainViewModel
         var rank = sections.Select((s, i) => (s, i)).ToDictionary(x => x.s, x => x.i, StringComparer.Ordinal);
         foreach (var r in rows)
         {
+            if (r.IsRemoved) { (r.Section, r.Chapter, r.BlockRank) = (RemovedSection, RemovedChapter, int.MaxValue); continue; }
             r.Section = SectionOf(r.Overview, _layout, slugOfName);
             r.Chapter = ChapterOfSection(r.Section);
             r.BlockRank = r.Section == "core" ? -1 : rank.TryGetValue(r.Section, out var i) ? i : sections.Count;
@@ -99,6 +100,7 @@ public sealed partial class MainViewModel
         {
             if (Mods.Any(m => m.IsCore)) want.Add(CoreChapter);
             want.AddRange(_layout.Sections(CollectionSlugs).Where(s => s != BlockLayout.NewBlock || NewHasMods).Select(ChapterOfSection));
+            if (Mods.Any(m => m.IsRemoved)) want.Add(RemovedChapter);
         }
         if (g.GroupNames.Cast<object>().Select(o => o as string).SequenceEqual(want)) return;
         g.GroupNames.Clear();
@@ -108,7 +110,7 @@ public sealed partial class MainViewModel
 
     /// <summary>The load order as the list holds it, never the order a sort for viewing shows.</summary>
     private List<string> CurrentOrder() =>
-        _loadOrdered.Where(m => !m.IsCore && m.Overview.Package.LayerOfModId is null).Select(m => m.PackageId).ToList();
+        _modRows?.Ordered(_loadOrdered.Select(m => m.PackageId)) ?? [];
 
     /// <summary>Saves the layout and writes the load order that follows it into the selected profile.</summary>
     private async Task ApplyLayoutAsync(BlockLayout layout, List<string> order, string message)
@@ -149,6 +151,7 @@ public sealed partial class MainViewModel
         if (IsModsOff || targetChapter == CoreChapter) return "CORE MODS keep their place";
         var rows = Mods.Where(m => moved.Contains(m.PackageId)).ToList();
         if (rows.Count == 0) return "nothing to move";
+        if (targetChapter == RemovedChapter || rows.Any(r => r.IsRemoved)) return "a mod removed from this profile has no place in its load order";
         if (InModsFamily(targetChapter))
             return rows.All(r => r.InFreeBlock) ? null : "mods of a collection stay in their collection";
         if (targetChapter == NewChapter)
@@ -306,7 +309,8 @@ public sealed partial class MainViewModel
         if (ids.Count == 0 || _overview is null) return;
         if (_multi.Any(m => !m.InFreeBlock))
         {
-            Say("Only mods outside core and collections can go to a category; uncheck the others first.", Tone.Warn);
+            Say(_multi.Any(m => m.IsRemoved) ? "A mod removed from this profile cannot go to a category; press ADD or uncheck it first."
+                : "Only mods outside core and collections can go to a category; uncheck the others first.", Tone.Warn);
             return;
         }
         var options = new List<string> { "MODS (no category)" };

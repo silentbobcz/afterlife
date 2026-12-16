@@ -57,7 +57,7 @@ public sealed partial class ConfirmVm : OverlayVm
         OptionLabel = optionLabel;
         _optionChecked = optionChecked;
         // Escape: with a third button it means "leave everything as it is", otherwise the second button.
-        CloseCommand = new RelayCommand(() => { if (AbortLabel is not null) Aborted = true; _tcs.TrySetResult(false); });
+        CloseCommand = new RelayCommand(() => { Dismissed = true; if (AbortLabel is not null) Aborted = true; _tcs.TrySetResult(false); });
     }
 
     public string TitleText { get; }
@@ -68,11 +68,17 @@ public sealed partial class ConfirmVm : OverlayVm
     public string? AbortLabel { get; init; }
     public bool HasAbort => AbortLabel is not null;
     public bool Aborted { get; private set; }
+    /// <summary>Closed without pressing any of the buttons (Esc).</summary>
+    public bool Dismissed { get; private set; }
     public bool Danger { get; }
     /// <summary>One item per line: what exactly will happen.</summary>
     public IReadOnlyList<string> Lines { get; }
     public string? LinesTitle { get; }
-    public bool HasLines => Lines.Count > 0;
+    /// <summary>Lines in two columns, shown above <see cref="Lines"/>: what, and what happens to it.</summary>
+    public IReadOnlyList<LineVm> Pairs { get; init; } = [];
+    /// <summary>Optional sentence under the list; hidden when empty.</summary>
+    public string? NoteBelow { get; init; }
+    public bool HasLines => Lines.Count > 0 || Pairs.Count > 0;
     /// <summary>Optional sentence under the title of the first list; hidden when empty.</summary>
     public string? LinesNote { get; init; }
     /// <summary>Optional checkbox, for example "also switch off the mods that need it".</summary>

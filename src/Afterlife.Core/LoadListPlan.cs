@@ -3,6 +3,7 @@ namespace Afterlife.Core;
 /// <summary>
 /// A package of the library as an import of a load list sees it. <see cref="Section"/> is where the window shows it
 /// now: <c>core</c>, <c>collection:&lt;slug&gt;</c>, <c>new</c>, <c>mods</c> or <c>category:&lt;id&gt;</c>.
+/// <see cref="IsRemoved"/>: the user took the mod out of the profile; an import finds it, says so and leaves it there.
 /// </summary>
 public sealed record LoadListPackage(
     string PackageId,
@@ -16,7 +17,8 @@ public sealed record LoadListPackage(
     string? NexusFileId = null,
     string? FileName = null,
     string? Md5 = null,
-    DateTimeOffset? ImportedAt = null);
+    DateTimeOffset? ImportedAt = null,
+    bool IsRemoved = false);
 
 /// <summary>A collection of the library; <see cref="Locked"/> when it fixes the order in the selected profile.</summary>
 public sealed record LoadListCollection(string Slug, string Name, bool Locked);
@@ -66,6 +68,8 @@ public sealed class LoadListPlan
     public IReadOnlyList<string> NotInList { get; init; } = [];
     /// <summary>Mods whose place the library decides (collection membership comes from Nexus): "name – why".</summary>
     public IReadOnlyList<string> StayOutside { get; init; } = [];
+    /// <summary>Mods of the list that were removed from this profile; the import does not bring them back.</summary>
+    public IReadOnlyList<string> NotInProfile { get; init; } = [];
     /// <summary>Names of locked collections that keep the curator's order.</summary>
     public IReadOnlyList<string> LockedKept { get; init; } = [];
     /// <summary>Collection sections the library does not have; their mods go to a category "name (collection)".</summary>
@@ -128,6 +132,7 @@ public static class LoadListPlanner
 
     private static LoadListPackage? Best(IEnumerable<LoadListPackage> candidates) =>
         candidates.OrderByDescending(p => p.Enabled)
+            .ThenBy(p => p.IsRemoved)
             .ThenByDescending(p => p.ImportedAt ?? DateTimeOffset.MinValue)
             .ThenBy(p => p.PackageId, StringComparer.Ordinal)
             .FirstOrDefault();
@@ -140,7 +145,7 @@ public static class LoadListPlanner
         IReadOnlyList<LoadListCollection> collections, bool orderIsCustom, LoadListOptions options, Func<string>? newCategoryId = null)
     {
         newCategoryId ??= () => BlockLayout.NewCategoryId();
-        var currentOrder = packages.Where(p => !p.IsCore && !p.IsLayer).Select(p => p.PackageId).ToList();
+        var currentOrder = packages.Where(p => !p.IsCore && !p.IsLayer && !p.IsRemoved).Select(p => p.PackageId).ToList();
         var byId = new Dictionary<string, LoadListPackage>(StringComparer.Ordinal);
         foreach (var p in packages) byId.TryAdd(p.PackageId, p);
 
@@ -148,6 +153,7 @@ public static class LoadListPlanner
         var matches = new List<(int Section, LoadListMatch Match)>();
         var missing = new List<LoadListMod>();
         var duplicates = new List<LoadListMod>();
+        var notInProfile = new List<string>();
         var used = new HashSet<string>(StringComparer.Ordinal);
         var modLines = 0;
         for (var si = 0; si < doc.Sections.Count; si++)
@@ -161,9 +167,10 @@ public static class LoadListPlanner
                     else missing.Add(line);
                 }
                 else if (!used.Add(m.Package.PackageId)) duplicates.Add(line);
+                else if (m.Package.IsRemoved) notInProfile.Add(m.Package.Name);
                 else matches.Add((si, m));
             }
-        if (modLines > 0 && matches.Count == 0)
+        if (modLines > 0 && matches.Count == 0 && notInProfile.Count == 0)
             return new LoadListPlan { Order = currentOrder, Layout = layout, Missing = missing, Duplicates = duplicates, NothingFound = true };
 
         // ---- collections of the list: in the library, or a category instead (D1) ----
@@ -332,10 +339,12 @@ public static class LoadListPlanner
             Duplicates = duplicates,
             NotInList = notInList.Select(p => p.Name).ToList(),
             StayOutside = stayOutside,
+            NotInProfile = notInProfile,
             LockedKept = lockedKept,
             MissingCollections = missingCollections,
             SectionOrderNote = HasUnshownSectionOrder(doc, collectionOf, categoryOf),
-            TakesOwnOrder = !orderIsCustom,
+            // a list with nothing but removed mods changes nothing
+            TakesOwnOrder = !orderIsCustom && (matches.Count > 0 || notInProfile.Count == 0),
             OrderChanged = !order.SequenceEqual(currentOrder),
             LayoutChanged = !SameLayout(layout, newLayout, slugs),
         };

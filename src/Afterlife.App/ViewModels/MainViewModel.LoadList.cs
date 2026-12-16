@@ -73,7 +73,7 @@ public sealed partial class MainViewModel
 
         var plan = PlanFor(new LoadListOptions());
         if (plan.NothingFound) { Say("None of the mods in the list are in your library. Nothing was loaded.", Tone.Warn); return; }
-        if (plan.IsEmpty && plan.Missing.Count == 0 && plan.MissingCollections.Count == 0)
+        if (plan.IsEmpty && plan.Missing.Count == 0 && plan.MissingCollections.Count == 0 && plan.NotInProfile.Count == 0)
         {
             Say("The profile already has this order. Nothing changed.", Tone.Info);
             return;
@@ -180,7 +180,7 @@ public sealed partial class MainViewModel
         {
             var p = r.Overview.Package;
             return new LoadListPackage(p.PackageId, p.ModName, p.Version, r.IsCore ? LoadListPlanner.CoreSection : r.Section,
-                r.Overview.Wanted, r.IsCore, p.LayerOfModId is not null, p.NexusModId, p.NexusFileId, p.SourceArchiveName, p.SourceMd5, p.ImportedAt);
+                r.Overview.Wanted, r.IsCore, p.LayerOfModId is not null, p.NexusModId, p.NexusFileId, p.SourceArchiveName, p.SourceMd5, p.ImportedAt, r.IsRemoved);
         }).ToList();
 
     /// <summary>
@@ -203,7 +203,8 @@ public sealed partial class MainViewModel
                 Layers = layers.TryGetValue(p.PackageId, out var own) ? own : Array.Empty<LoadListLayer>(),
             };
         }
-        var mains = _loadOrdered.Where(r => r.Overview.Package.LayerOfModId is null).ToList();
+        // a mod removed from the profile is not part of its order
+        var mains = _loadOrdered.Where(r => r.Overview.Package.LayerOfModId is null && !r.IsRemoved).ToList();
         var sections = new List<LoadListSection>();
         var core = mains.Where(r => r.IsCore).Select(ModOf).ToList();
         if (core.Count > 0) sections.Add(new LoadListSection(0, LoadListSectionKind.Core, "", core));

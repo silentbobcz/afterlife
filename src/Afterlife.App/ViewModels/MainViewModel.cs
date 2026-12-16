@@ -405,7 +405,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             // rows survive a refresh: the same object is updated in place, so selection, checkbox and scroll position stay
             var existing = Mods.ToDictionary(m => m.PackageId, StringComparer.Ordinal);
             var editable = !st.Selected.IsSystemModsOff && st.Unfinished is null;
-            var rows = o.Mods.Select(m =>
+            var rows = RowsOf(o).Select(m => // one row per mod (MainViewModel.ProfileVersions.cs)
             {
                 if (existing.TryGetValue(m.Package.PackageId, out var row)) { row.Update(m, editable); return row; }
                 row = new ModRowVm(m, editable, OnWantChangedAsync);
@@ -414,16 +414,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }).ToList();
             AssignChapters(rows);
             MarkTwins(rows, o);
+            MarkVersions(rows);
             // MODS and every category in the profile's order, layers right below their mod (MainViewModel.LoadOrder.cs)
             var ordered = ArrangeRows(rows, o);
             Filters.Recount(ordered);
             ShowRows(ordered);
+            keepMulti = keepMulti.Select(RowIdOf).ToHashSet();
             foreach (var m in Mods) m.IsChecked = keepMulti.Contains(m.PackageId);
             IsEmptyLibrary = Mods.Count == 0;
-            UpdateCount = o.Mods.Count(m => m.Update is not null);
+            UpdateCount = Mods.Count(m => m.HasUpdate);
             OnPropertyChanged(nameof(CanUpdateAll));
             OnPropertyChanged(nameof(UpdateAllLabel));
-            SelectedMod = Mods.FirstOrDefault(m => m.PackageId == keep) ?? Mods.FirstOrDefault();
+            SelectedMod = RowFor(keep) ?? Mods.FirstOrDefault();
             var previous = Details;
             Details = SelectedMod is null ? null : new DetailsVm(SelectedMod.Overview, this);
             if (Details is not null)
@@ -434,16 +436,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
             UpdateChecked();
 
-            var wanted = o.Mods.Count(m => m.Wanted);
-            var deployed = o.Mods.Count(m => m.InGame);
-            LibrarySubtitle = $"{o.Mods.Count} mod{(o.Mods.Count == 1 ? "" : "s")} · {wanted} in profile {st.Selected.Name} · {deployed} in game"
-                + (o.OrderIsCustom ? " · custom load order" : "");
+            LibrarySubtitle = LibrarySubtitleOf(o);
             Frameworks.Reset(o.Frameworks);
             CoreMods.Reset(o.CoreMods.Select(c =>
             {
                 // update of a core mod shows quietly in the header table too
-                var row = c.PackageId is null ? null : o.Mods.FirstOrDefault(m => m.Package.PackageId == c.PackageId);
-                return new CoreModVm(c, row?.Update, row?.Update is null ? null : new AsyncRelayCommand(() => UpdateModAsync(c.PackageId!)));
+                var row = RowFor(c.PackageId);
+                return new CoreModVm(c, row?.Overview.Update, row?.Overview.Update is null ? null : new AsyncRelayCommand(() => UpdateModAsync(row!.PackageId)));
             }));
             OrderIsCustom = o.OrderIsCustom;
             InboxCount = o.Unmanaged.Count;
@@ -511,7 +510,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private void ShowBlocked()
     {
         if (BlockedPackageId is null) return;
-        var row = Mods.FirstOrDefault(m => m.PackageId == BlockedPackageId);
+        var row = RowFor(BlockedPackageId);
         if (row is null) return;
         ShowInChapter(row);
     }

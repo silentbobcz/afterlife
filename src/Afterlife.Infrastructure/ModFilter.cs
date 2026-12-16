@@ -26,12 +26,14 @@ public static class ModFilter
     /// <summary>A file conflict waits for a winner; a file lost to a chosen winner is decided, not a conflict.</summary>
     public static bool NeedsConflict(ModOverview o) => o.State == ModState.Conflict;
 
-    /// <summary>Held back by a missing requirement, or a required mod is not in the library or not switched on.</summary>
-    public static bool NeedsMissing(ModOverview o) => o.State == ModState.MissingRequirement || o.Missing.Count > 0;
+    /// <summary>Held back by a missing requirement, or a required mod is not in the library or not switched on. Not asked of a mod removed from the profile.</summary>
+    public static bool NeedsMissing(ModOverview o) => !o.RemovedFromProfile && (o.State == ModState.MissingRequirement || o.Missing.Count > 0);
 
     public static HashSet<string> Facets(ModOverview o, ModBlock block, IEnumerable<string> tags)
     {
-        var f = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { o.Wanted ? On : Off };
+        // a mod removed from the profile is neither on nor off in it
+        var f = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!o.RemovedFromProfile) f.Add(o.Wanted ? On : Off);
         if (o.State is ModState.PendingAdd or ModState.PendingUpdate or ModState.PendingRemoval) f.Add(Pending);
         if (NeedsUpdate(o)) f.Add(Update);
         if (NeedsConflict(o)) f.Add(Conflict);

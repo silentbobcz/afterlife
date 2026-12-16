@@ -271,7 +271,7 @@ public partial class MainWindow : Window
             return (header.BlockKey, e.GetPosition(el).Y > el.ActualHeight / 2);
         }
         var (row, _) = RowAt(e);
-        if (row is null || row.IsCore) return (null, false);
+        if (row is null || row.IsCore || row.IsRemoved) return (null, false);
         var section = row.Section;
         if (!movingCategory && IsCategoryKey(section)) section = BlockLayout.ModsBlock;
         // onto a row: after the target block when the moved one comes from above, before it when from below
@@ -322,6 +322,7 @@ public partial class MainWindow : Window
         ChapterKind.Category => MainViewModel.CategoryChapterPrefix + h.Slug,
         ChapterKind.Core => MainViewModel.CoreChapter,
         ChapterKind.New => MainViewModel.NewChapter,
+        ChapterKind.Removed => MainViewModel.RemovedChapter,
         _ => MainViewModel.CollectionChapterPrefix + h.Name,
     };
 

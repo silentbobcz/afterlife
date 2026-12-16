@@ -312,6 +312,31 @@ public class LoadListTests
     }
 
     [Fact]
+    public void A_mod_removed_from_the_profile_is_named_and_not_brought_back()
+    {
+        var library = Library.Select(p => p.PackageId == "a" ? p with { Enabled = false, IsRemoved = true } : p).ToList();
+        var plan = Plan(ListOf("@mods", "+ Delta", "+ Alpha", "+ Bravo"), library);
+        Assert.Equal(["Alpha"], plan.NotInProfile);
+        Assert.DoesNotContain("a", plan.Order);
+        Assert.DoesNotContain("a", plan.SwitchOn);
+        Assert.Empty(plan.Missing);
+        Assert.Equal(["d", "b", "c"], plan.Order);
+
+        // a list with nothing else in the library changes nothing and does not say that nothing was found
+        plan = Plan(ListOf("@mods", "+ Alpha"), library, custom: false);
+        Assert.False(plan.NothingFound);
+        Assert.True(plan.IsEmpty);
+        Assert.Equal(["Alpha"], plan.NotInProfile);
+    }
+
+    [Fact]
+    public void A_version_the_profile_uses_goes_before_a_removed_one_with_the_same_name()
+    {
+        var library = new List<LoadListPackage> { Pkg("gone", "Mod", day: 9, on: false) with { IsRemoved = true }, Pkg("mine", "Mod", on: false) };
+        Assert.Equal(["mine"], Plan(ListOf("@mods", "+ Mod"), library).SwitchOn);
+    }
+
+    [Fact]
     public void Case9_a_mod_moves_to_the_category_of_the_list()
     {
         var layout = BlockLayout.Empty.WithCategories([new ModCategory("ui", "UI"), new ModCategory("w", "Weapons")]).Assign(["a"], "ui");
