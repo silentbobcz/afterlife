@@ -182,8 +182,11 @@ public class ConflictGroupingTests
         Assert.False(two.OffersWinAll);
         Assert.Equal("2 files in the game without a choice · another mod waits until you keep or replace them", ConflictGrouping.Line(two));
         Assert.Equal("KEEP THIS MOD FOR THESE 2 FILES", ConflictGrouping.KeepAllLabel(two.Keepable.Count));
-        Assert.Equal($"{Me} keeps 2 files; they stay as in the game. Apply if another mod was waiting for this choice.", ConflictGrouping.KeepStatus(2, Me));
-        Assert.Equal($"{Me} keeps 1 file; it stays as in the game. Apply if another mod was waiting for this choice.", ConflictGrouping.KeepStatus(1, Me));
+        Assert.Equal($"{Me} keeps 2 files. If changes are ready, apply them; if not, there is nothing to apply.", ConflictGrouping.KeepStatus(2, Me));
+        Assert.Equal($"{Me} keeps 1 file. If changes are ready, apply them; if not, there is nothing to apply.", ConflictGrouping.KeepStatus(1, Me));
+        // true for a file that is in the game and for one that waits for APPLY
+        Assert.StartsWith("This mod keeps this file: it stays in the game, or goes there with the next APPLY.", ConflictGrouping.KeepTip);
+        Assert.StartsWith($"{Me} keeps 2 files: they stay in the game, or go there with the next APPLY. The other mods with these files", ConflictGrouping.KeepAllTip(2, Me));
 
         // a file another mod wins is never kept
         Assert.Empty(ConflictGrouping.Group([new ConflictInfo("a.ini", "X", false, [Me, "X"], "x", Undecided: true)])[0].Keepable);

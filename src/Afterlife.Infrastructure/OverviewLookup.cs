@@ -31,6 +31,27 @@ public static partial class OverviewBuilder
     }
 
     /// <summary>
+    /// Why an included mod puts no file of its own into the game: the mods its files come from, or that it has none.
+    /// Null when the snapshot takes a file from it.
+    /// </summary>
+    private static string? NoOwnFilesText(PackageManifest p, Dictionary<string, PackageManifest> byId, Lookup lookup)
+    {
+        if (p.Files.Count == 0) return "This mod has no files, so there is nothing to put into the game.";
+        var owners = new List<string>();
+        foreach (var f in p.Files)
+        {
+            if (lookup.FileAt(GamePath.Parse(f.Target).Key)?.OwnerPackageId is not { } owner) continue;
+            if (owner == p.PackageId) return null;
+            if (!owners.Contains(owner)) owners.Add(owner);
+        }
+        if (owners.Count == 0) return "No file of this mod goes into the game in this profile, so there is nothing to apply for it.";
+        var names = string.Join(", ", owners.Take(3).Select(id => byId.TryGetValue(id, out var x) ? x.ModName : id))
+            + (owners.Count > 3 ? $" +{owners.Count - 3} more" : "");
+        return $"Every file of this mod comes from {names} in this profile (the chosen winner, or the same content), so it adds nothing of its own "
+            + "and has nothing to apply. The Conflicts tab lists the files.";
+    }
+
+    /// <summary>
     /// Everything the per-mod loop in <see cref="Build"/> asks repeatedly, computed once: without it every mod filtered
     /// The whole ledger, every collection and the whole package list, and read its Nexus rows from the database.
     /// </summary>

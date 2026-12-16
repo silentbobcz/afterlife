@@ -143,16 +143,17 @@ public static class ConflictGrouping
 
     public const string UseTip = "The file of this mod goes into the game for this path. Apply to update the game.";
 
-    public const string KeepTip = "This mod keeps the file it already has in the game. The other mods with this file stop waiting in conflict; the rest of their files can go into the game.";
+    public const string KeepTip = "This mod keeps this file: it stays in the game, or goes there with the next APPLY. The other mods with this file stop waiting for this choice; the rest of their files can go into the game.";
 
     public static string KeepAllLabel(int n) => $"KEEP THIS MOD FOR THESE {n} {Plural.Word(n, "FILE", "FILES")}";
 
     public static string KeepAllTip(int n, string mod) =>
-        $"{mod} keeps the {Plural.Of(n, "file")} it already has in the game. The other mods with these files stop waiting in conflict; the rest of their files can go into the game.";
+        $"{mod} keeps {Plural.Of(n, "file")}: {Plural.Word(n, "it stays in the game, or goes", "they stay in the game, or go")} there with the next APPLY. "
+        + $"The other mods with {Plural.Word(n, "this file", "these files")} stop waiting for this choice; the rest of their files can go into the game.";
 
     /// <summary>The status line after KEEP THIS MOD, on a row or for the group.</summary>
     public static string KeepStatus(int n, string mod) =>
-        $"{mod} keeps {Plural.Of(n, "file")}; {Plural.Word(n, "it stays", "they stay")} as in the game. Apply if another mod was waiting for this choice.";
+        $"{mod} keeps {Plural.Of(n, "file")}. If changes are ready, apply them; if not, there is nothing to apply.";
 
     public const string WinnerChosen = "Winner chosen. Apply to update the game.";
 

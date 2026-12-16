@@ -18,6 +18,8 @@ public enum ModState
     ChangedOutside,
     HeldBack,
     UserLayerInactive,
+    /// <summary>On in the profile, but no file in the game is its own and there is nothing to apply: other mods provide all its files, or it has none.</summary>
+    NoOwnFiles,
 }
 
 public sealed record ProfileSummary(string Id, string Name, bool IsSystem, int Wanted, bool IsSelected, bool IsDeployed);
@@ -329,7 +331,11 @@ public static partial class OverviewBuilder
             var (nexusId, nexusConfirmed) = NexusInfo.IdOf(p);
             var page = lookup.PageOf(nexusId);
 
-            var (state, label, tone, explanation) = Classify(p, wanted, inGame, isIncluded, issues, mySteps, profile.IsSystemModsOff);
+            // not inGame: the last apply lists a mod as included even when every file of it came from another mod
+            var ownsNothing = mySteps.Count == 0 && !ledgerOwners.ContainsKey(p.PackageId);
+            var noOwnFiles = ownsNothing && isIncluded ? NoOwnFilesText(p, byId, lookup) : null;
+
+            var (state, label, tone, explanation) = Classify(p, wanted, inGame, isIncluded, issues, mySteps, profile.IsSystemModsOff, ownsNothing, noOwnFiles);
             mods.Add(new ModOverview(p, wanted, inGame, isIncluded, state, label, tone, hasOverride, explanation,
                 Requirements(p, profile, lookup, included, external, ledgerOwners, page),
                 Conflicts(p, byId, profile, lookup),
@@ -361,7 +367,7 @@ public static partial class OverviewBuilder
     }
 
     private static (ModState, string, Tone, string) Classify(PackageManifest p, bool wanted, bool inGame, bool included,
-        List<Issue> issues, List<PlanStep> steps, bool modsOff)
+        List<Issue> issues, List<PlanStep> steps, bool modsOff, bool ownsNothing, string? noOwnFiles)
     {
         // Priority: safety blockers → outside change awaiting decision → pending operation → normal state.
         if (wanted && issues.Any(i => i.Kind == IssueKind.MissingRequirement && i.Severity == Severity.Blocking))
@@ -380,15 +386,17 @@ public static partial class OverviewBuilder
             return (ModState.UserLayerInactive, "– WAITING FOR MOD", Tone.Neutral, "Your captured edits apply only while their mod is enabled.");
         if (wanted && !included)
             return (ModState.HeldBack, "! HELD BACK", Tone.Warn, "Wanted in this profile, but not deployable right now.");
-        if (wanted && included && !inGame)
+        if (wanted && noOwnFiles is not null)
+            return (ModState.NoOwnFiles, "– NO FILES OF ITS OWN", Tone.Neutral, noOwnFiles);
+        if (wanted && included && !inGame && steps.Count > 0)
             return (ModState.PendingAdd, "+ PENDING · APPLY", Tone.Info, "Will be added to the game when you apply.");
         if (wanted && included && steps.Count > 0)
             return (ModState.PendingUpdate, "↻ PENDING · APPLY", Tone.Info, "Changes for this mod are ready; apply to update the game.");
-        if (!wanted && inGame)
+        if (!wanted && inGame && !ownsNothing)
             return (ModState.PendingRemoval, "− PENDING REMOVAL", Tone.Info, modsOff
                 ? "Mods off removes every managed file when you apply."
                 : "Will be removed from the game when you apply.");
-        if (wanted && included && inGame)
+        if (wanted && included)
             return (ModState.Deployed, "✓ DEPLOYED", Tone.Ok, "In the game and verified after the last apply.");
         return (ModState.Off, "– OFF", Tone.Neutral, "In the library, not in this profile.");
     }
