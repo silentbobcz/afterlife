@@ -2,6 +2,14 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0-beta.11
+
+- **Updates with several profiles**: the UPDATE badge and UPDATE ALL count only the version the selected profile uses, a switched-off mod stays off after a downloaded update, and an older version another profile keeps is always offered the newest one in the library.
+- **Reordering no longer mixes versions**: dragging a mod or switching off many mods at once no longer lists a version that only another profile uses, so old versions can be deleted after the last profile is updated. Profiles saved by older releases are read correctly.
+- **Nothing to apply is no longer "PENDING"**: a mod whose every file comes from another mod, or that has no files, shows NO FILES OF ITS OWN and names the mods its files come from, instead of waiting for APPLY for ever; the KEEP THIS MOD texts are also right when there is nothing to apply.
+- **Old versions in the library**: the question about deleting old versions tells the newest one by its Nexus file, not by the time it was added.
+- **Groundwork**: profiles can hold their own version of a mod and remember mods removed from one profile only; the window for it follows.
+
 ## 1.0.0-beta.10
 
 - **Update only the selected profile**: Settings › 03 Updates has a switch that makes an update change only the selected profile (off by default: every profile changes, as before). The other profiles keep the old version; it stays in the library until the last of them is updated, and UPDATE there takes the new version from the library without a download. Collections follow after the last profile.
