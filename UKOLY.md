@@ -5,7 +5,7 @@ Next free numbers: A49 B17 C16 D8 · packages S7 O52 F16
 
 **State (16 December):** batch 12 is merged into the local `main` as **1.0.0-beta.11**, not released ("vydej" releases it). Released is **1.0.0-beta.10**: Na Nexus nahraj Offline zip podle `file-upload.txt`, changelog z `changelog-nexus.txt` a na fórum pošli `forum-reply.txt`; vše je v `D:/_AI/afterlife/AFTERLIFE-1.0.0-beta.10-Nexus`. The test build `D:/_AI/afterlife/sestaveni/AFTERLIFE` is still beta.10; items marked beta.11 wait for the next one. The Nexus login button stays hidden until the Client ID arrives (D7).
 
-**Queue for the models:** batch 13 in [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`) holds O51 and waits for B16; the start sentence is at its end, in "How to start".
+**Queue for the models:** batch 13 in [FRONTA.md](FRONTA.md) (`D:/_AI/afterlife/repo/FRONTA.md`) holds O51 and is ready; the start sentence is at its end, in "How to start".
 
 ## A. Try
 
@@ -32,12 +32,6 @@ Next free numbers: A49 B17 C16 D8 · packages S7 O52 F16
 | A47 | Update only in the selected profile (F14) | Test build of beta.10 `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe`, two profiles with the same Nexus mod that has an update | 1. SETTINGS → 03 UPDATES → WHEN A MOD IS UPDATED → zaškrtni „Change it only in the selected profile“. 2. V profilu 1 dej UPDATE: stav řekne „‹mod› ‹stará› stays in profile ‹2›“. Přepni na profil 2: stará verze na stejném místě a stejně zapnutá, má UPDATE; APPLY dá do hry starou. 3. UPDATE v profilu 2 nic nestahuje a stará verze zmizí. Volba přežije restart; vypnutá mění oba profily jako dřív. 4. (beta.11) V profilu 1 stará verze po kroku 2 nemá značku UPDATE; když mezi kroky 2 a 3 přetáhneš mod v seznamu, stará verze po kroku 3 stejně zmizí. | ☐ waits for you |
 | A48 | A switched-off mod stays off after an update (O49, F15) | Test build of beta.11 `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe` → MODS | 1. Vypni mod, který má UPDATE, a klikni na UPDATE (účet zdarma: stáhni ho na stránce): nová verze je v seznamu a pořád vypnutá. Zapnutý mod zůstane po aktualizaci zapnutý. 2. Mod s vlastní úpravou souboru zachycenou v AFTERLIFE ukazuje po APPLY dál DEPLOYED. 3. Projdi své profily z beta.10: stejné mody, stejné pořadí. | ☐ waits for the beta.11 build |
 
-## B. Think over and decide
-
-| # | What | Where | Co mám rozhodnout | State |
-|---|---|---|---|---|
-| B16 | A version of a mod per profile and "Remove from this profile" | Preview `D:/_AI/afterlife/repo/docs/previews/profile-versions.html` (double click) | Nahoře v náhledu jsou čtyři otázky s doporučením: 1 výběr verze, 2 cesta zpět pro odebraný mod, 3 mazání verzí, které nikdo nepoužívá, 4 co smaže DELETE EVERYWHERE. Odpověz třeba „B16: 1a 2a 3a 4a“ (vše podle doporučení). Podle toho se udělá okno (O51). | ☐ waits for you |
-
 ## D. Deliver
 
 | # | What | Where to get it | State |
@@ -48,7 +42,7 @@ Next free numbers: A49 B17 C16 D8 · packages S7 O52 F16
 
 | # | Model | What | State |
 |---|---|---|---|
-| O51 | sub-Opus | The window for the version per profile (batch 13) | ☐ waits for B16 |
+| O51 | sub-Opus | The window for the version per profile (batch 13) | ☐ waits |
 
 ## Done
 
@@ -56,5 +50,6 @@ Older rows are in [archiv/UKOLY-hotovo.md](archiv/UKOLY-hotovo.md) (Czech).
 
 | When | What |
 |---|---|
+| 16 Dec | B16 decided as recommended (1a 2a 3a 4a): a version drop-down under the mod name, removed mods in a folded section at the end of the list, unused old versions are offered for deletion and "Keep them" is remembered, DELETE EVERYWHERE deletes all versions. O51 can start. |
 | 16 Dec | Batch 12 made and closed (`archiv/FRONTA-12-davka.md`), merged into the local `main` as 1.0.0-beta.11: O48, F15, O49, O50; CI green (673 tests). The final check found no way to delete a version in use and fixed two bugs. O51 went to batch 13. |
 | 16 Dec | Batch 12 built from the backlog: O48, F15, O49, O50, O51 and F-check. The backlog is empty. |

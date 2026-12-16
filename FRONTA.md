@@ -1,6 +1,6 @@
 # AFTERLIFE: queue for the models (batch 13)
 
-Opened 16 December 2026 when batch 12 was closed: it holds O51, the window for the version per profile, carried over until the owner decides B16. Add packages from the owner's backlog when the batch is built. What waits for the owner is in [UKOLY.md](UKOLY.md).
+Opened 16 December 2026 when batch 12 was closed: it holds O51, the window for the version per profile, carried over from batch 12. B16 is decided (16 December), so O51 can start. Add packages from the owner's backlog when the batch is built. What waits for the owner is in [UKOLY.md](UKOLY.md).
 Next free numbers: the counter is in the header of `UKOLY.md` (the one in `main` counts).
 
 Clone: `D:/_AI/afterlife/repo`, stays on `main`. Every helper works in its own worktree started from the **local** `main` and named after the package (`git worktree add ../wt/b13-o51 -b b13-o51 main`); the production session collects the patches in one work branch `batch-13`. The local `main` may be ahead of GitHub: never start from `origin/main`.
@@ -20,12 +20,19 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty, grafika-cyberpunk (sources in `D:/
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| O51 | sub-Opus | The window for version per profile and Remove from this profile | ☐ waits for B16 |
+| O51 | sub-Opus | The window for version per profile and Remove from this profile | ☐ waits |
 | F-check | sub-Fable | Final check of O51 | ☐ waits for O51 |
 
 ## O51. The window for version per profile (`src/Afterlife.App/Views/`, new `MainViewModel.*.cs` and `Rows` partials, `docs/guide/`)
 
-Waits for B16: the owner answers the four questions at the top of `docs/previews/profile-versions.html`. The data are done; the rules are in `docs/HOW-IT-WORKS.md`, "Profiles and versions".
+Can start now. B16 was decided on 16 December as recommended, 1a 2a 3a 4a in `docs/previews/profile-versions.html` (the approved look and texts):
+
+- 1a: the version is chosen in a drop-down under the mod name in MOD DETAILS.
+- 2a: removed mods are in a folded section NOT IN THIS PROFILE at the end of the list, with ADD on each row.
+- 3a: OLD VERSIONS IN THE LIBRARY offers versions no profile uses and remembers "Keep them".
+- 4a: DELETE EVERYWHERE deletes all versions of the mod; the question lists them with the profiles that use them.
+
+The data are done; the rules are in `docs/HOW-IT-WORKS.md`, "Profiles and versions".
 
 1. The version choice in MOD DETAILS in the approved variant, through `UseVersion`; the status line says what changed and that APPLY puts it into the game.
 2. One row per mod in MODS: versions the selected profile does not use are not rows of their own. Check what counts rows or passes all rows on: search, filters, select all, the numbers in the headers, `CurrentOrder`, EXPORT ORDER and IMPORT ORDER. Two versions that are both on stay two rows with `VERSIONS ON`.
@@ -35,7 +42,7 @@ Waits for B16: the owner answers the four questions at the top of `docs/previews
 6. After a choice the plan gives the new version PENDING and the old one PENDING REMOVAL; the one row shows `↻ PENDING · APPLY` with "The game still has ‹old›…".
 7. A profile saved by an older release can list two versions of a mod, both off, and both count as used (`ProfileUpdates.UsedVersions`): decide which is the row and let the choice settle it.
 8. Rows without an entry (a removed mod, another profile's version) must not be numbered by `NumberRows` (`MainViewModel.LoadOrder.cs`), or the numbers differ from `modlist.txt`; a bulk switch-on (`MainViewModel.Library.cs`) must not switch on another version or end a removal.
-9. When B16 says 3a: a small stored list of versions the owner keeps, so OLD VERSIONS IN THE LIBRARY does not ask again.
+9. For 3a: a small stored list of versions the owner keeps, so OLD VERSIONS IN THE LIBRARY does not ask again.
 10. `Sweep` in `Fixer.cs` would delete an older FIXER build a profile chose while it is off; keep a version that is in use.
 
 Done when: checks pass. A item: the case of RyzhikID from start to end (two profiles, two versions, the translation removed from one profile only).
@@ -46,11 +53,11 @@ After O51, by a new helper: the commits against the package and the approved pre
 
 ## How to start
 
-After B16 is decided, one production session (Opus 5.5, medium) with this sentence:
+One production session (Opus 5.5, medium) with this sentence:
 
 ```
 /alt:alt /kohn:kohn /afterlife:afterlife /ukoly-a-fronty:ukoly-a-fronty /grafika-cyberpunk:grafika-cyberpunk
 povolej sub-agenty a proveď: Přečti D:/_AI/afterlife/repo/CLAUDE.md a D:/_AI/afterlife/repo/FRONTA.md a vyrob 13. dávku. Balíky:
-- O51 (sub-Opus): okno pro verzi modu podle profilu a „Remove from this profile“ podle náhledu docs/previews/profile-versions.html a rozhodnutí B16; hotovo = body 1 až 10 a kontroly.
+- O51 (sub-Opus): okno pro verzi modu podle profilu a „Remove from this profile“ podle náhledu docs/previews/profile-versions.html a rozhodnutí B16 (1a 2a 3a 4a); hotovo = body 1 až 10 a kontroly.
 Nakonec nech nového sub-agenta Fable zkontrolovat O51 (F-check), oprav nálezy, pusť CI přes gh workflow run build.yml --ref batch-13, zapiš předávky a dávku uzavři.
 ```
