@@ -162,7 +162,8 @@ public sealed partial class MainViewModel
         }
         var groups = due.GroupBy(i => i.ModId).ToList(); // in the order of the plan: core mods, the profile, the rest
         var profiles = await _host.RunAsync(c => c.Profiles);
-        var found = 0;
+        var packages = PackagesOf(_overview);
+        var foundFor = new HashSet<string>(StringComparer.Ordinal);
         var unread = 0;
         var limited = false;
         for (var g = 0; g < groups.Count; g++)
@@ -194,11 +195,11 @@ public sealed partial class MainViewModel
                 var p = byId[i.PackageId];
                 var u = NexusUpdates.Find(files, p.NexusFileId, p.Version, now);
                 // a newer file of this mod already in the library is not an update to offer again,
-                // unless a profile still has the old version and waits for it (an update of one profile only)
+                // unless a profile still uses the old version and waits for it (an update of one profile only)
                 if (u is not null && _overview.Mods.Where(m => m.Package.NexusFileId == u.FileId).Select(m => m.Package).ToList() is { Count: > 0 } have
-                    && !have.Any(n => ProfileUpdates.Waits(profiles, p, n))) u = null;
+                    && !have.Any(n => ProfileUpdates.Waits(profiles, p, n, packages))) u = null;
                 results.Add((i.PackageId, u));
-                if (u is not null) found++;
+                if (u is not null) foundFor.Add(i.PackageId);
             }
             await _host.RunAsync(c => c.Store.InTransaction(() =>
             {
@@ -214,7 +215,7 @@ public sealed partial class MainViewModel
         {
             var resume = NexusLimits.ResumeAt(NexusLimits.Observed, DateTimeOffset.UtcNow);
             await _host.RunAsync(c => NexusLimits.Pause(c.Store, resume));
-            if (found > 0) await RefreshAsync();
+            if (foundFor.Count > 0) await RefreshAsync();
             var tooOften = NexusLimits.SettingsWarning(items.Count, settings.FullCheckDays, settings.CheckUpdatesHourly) is not null;
             Say($"Nexus Mods reached its request limit for your key ({NexusLimits.PerHour} an hour, {NexusLimits.PerDay:N0} a day, for every program together). "
                 + $"{Plural.Of(unread, "mod")} {Plural.Word(unread, "waits", "wait")}; checks rest until {resume.LocalDateTime:t} and then go on by themselves."
@@ -222,10 +223,12 @@ public sealed partial class MainViewModel
                 Tone.Warn);
             return;
         }
-        if (found > 0 || asked)
+        if (foundFor.Count > 0 || asked)
         {
             await RefreshAsync();
             if (!asked) return;
+            // as many as the list shows: an update of a version only another profile uses is offered there
+            var found = _overview.Mods.Count(m => m.Update is not null && foundFor.Contains(m.Package.PackageId));
             var newer = found == 0 ? null : $"{Plural.Of(found, "mod")} {Plural.Word(found, "has", "have")} a newer version on Nexus";
             if (unread > 0)
                 Say($"{newer ?? "No newer versions found so far"}, but {Plural.Of(unread, "mod")} could not be checked ("
@@ -303,8 +306,8 @@ public sealed partial class MainViewModel
             $"AFTERLIFE downloads {list.Count} newer {Plural.Word(list.Count, "version")} from Nexus Mods, puts {Plural.Word(list.Count, "it", "them")} in place of the old {Plural.Word(list.Count, "one", "ones")} (profiles, collections, categories), updates the game and deletes the old versions from the library.{UpdateScopeNote}",
             "UPDATE ALL", false, list.Select(x => $"{x.ModName}   → {x.Update.Version ?? x.Update.Name}").ToList()));
         if (!ok) return;
-        foreach (var x in list) ExpectUpdate(x.PackageId, x.Update);
         var failed = new List<string>();
+        var notHere = new List<string>();
         _updateBatch = true;
         try
         {
@@ -315,11 +318,16 @@ public sealed partial class MainViewModel
                 // a version already in the library (another profile was updated first) is not downloaded again;
                 // false = the old version belongs to another profile, nothing to do here and no failure
                 var fromLibrary = await UpdateFromLibraryAsync(id, u, quiet: true);
-                if (fromLibrary is null && !await UpdateOneAsync(u, quiet: true)) failed.Add(name);
+                if (fromLibrary == false) notHere.Add(name);
+                if (fromLibrary is not null) continue;
+                // right before its download: two versions in the list can wait for the same file
+                ExpectUpdate(id, u);
+                if (!await UpdateOneAsync(u, quiet: true)) failed.Add(name);
             }
         }
         finally { _updateBatch = false; }
         await FinishUpdatesAsync(quiet: false);
+        SayNotInProfile(notHere, alone: notHere.Count == list.Count);
         if (failed.Count > 0) SayLines([.. NoticeLines, $"Not updated ({failed.Count}):", .. failed.Select(f => "  · " + f)], Tone.Warn);
     });
 
@@ -393,21 +401,22 @@ public sealed partial class MainViewModel
 
     /// <summary>
     /// The package of this Nexus mod in the library a file coming in is the next version of (another file than the
-    /// one coming in): the one the selected profile lists before one it does not, then the newest.
+    /// one coming in): the one the selected profile uses before one it does not, then the newest.
     /// </summary>
     private PackageManifest? OlderVersionOf(string nexusModId, string? fileId)
     {
         if (_overview is not { } o) return null;
+        var packages = PackagesOf(o);
         return o.Mods.Select(m => m.Package)
             .Where(p => p.LayerOfModId is null && NexusInfo.IdOf(p).Id == nexusModId && (fileId is null || p.NexusFileId != fileId))
-            .OrderByDescending(p => ProfileUpdates.Has(o.Status.Selected, p.PackageId))
+            .OrderByDescending(p => ProfileUpdates.Uses(o.Status.Selected, p.PackageId, packages))
             .ThenByDescending(p => p.ImportedAt).FirstOrDefault();
     }
 
     /// <summary>
     /// An update replaces the old version: the new one takes its place in every profile (or only in the selected
     /// one, <see cref="UpdateProfile"/>), collection and category, the game is updated at once (when the profile is
-    /// the one in the game) and the old version is deleted from the library unless another profile still lists it.
+    /// the one in the game) and the old version is deleted from the library unless another profile still uses it.
     /// In a batch (<see cref="_updateBatch"/>) the apply and the clean-up run once at the end.
     /// </summary>
     private async Task ReplaceOlderAsync(PackageManifest older, PackageManifest newer, bool quiet)
@@ -449,7 +458,7 @@ public sealed partial class MainViewModel
             await RefreshAsync();
         }
         var stillInGame = _overview?.Mods.Where(m => m.InGame).Select(m => m.Package.PackageId).ToHashSet() ?? [];
-        // an old version another profile still lists is that profile's mod: it stays, in the library and in the game
+        // an old version another profile still uses is that profile's mod: it stays, in the library and in the game
         var oldIds = replaced.Select(r => r.OldId).Distinct().ToList();
         var holders = await _host.RunAsync(c => oldIds.ToDictionary(id => id, id => c.ProfilesUsing(id), StringComparer.Ordinal));
         var drop = oldIds.Where(id => !stillInGame.Contains(id) && holders[id].Count == 0).ToList();
@@ -514,7 +523,8 @@ public sealed partial class MainViewModel
         {
             foreach (var (file, older, nexusId, version) in updates)
             {
-                var imported = await ImportFilesCoreAsync([file], new NexusSource(nexusId, null, older.ModName, version, older.ModId), older.FomodChoices, quiet: updates.Count > 1);
+                var imported = await ImportFilesCoreAsync([file], new NexusSource(nexusId, null, older.ModName, version, older.ModId), older.FomodChoices,
+                    enable: SwitchOnArrival(older, asked: false), quiet: updates.Count > 1);
                 if (imported.Count == 1 && imported[0].PackageId != older.PackageId)
                     await ReplaceOlderAsync(older, imported[0], quiet: true);
             }

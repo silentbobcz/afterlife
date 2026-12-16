@@ -84,16 +84,19 @@ public sealed partial class MainViewModel
         _oldVersionsAsked = true;
         var profiles = await _host.RunAsync(c => c.Profiles);
         bool OnSomewhere(string id) => profiles.Any(p => p.IsEnabled(id));
+        var packages = _overview.Mods.ToDictionary(m => m.Package.PackageId, m => m.Package, StringComparer.Ordinal);
         var old = _overview.Mods
             .Where(m => m.Package.LayerOfModId is null)
             .GroupBy(m => m.Package.ModId)
             .Where(g => g.Count() > 1)
             .SelectMany(g =>
             {
-                var newest = g.OrderByDescending(m => m.Package.ImportedAt ?? DateTimeOffset.MinValue).First();
-                // a version a profile lists without the newest one is that profile's version (updates of one profile only), not a leftover
+                // not simply the last import: an older file can be downloaded again later
+                var newestId = ProfileUpdates.Newest(g.Select(m => m.Package))!.PackageId;
+                var newest = g.First(m => m.Package.PackageId == newestId);
+                // a version some profile uses (listed with no other version of the mod on) is that profile's version, not a leftover
                 return g.Where(m => m != newest && !m.InGame && !OnSomewhere(m.Package.PackageId) && CollectionsOf(m.Package.PackageId).Count == 0
-                                    && !ProfileUpdates.Waits(profiles, m.Package, newest.Package))
+                                    && !ProfileUpdates.InUse(profiles, m.Package.PackageId, packages))
                         .Select(m => (Old: m, Newest: newest));
             }).ToList();
         if (old.Count == 0) return;

@@ -23,7 +23,7 @@ public static class ModSort
 
     public static ListSort Next(ListSort sort) => sort == ListSort.Size ? ListSort.LoadOrder : sort + 1;
 
-    /// <summary>What needs attention first, then what waits for apply, then on, then off.</summary>
+    /// <summary>What needs attention first, then what waits for apply, then on (also without files of its own), then off.</summary>
     public static int StateRank(ModOverview o) => o.State switch
     {
         ModState.MissingRequirement => 0,

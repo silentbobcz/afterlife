@@ -25,6 +25,7 @@ public static class ModListExport
             var state = active ? (scope == ExportScope.InGameNow ? "in game" : "after apply") : "off";
             if (active && m.Missing.Count > 0) state += " · missing " + string.Join(", ", m.Missing);
             if (m.State == ModState.HeldBack) state += " · held back";
+            if (m.State == ModState.NoOwnFiles) state += " · no files of its own";
             list.Add(new Row(active ? ++n : 0, m.Package.ModName, m.Package.Version, NexusInfo.IdOf(m.Package).Id, m.Package.SourceArchiveName,
                 Kinds(m.Package), state, m.Collections.Count == 0 ? null : string.Join(", ", m.Collections)));
         }

@@ -331,6 +331,9 @@ public sealed class InstallCoordinator : IDisposable
     public ProfileState SetEnabledMany(string profileId, IReadOnlyCollection<string> packageIds, bool enabled) => ProfileService.SetEnabledMany(profileId, packageIds, enabled);
     public ProfileState Reorder(string profileId, IReadOnlyList<string> orderedPackageIds) => ProfileService.Reorder(profileId, orderedPackageIds);
     public ProfileState ResetOrder(string profileId) => ProfileService.ResetOrder(profileId);
+    public ProfileState RemoveFromProfile(string profileId, IReadOnlyCollection<string> packageIds) => ProfileService.RemoveFromProfile(profileId, packageIds);
+    public ProfileState AddToProfile(string profileId, IReadOnlyCollection<string> packageIds) => ProfileService.AddToProfile(profileId, packageIds);
+    public ProfileState UseVersion(string profileId, string packageId) => ProfileService.UseVersion(profileId, packageId);
 
     // ---- ScanService ----
     public static string[] ScannedFolders => ScanService.ScannedFolders;

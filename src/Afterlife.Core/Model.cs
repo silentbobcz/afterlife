@@ -98,6 +98,33 @@ public sealed record ProfileState(
 {
     public const string ModsOffId = "mods-off";
 
+    private readonly IReadOnlyList<string> _removedMods = [];
+
+    /// <summary>
+    /// Mods taken out of this profile, by <see cref="PackageManifest.ModId"/>. The list of the window shows every
+    /// package of the library, so the profile has to remember what it does not want listed. A profile stored
+    /// before this property existed loads with none.
+    /// </summary>
+    public IReadOnlyList<string> RemovedMods
+    {
+        get => _removedMods;
+        init => _removedMods = value ?? [];
+    }
+
+    public bool IsRemoved(string modId) => _removedMods.Contains(modId);
+
+    /// <summary>Remembers that the mod was taken out of this profile; its entries are dropped by the caller.</summary>
+    public ProfileState WithRemoval(string modId)
+    {
+        if (IsSystemModsOff) throw new InvalidOperationException("Mods off is a system profile and cannot be edited.");
+        if (IsRemoved(modId)) return this;
+        return this with { RemovedMods = _removedMods.Append(modId).ToList(), Revision = Revision + 1 };
+    }
+
+    /// <summary>The mod is no longer remembered as removed; the same profile when it was not.</summary>
+    public ProfileState WithoutRemoval(string modId) =>
+        IsRemoved(modId) ? this with { RemovedMods = _removedMods.Where(m => m != modId).ToList(), Revision = Revision + 1 } : this;
+
     public static ProfileState CreateModsOff() => new(
         ModsOffId, "Mods off", true, 1, Array.Empty<ProfileEntry>(),
         new Dictionary<string, string>(), Array.Empty<RequirementOverride>(), ArchiveOrderSettings.Default);

@@ -29,7 +29,7 @@ Each row has:
 - its place in the load order (**#1**, **#2** …, only while the list is in load order) and the **⋮⋮** handle for dragging it,
 - the name (double-click to rename it, see [Mod details](#mod-details)), tags and a pink line under the name when a requirement is missing,
 - the version, with **UPDATE vX** when Nexus has a newer one (core mods also show a small cyan arrow next to their version in the CORE MODS table at the top; one click updates),
-- the **DEPLOYED** column: what is really in the game (**DEPLOYED**, **+ PENDING · APPLY**, **− PENDING · APPLY**, **! CONFLICT · DECIDE** and so on),
+- the **DEPLOYED** column: what is really in the game (**DEPLOYED**, **+ PENDING · APPLY**, **− PENDING · APPLY**, **! CONFLICT · DECIDE** and so on; **– NO FILES OF ITS OWN** means the mod is on, but all its files come from other mods or it has none, so there is nothing to apply for it),
 - the **IN PROFILE** switch: whether the mod is on in the selected profile.
 
 The **search** box above the list filters by name and tag; **✕** or Esc clears it. **Check all** (the checkbox above the list, Ctrl+A) checks exactly the mods the search shows, so you can, for example, move all found mods into a category at once.

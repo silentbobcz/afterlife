@@ -72,6 +72,7 @@ public sealed class LibraryService
     public void AdoptDuplicates(string keepId, IReadOnlyCollection<string> others)
     {
         var all = others.Append(keepId).ToHashSet(StringComparer.Ordinal);
+        var keepMod = Store.GetPackage(keepId) is { LayerOfModId: null } keep ? keep.ModId : null;
         Store.InTransaction(() =>
         {
             foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff))
@@ -82,7 +83,9 @@ public sealed class LibraryService
                 var on = entries.Any(e => all.Contains(e.PackageId) && e.Enabled);
                 entries.RemoveAll(e => all.Contains(e.PackageId));
                 entries.Insert(Math.Min(first, entries.Count), new ProfileEntry(keepId, on));
-                Store.SaveProfile(p with { Entries = entries });
+                var q = p with { Entries = entries };
+                // the kept copy is listed now, so its mod is not removed from this profile any more
+                Store.SaveProfile(keepMod is null ? q : q.WithoutRemoval(keepMod));
             }
             foreach (var r in CollectionStore.List(Store))
             {
@@ -99,6 +102,7 @@ public sealed class LibraryService
     /// Then in no profile and can be deleted from the library once the game no longer has its files.
     /// With <paramref name="profileId"/> only that profile changes: the other profiles keep the old version, which
     /// must stay in the library while <see cref="ProfilesUsing"/> names any; collections follow once none is left.
+    /// The change of one profile is <see cref="ProfileUpdates.Replace"/>, shared with <see cref="ProfileService.UseVersion"/>.
     /// </summary>
     public void ReplaceVersion(string oldId, string newId, string? profileId = null)
     {
@@ -109,27 +113,7 @@ public sealed class LibraryService
         Store.InTransaction(() =>
         {
             foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && (only is null || p.Id == only.Id)))
-            {
-                var entries = p.Entries.ToList();
-                var at = entries.FindIndex(e => e.PackageId == oldId);
-                var winners = p.PathWinners.Any(kv => kv.Value == oldId);
-                var overrides = p.Overrides.Any(o => o.PackageId == oldId);
-                if (at < 0 && !winners && !overrides) continue;
-                var q = p;
-                if (at >= 0)
-                {
-                    var on = entries[at].Enabled || entries.Any(e => e.PackageId == newId && e.Enabled);
-                    entries.RemoveAll(e => e.PackageId == newId);
-                    at = entries.FindIndex(e => e.PackageId == oldId);
-                    entries[at] = new ProfileEntry(newId, on);
-                    q = q with { Entries = entries };
-                }
-                if (winners)
-                    q = q with { PathWinners = p.PathWinners.ToDictionary(kv => kv.Key, kv => kv.Value == oldId ? newId : kv.Value) };
-                if (overrides)
-                    q = q with { Overrides = p.Overrides.Select(o => o.PackageId == oldId ? o with { PackageId = newId } : o).Distinct().ToList() };
-                Store.SaveProfile(q with { Revision = p.Revision + 1 });
-            }
+                if (ProfileUpdates.Replace(p, oldId, newId) is { } q) Store.SaveProfile(q);
             // a collection is shared by the profiles: it takes the new version when the last profile has let the old one go
             IReadOnlyList<string> still = only is null ? [] : ProfilesUsing(oldId);
             if (still.Count == 0) ReplaceInCollections(oldId, newId);
@@ -137,9 +121,15 @@ public sealed class LibraryService
         });
     }
 
-    /// <summary>Names of the profiles (Mods off aside) that list the package, on or off.</summary>
-    public IReadOnlyList<string> ProfilesUsing(string packageId) =>
-        Store.GetProfiles().Where(p => !p.IsSystemModsOff && p.Entries.Any(e => e.PackageId == packageId)).Select(p => p.Name).ToList();
+    /// <summary>
+    /// Names of the profiles (Mods off aside) that use the package as their version of the mod
+    /// (<see cref="ProfileUpdates.Uses"/>): while there is any, the package must stay in the library.
+    /// </summary>
+    public IReadOnlyList<string> ProfilesUsing(string packageId)
+    {
+        var packages = Store.GetPackages().ToDictionary(x => x.PackageId);
+        return Store.GetProfiles().Where(p => !p.IsSystemModsOff && ProfileUpdates.Uses(p, packageId, packages)).Select(p => p.Name).ToList();
+    }
 
     /// <summary>The new version of a mod takes the place of the old one in every collection.</summary>
     public void ReplaceInCollections(string oldId, string newId)

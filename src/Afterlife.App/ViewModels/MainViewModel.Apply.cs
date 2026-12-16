@@ -19,8 +19,9 @@ public sealed partial class MainViewModel
     {
         if (_overview is null) return;
         var name = SelectedProfile?.Name ?? "";
-        var added = _overview.Mods.Count(m => m.Wanted && !m.InGame);
-        var removed = _overview.Mods.Count(m => !m.Wanted && m.InGame);
+        // a mod without files of its own brings nothing in and takes nothing out
+        var added = _overview.Mods.Count(m => m.Wanted && !m.InGame && m.State != ModState.NoOwnFiles);
+        var removed = _overview.Mods.Count(m => !m.Wanted && m.InGame && m.State != ModState.Off);
         var lines = new List<string>();
         if (added > 0) lines.Add($"+ {Plural.Of(added, "mod")} into the game");
         if (removed > 0) lines.Add($"− {Plural.Of(removed, "mod")} out of the game");

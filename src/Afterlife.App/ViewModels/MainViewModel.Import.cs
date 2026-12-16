@@ -216,6 +216,7 @@ public sealed partial class MainViewModel
     /// Imports a downloaded Nexus file; the next version of a package in the library replaces it in the profile,
     /// any other file of the same page comes in as a mod of its own (<see cref="ArrivalOfAsync"/>).
     /// <paramref name="intoNew"/>: a download the user started puts a mod that is new to the library into NEW.
+    /// <paramref name="enable"/>: an update takes the on/off state of the old version all the same (<see cref="SwitchOnArrival"/>).
     /// </summary>
     private async Task<List<PackageManifest>> ImportDownloadedAsync(NxmLink link, string dest, NexusFileInfo info,
         IReadOnlyList<FomodChoice>? presetChoices = null, bool enable = true, bool quiet = false, bool intoNew = false)
@@ -229,7 +230,7 @@ public sealed partial class MainViewModel
         var arrival = await ArrivalOfAsync(link, info, quiet);
         var older = arrival.Replaces;
         var imported = await ImportFilesCoreAsync([dest], new NexusSource(link.ModId, link.FileId, older?.ModName ?? arrival.Name ?? info.ModName, info.Version ?? info.ModVersion, older?.ModId),
-            presetChoices ?? older?.FomodChoices, enable, quiet, intoNew && older is null && !forList); // an update keeps the place of the old version
+            presetChoices ?? older?.FomodChoices, enable && SwitchOnArrival(older, arrival.Asked), quiet, intoNew && older is null && !forList); // an update keeps the place of the old version
         if (older is not null && imported.Count == 1 && imported[0].PackageId != older.PackageId) await ReplaceOlderAsync(older, imported[0], quiet);
         if (imported.Count > 0) UpdateQueueArrived(link);
         if (forList) ListFileArrived(link, imported.Count > 0);

@@ -31,6 +31,28 @@ public static partial class OverviewBuilder
     }
 
     /// <summary>
+    /// Why an included mod puts no file of its own into the game: the mods its files come from, or that it has none.
+    /// Null when the snapshot takes a file from it, or from the user's captured edits of it (the mod is in the game,
+    /// with those edits).
+    /// </summary>
+    private static string? NoOwnFilesText(PackageManifest p, Dictionary<string, PackageManifest> byId, Lookup lookup)
+    {
+        if (p.Files.Count == 0) return "This mod has no files, so there is nothing to put into the game.";
+        var owners = new List<string>();
+        foreach (var f in p.Files)
+        {
+            if (lookup.FileAt(GamePath.Parse(f.Target).Key)?.OwnerPackageId is not { } owner) continue;
+            if (owner == p.PackageId || (byId.TryGetValue(owner, out var source) && source.LayerOfModId == p.ModId)) return null;
+            if (!owners.Contains(owner)) owners.Add(owner);
+        }
+        if (owners.Count == 0) return "No file of this mod goes into the game in this profile, so there is nothing to apply for it.";
+        var names = string.Join(", ", owners.Take(3).Select(id => byId.TryGetValue(id, out var x) ? x.ModName : id))
+            + (owners.Count > 3 ? $" +{owners.Count - 3} more" : "");
+        return $"Every file of this mod comes from {names} in this profile (the chosen winner, or the same content), so it adds nothing of its own "
+            + "and has nothing to apply. The Conflicts tab lists the files.";
+    }
+
+    /// <summary>
     /// Everything the per-mod loop in <see cref="Build"/> asks repeatedly, computed once: without it every mod filtered
     /// The whole ledger, every collection and the whole package list, and read its Nexus rows from the database.
     /// </summary>
@@ -53,6 +75,7 @@ public static partial class OverviewBuilder
         private readonly HashSet<string> _differing = new(StringComparer.Ordinal); // path keys whose contenders bring different content
         private readonly Dictionary<string, NexusModInfo> _pages;
         private readonly Dictionary<string, NexusUpdate> _updates;
+        private readonly HashSet<string> _otherVersions; // not the version of their mod the profile uses
 
         public Dictionary<string, int> LedgerOwners { get; }
 
@@ -95,6 +118,7 @@ public static partial class OverviewBuilder
             foreach (var f in snapshot.Files) _fileByKey.TryAdd(GamePath.Parse(f.Path).Key, f);
             var byId = new Dictionary<string, PackageManifest>(StringComparer.Ordinal);
             foreach (var p in packages) byId.TryAdd(p.PackageId, p);
+            _otherVersions = ProfileUpdates.OtherVersions(profile, byId);
             var enabledFiles = new List<(string PackageId, string Path, string Key)>();
             var firstHash = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var e in profile.Entries)
@@ -144,6 +168,7 @@ public static partial class OverviewBuilder
         /// <summary>The mods that take part bring different content for the path and no choice counts: it holds mods back.</summary>
         public bool IsUndecided(string key) => _differing.Contains(key) && ChosenWinner(key) is null;
         public NexusModInfo? PageOf(string? nexusId) => nexusId is null ? null : _pages.GetValueOrDefault(nexusId);
-        public NexusUpdate? UpdateOf(string packageId) => _updates.GetValueOrDefault(packageId);
+        /// <summary>The update on offer; none for a version the profile does not use because it has another one of the same mod.</summary>
+        public NexusUpdate? UpdateOf(string packageId) => _otherVersions.Contains(packageId) ? null : _updates.GetValueOrDefault(packageId);
     }
 }
