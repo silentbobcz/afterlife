@@ -74,6 +74,7 @@ public static partial class OverviewBuilder
         private readonly HashSet<string> _differing = new(StringComparer.Ordinal); // path keys whose contenders bring different content
         private readonly Dictionary<string, NexusModInfo> _pages;
         private readonly Dictionary<string, NexusUpdate> _updates;
+        private readonly HashSet<string> _otherVersions; // not the version of their mod the profile uses
 
         public Dictionary<string, int> LedgerOwners { get; }
 
@@ -116,6 +117,7 @@ public static partial class OverviewBuilder
             foreach (var f in snapshot.Files) _fileByKey.TryAdd(GamePath.Parse(f.Path).Key, f);
             var byId = new Dictionary<string, PackageManifest>(StringComparer.Ordinal);
             foreach (var p in packages) byId.TryAdd(p.PackageId, p);
+            _otherVersions = ProfileUpdates.OtherVersions(profile, byId);
             var enabledFiles = new List<(string PackageId, string Path, string Key)>();
             var firstHash = new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var e in profile.Entries)
@@ -165,6 +167,7 @@ public static partial class OverviewBuilder
         /// <summary>The mods that take part bring different content for the path and no choice counts: it holds mods back.</summary>
         public bool IsUndecided(string key) => _differing.Contains(key) && ChosenWinner(key) is null;
         public NexusModInfo? PageOf(string? nexusId) => nexusId is null ? null : _pages.GetValueOrDefault(nexusId);
-        public NexusUpdate? UpdateOf(string packageId) => _updates.GetValueOrDefault(packageId);
+        /// <summary>The update on offer; none for a version the profile does not use because it has another one of the same mod.</summary>
+        public NexusUpdate? UpdateOf(string packageId) => _otherVersions.Contains(packageId) ? null : _updates.GetValueOrDefault(packageId);
     }
 }

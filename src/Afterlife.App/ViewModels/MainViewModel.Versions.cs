@@ -91,7 +91,9 @@ public sealed partial class MainViewModel
             .Where(g => g.Count() > 1)
             .SelectMany(g =>
             {
-                var newest = g.OrderByDescending(m => m.Package.ImportedAt ?? DateTimeOffset.MinValue).First();
+                // not simply the last import: an older file can be downloaded again later
+                var newestId = ProfileUpdates.Newest(g.Select(m => m.Package))!.PackageId;
+                var newest = g.First(m => m.Package.PackageId == newestId);
                 // a version some profile uses (listed with no other version of the mod on) is that profile's version, not a leftover
                 return g.Where(m => m != newest && !m.InGame && !OnSomewhere(m.Package.PackageId) && CollectionsOf(m.Package.PackageId).Count == 0
                                     && !ProfileUpdates.InUse(profiles, m.Package.PackageId, packages))

@@ -9,7 +9,8 @@ public sealed partial class MainViewModel
 {
     /// <param name="Replaces">The package the arriving file is the next version of; null when it comes in as a mod of its own.</param>
     /// <param name="Name">The file's own name on the page, for a file that stays beside the others.</param>
-    private sealed record Arrival(PackageManifest? Replaces, string? Name);
+    /// <param name="Asked">The user started this update in AFTERLIFE (UPDATE, UPDATE ALL).</param>
+    private sealed record Arrival(PackageManifest? Replaces, string? Name, bool Asked = false);
 
     /// <summary>
     /// Updates the user started (UPDATE, UPDATE ALL), by the Nexus file they bring: package to replace. An update
@@ -21,15 +22,17 @@ public sealed partial class MainViewModel
 
     private async Task<Arrival> ArrivalOfAsync(NxmLink link, NexusFileInfo info, bool quiet)
     {
-        if (_overview is null) return new Arrival(null, null);
-        var same = _overview.Mods.Select(m => m.Package)
+        if (_overview is not { } o) return new Arrival(null, null);
+        var packages = PackagesOf(o);
+        // the version the selected profile uses first: that is the one the user expects the file to replace
+        var same = o.Mods.Select(m => m.Package)
             .Where(p => p.LayerOfModId is null && NexusInfo.IdOf(p).Id == link.ModId && p.NexusFileId != link.FileId)
-            .OrderByDescending(p => p.ImportedAt).ToList();
+            .OrderByDescending(p => ProfileUpdates.Uses(o.Status.Selected, p.PackageId, packages)).ThenByDescending(p => p.ImportedAt).ToList();
         if (same.Count == 0) return new Arrival(null, null);
 
         // the user asked AFTERLIFE to update a package with this very file
         if (_updateAsked.Remove((link.ModId, link.FileId), out var askedId) && same.FirstOrDefault(p => p.PackageId == askedId) is { } asked)
-            return new Arrival(asked, null);
+            return new Arrival(asked, null, Asked: true);
 
         NexusFiles? files = null;
         if (NexusKeyStore.Load() is { } key)

@@ -5,7 +5,7 @@ namespace Afterlife.App.ViewModels;
 
 /// <summary>
 /// Updates that change only the selected profile (<see cref="AppSettings.UpdateOnlyActiveProfile"/>): the old
-/// version stays in the library while another profile lists it, and that profile takes the new version later with
+/// version stays in the library while another profile uses it, and that profile takes the new version later with
 /// UPDATE, without a second download.
 /// </summary>
 public sealed partial class MainViewModel
@@ -24,21 +24,36 @@ public sealed partial class MainViewModel
         _overview?.Mods.Select(m => m.Package).FirstOrDefault(p => p.PackageId != old.PackageId && p.LayerOfModId is null
             && p.NexusFileId == u.FileId && NexusInfo.IdOf(p).Id == u.ModId);
 
+    private static Dictionary<string, PackageManifest> PackagesOf(InstallOverview o) =>
+        o.Mods.ToDictionary(m => m.Package.PackageId, m => m.Package, StringComparer.Ordinal);
+
+    /// <summary>Whether the file of an arriving mod is switched on in the selected profile (<see cref="ProfileUpdates.SwitchOnArrival"/>).</summary>
+    private bool SwitchOnArrival(PackageManifest? older, bool asked) =>
+        older is null || (_overview is { } o && ProfileUpdates.SwitchOnArrival(o.Status.Selected, older, asked, PackagesOf(o)));
+
     /// <summary>
     /// UPDATE of a mod whose new version is already in the library: it takes the place of the old one, nothing is
-    /// downloaded. Null = the new version is not in the library; false = nothing to change in the selected profile.
+    /// downloaded. Null = the new version has to be downloaded; false = nothing to change in the selected profile,
+    /// because updates change only that one and the old version belongs to another (a download would not help either).
     /// </summary>
     private async Task<bool?> UpdateFromLibraryAsync(string packageId, NexusUpdate u, bool quiet)
     {
         var old = _overview?.Mods.FirstOrDefault(m => m.Package.PackageId == packageId)?.Package;
-        if (old is null || InLibraryVersion(old, u) is not { } have) return null;
-        if (UpdateProfile() is { } only && !ProfileUpdates.Has(only, old.PackageId))
+        if (old is null || _overview is not { } o) return null;
+        var packages = PackagesOf(o);
+        if (UpdateProfile() is { } only && !ProfileUpdates.Uses(only, old.PackageId, packages))
         {
             var holders = await _host.RunAsync(c => c.ProfilesUsing(old.PackageId));
-            if (!quiet)
-                Say($"{old.ModName} {old.Version} is not in the profile {only.Name}, which already has {have.Version}. It stays in {ProfileNames(holders)}: select that profile and press UPDATE there.", Tone.Info);
-            return false;
+            var mine = ProfileUpdates.UsedVersions(only, old.ModId, packages).Select(id => packages[id].Version).ToList();
+            if (holders.Count > 0 || mine.Count > 0)
+            {
+                if (!quiet)
+                    Say($"{old.ModName} {old.Version} is not in the profile {only.Name}{(mine.Count == 0 ? "" : $", which already has {string.Join(", ", mine)}")}. "
+                        + (holders.Count == 0 ? "No other profile uses it." : $"It stays in {ProfileNames(holders)}: select that profile and press UPDATE there."), Tone.Info);
+                return false;
+            }
         }
+        if (InLibraryVersion(old, u) is not { } have) return null;
         await ReplaceOlderAsync(old, have, quiet);
         return true;
     }
@@ -48,15 +63,30 @@ public sealed partial class MainViewModel
         List<(string ModName, NexusUpdate Update, string PackageId)> list)
     {
         var rest = new List<(string ModName, NexusUpdate Update, string PackageId)>();
+        var notHere = new List<string>();
         _updateBatch = true;
         try
         {
             foreach (var x in list)
-                if (await UpdateFromLibraryAsync(x.PackageId, x.Update, quiet: true) is null) rest.Add(x);
+            {
+                var done = await UpdateFromLibraryAsync(x.PackageId, x.Update, quiet: true);
+                if (done is null) rest.Add(x);
+                else if (done == false) notHere.Add(x.ModName);
+            }
         }
         finally { _updateBatch = false; }
         await FinishUpdatesAsync(quiet: false);
+        SayNotInProfile(notHere, alone: notHere.Count == list.Count);
         return rest;
+    }
+
+    /// <summary>The updates UPDATE ALL left out, because only another profile uses the old version; <paramref name="alone"/>: it did nothing else.</summary>
+    private void SayNotInProfile(IReadOnlyList<string> names, bool alone)
+    {
+        if (names.Count == 0) return;
+        IEnumerable<string> before = alone ? [] : NoticeLines;
+        SayLines([.. before, $"Not updated, only another profile uses {Plural.Word(names.Count, "it", "them")}; select that profile and press UPDATE there ({names.Count}):",
+            .. names.Select(n => "  · " + n)], Tone.Info);
     }
 
     /// <summary>"profile CORE 2.50" or "profiles A, B".</summary>
@@ -64,16 +94,21 @@ public sealed partial class MainViewModel
         names.Count == 0 ? "no profile" : $"{Plural.Word(names.Count, "profile")} {string.Join(", ", names)}";
 
     /// <summary>
-    /// After a replace: the update of an old version that other profiles still list stays on offer and points at the
-    /// new version in the library; otherwise the offer is over. Returns the profiles that still list the old version.
+    /// After a profile changed its version of a mod: every older version some profile still uses is offered the newest
+    /// one in the library, the other offers are over (<see cref="ProfileUpdates.Offers"/>). The old version must still
+    /// be in the library. Returns the profiles that still use it.
     /// </summary>
     private static IReadOnlyList<string> KeepOrEndOffer(InstallCoordinator c, PackageManifest older, PackageManifest newer)
     {
         var now = DateTimeOffset.UtcNow;
-        var holders = c.ProfilesUsing(older.PackageId);
-        if (holders.Count == 0) NexusUpdates.Save(c.Store, older.PackageId, null, now);
-        else if (newer.NexusFileId is { } fileId && NexusInfo.IdOf(newer).Id is { } modId)
-            NexusUpdates.Save(c.Store, older.PackageId, new NexusUpdate(modId, fileId, newer.Version, newer.ModName, true, now), now);
-        return holders;
+        var profiles = c.Profiles;
+        var packages = c.Store.GetPackages().ToDictionary(p => p.PackageId, StringComparer.Ordinal);
+        c.Store.InTransaction(() =>
+        {
+            foreach (var (id, offer) in ProfileUpdates.Offers(profiles, older, newer, packages, now))
+                // nothing to end: the package must not count as checked just now
+                if (offer is not null || NexusUpdates.Load(c.Store, id) is not null) NexusUpdates.Save(c.Store, id, offer, now);
+        });
+        return profiles.Where(p => !p.IsSystemModsOff && ProfileUpdates.Uses(p, older.PackageId, packages)).Select(p => p.Name).ToList();
     }
 }

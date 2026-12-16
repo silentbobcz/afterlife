@@ -1,3 +1,4 @@
+using System.Globalization;
 using Afterlife.Core;
 
 namespace Afterlife.Infrastructure;
@@ -37,11 +38,33 @@ public static class ProfileUpdates
     /// The versions of a mod the profile uses (<see cref="Uses"/>), in the order of the profile: the ones that are
     /// on, or every listed one when all are off. Empty when the profile lists no version of the mod.
     /// </summary>
-    public static List<string> UsedVersions(ProfileState profile, string modId, IReadOnlyDictionary<string, PackageManifest> packages)
+    public static List<string> UsedVersions(ProfileState profile, string modId, IReadOnlyDictionary<string, PackageManifest> packages) =>
+        UsedOf(Versions(profile, modId, packages));
+
+    private static List<string> UsedOf(List<ProfileEntry> versions)
     {
-        var listed = Versions(profile, modId, packages);
-        var on = listed.Where(e => e.Enabled).ToList();
-        return (on.Count > 0 ? on : listed).Select(e => e.PackageId).ToList();
+        var on = versions.Where(e => e.Enabled).ToList();
+        return (on.Count > 0 ? on : versions).Select(e => e.PackageId).ToList();
+    }
+
+    /// <summary>
+    /// The packages the profile leaves aside because it uses another version of the same mod (<see cref="Uses"/>).
+    /// A mod the profile has no version of is not among them. One pass over the profile and the library, for callers
+    /// that ask about every mod of the list. Empty for Mods off.
+    /// </summary>
+    public static HashSet<string> OtherVersions(ProfileState profile, IReadOnlyDictionary<string, PackageManifest> packages)
+    {
+        var listed = new Dictionary<string, List<ProfileEntry>>(StringComparer.Ordinal);
+        if (!profile.IsSystemModsOff)
+            foreach (var e in profile.Entries)
+            {
+                if (!packages.TryGetValue(e.PackageId, out var p) || p.LayerOfModId is not null) continue;
+                if (!listed.TryGetValue(p.ModId, out var versions)) listed[p.ModId] = versions = [];
+                versions.Add(e);
+            }
+        var used = listed.ToDictionary(x => x.Key, x => UsedOf(x.Value), StringComparer.Ordinal);
+        return packages.Values.Where(p => p.LayerOfModId is null && used.TryGetValue(p.ModId, out var mine) && !mine.Contains(p.PackageId))
+            .Select(p => p.PackageId).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>Some profile (Mods off aside) uses the package (<see cref="Uses"/>): it must stay in the library.</summary>
@@ -65,6 +88,64 @@ public static class ProfileUpdates
         var known = packages ?? new Dictionary<string, PackageManifest> { [old.PackageId] = old, [newer.PackageId] = newer };
         return profiles.Any(p => !p.IsSystemModsOff && Uses(p, old.PackageId, known) && !Uses(p, newer.PackageId, known));
     }
+
+    /// <summary>
+    /// The newest of some versions of one mod. Nexus numbers its files in the order they were uploaded, so between
+    /// versions with a file id the higher one is newer, whenever each came into the library (an older file can be
+    /// downloaded again later). A version without a file id can only be placed by the time of its import.
+    /// </summary>
+    public static PackageManifest? Newest(IEnumerable<PackageManifest> versions)
+    {
+        var all = versions.ToList();
+        var linked = all.Where(p => FileNumber(p) is not null).MaxBy(p => FileNumber(p)!.Value);
+        var other = all.Where(p => FileNumber(p) is null).MaxBy(ImportTime);
+        if (linked is null || other is null) return linked ?? other;
+        return ImportTime(other) > ImportTime(linked) ? other : linked;
+    }
+
+    private static DateTimeOffset ImportTime(PackageManifest p) => p.ImportedAt ?? DateTimeOffset.MinValue;
+
+    private static long? FileNumber(PackageManifest p) =>
+        long.TryParse(p.NexusFileId, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : null;
+
+    /// <summary>
+    /// What the update offers of a mod become after a profile changed its version, for <paramref name="older"/> and
+    /// the other versions of the mod in the library. A version some profile uses without the newest one is offered
+    /// the newest version in the library, which needs no download; null (the offer is over) when that one has no
+    /// Nexus file to point at. The offer of a version no profile uses is over too. Not in the result, so their offers
+    /// stay as they are: the newest version itself, and a version that is only used side by side with it.
+    /// </summary>
+    /// <param name="older">
+    /// The version that was replaced, or that a profile went back to. It may be on its way out of the library, so it
+    /// is never taken for the newest one, unless a profile uses it and the Nexus files say that it is newer.
+    /// </param>
+    public static List<(string PackageId, NexusUpdate? Offer)> Offers(IReadOnlyCollection<ProfileState> profiles, PackageManifest older, PackageManifest newer,
+        IReadOnlyDictionary<string, PackageManifest> packages, DateTimeOffset now)
+    {
+        var versions = packages.Values.Where(p => p.LayerOfModId is null && p.ModId == newer.ModId).Append(newer).Append(older)
+            .DistinctBy(p => p.PackageId).ToList();
+        var olderCounts = FileNumber(older) > FileNumber(newer) && InUse(profiles, older.PackageId, packages);
+        var newest = Newest(versions.Where(p => olderCounts || p.PackageId != older.PackageId)) ?? newer;
+        var offer = newest.NexusFileId is { } fileId && NexusInfo.IdOf(newest).Id is { } modId
+            ? new NexusUpdate(modId, fileId, newest.Version, newest.ModName, true, now) : null;
+        var result = new List<(string PackageId, NexusUpdate? Offer)>();
+        foreach (var p in versions.Where(p => p.PackageId != newest.PackageId))
+        {
+            var waits = profiles.Any(x => !x.IsSystemModsOff && Uses(x, p.PackageId, packages) && !Uses(x, newest.PackageId, packages));
+            if (waits) result.Add((p.PackageId, offer));
+            else if (p.PackageId == older.PackageId || !InUse(profiles, p.PackageId, packages)) result.Add((p.PackageId, null));
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Whether a file that comes into the library is switched on in the selected profile. A new mod is. The next
+    /// version of a mod (<paramref name="older"/>) takes the state of the version it replaces, so a mod that is off
+    /// stays off. Only when the profile lists no version of the mod and the user brought the file there, without
+    /// asking for an update (<paramref name="asked"/>), is it a mod the user adds to this profile.
+    /// </summary>
+    public static bool SwitchOnArrival(ProfileState selected, PackageManifest? older, bool asked, IReadOnlyDictionary<string, PackageManifest> packages) =>
+        older is null || (!asked && Versions(selected, older.ModId, packages).Count == 0);
 
     /// <summary>
     /// The ids of a new order that the profile lists afterwards, in that order: its own entries, and mods it does not
