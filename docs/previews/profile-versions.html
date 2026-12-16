@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Version per profile and Remove from this profile</title>
+<!-- Static preview: which version of a mod a profile uses, one row per mod, Remove from this profile and the way back.
+     No code behind it: layout and wording only. Colours are the tokens of src/Afterlife.App/App.xaml; fonts from
+     src/Afterlife.App/Assets/Fonts or system fonts, nothing is loaded from the net. -->
+<style>
+@font-face { font-family: "Chakra Petch"; font-weight: 400; src: local("Chakra Petch"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Regular.ttf"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 600; src: local("Chakra Petch SemiBold"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-SemiBold.ttf"); }
+@font-face { font-family: "Chakra Petch"; font-weight: 700; src: local("Chakra Petch Bold"), url("../../src/Afterlife.App/Assets/Fonts/ChakraPetch-Bold.ttf"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 100 800; src: local("JetBrains Mono"), url("../../src/Afterlife.App/Assets/Fonts/JetBrainsMono.ttf"); }
+
+/* tokens from src/Afterlife.App/App.xaml */
+:root {
+  --bg: #050508; --bg2: #0A0C12; --bg3: #11141D; --sel: #151925;
+  --y: #FCEE0A; --c: #00F0FF; --m: #FF2A6D; --g: #39FF8A; --o: #FF9F1C; --v: #B98CFF;
+  --t: #E8E6D9; --t2: #8B8F9C; --t3: #80869A; --tag: #C9C7BB; --tagline: #3A4256; --line: #1D2230; --line2: #2A3142;
+  --ytint: rgba(252,238,10,.08); --ctint: rgba(0,240,255,.08); --mtint: rgba(255,42,109,.10); --gtint: rgba(57,255,138,.10); --otint: rgba(255,159,28,.10); --vtint: rgba(185,140,255,.10);
+  --disp: "Chakra Petch", Bahnschrift, "Segoe UI", sans-serif;
+  --body: "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--t); font-family: var(--body); }
+body { padding: 20px 16px 48px; }
+.wrap { max-width: 1840px; margin: 0 auto; }
+
+/* ---------- page around the mock-ups ---------- */
+h1 { margin: 0 0 6px; font: 700 20px var(--disp); letter-spacing: .1em; color: var(--y); }
+h1 span { color: var(--m); }
+h2 { margin: 44px 0 6px; font: 700 16px var(--disp); letter-spacing: .1em; color: var(--y); text-transform: uppercase; }
+h2::before { content: "// "; color: var(--m); }
+h3 { margin: 26px 0 6px; font: 600 15px var(--disp); letter-spacing: .04em; color: var(--t); }
+p.txt { margin: 0 0 12px; color: var(--t2); font-size: 14px; line-height: 1.55; max-width: 1000px; }
+p.txt b, .note b, td b { color: var(--t); font-weight: 600; }
+.rec { display: inline-block; font: 700 11px var(--mono); color: var(--g); border: 1px solid var(--g); padding: 1px 7px; margin-left: 8px; letter-spacing: .04em; vertical-align: 1px; white-space: nowrap; }
+.cap { margin: 0 0 6px; font: 500 11.5px/1.4 var(--mono); color: var(--t2); }
+.cap b { color: var(--c); font-weight: 700; }
+.shots { display: flex; flex-wrap: wrap; gap: 24px 20px; align-items: flex-start; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 20px; align-items: start; }
+.note { flex: 1 1 380px; max-width: 620px; font-size: 13.5px; line-height: 1.5; color: var(--t2); }
+.note ul { margin: 0; padding: 0 0 0 18px; }
+.note li { margin: 0 0 8px; }
+
+/* questions */
+.qs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 14px; }
+.q { border: 1px solid var(--line2); background: var(--bg2); padding: 14px 18px 10px; }
+.q h3 { margin: 0 0 8px; }
+.q h3 i { font-style: normal; color: var(--y); margin-right: 6px; }
+.opt { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 8px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 1.45; color: var(--t2); }
+.opt > b { font: 700 13px/1.5 var(--mono); color: var(--c); }
+.opt strong { color: var(--t); font-weight: 600; }
+.answer { border: 1px solid var(--y); background: var(--ytint); padding: 10px 16px; margin-top: 14px; font-size: 14px; line-height: 1.5; }
+.answer code { font: 700 13.5px var(--mono); color: var(--y); }
+
+/* ---------- parts of the window ---------- */
+.panel { position: relative; background: var(--bg2); border: 1px solid var(--line); padding: 18px 20px; }
+.panel::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--y); }
+.pt { font: 600 16px var(--disp); color: var(--y); }
+.mono { font: 12px var(--mono); color: var(--t); }
+.ml { font: 11px var(--mono); color: var(--t2); }
+.meta { font-size: 12px; line-height: 1.45; color: var(--t2); }
+.cy { color: var(--c); } .or { color: var(--o); } .gr { color: var(--g); } .ye { color: var(--y); }
+.link { font-size: 12.5px; color: var(--c); white-space: nowrap; }
+.quiet { font-size: 12.5px; color: var(--t2); white-space: nowrap; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px 5px; }
+.tag { font: 11px var(--mono); color: var(--tag); border: 1px solid var(--tagline); padding: 1px 7px 2px; }
+.sm, .btn, .pri { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; border: 1px solid; }
+.sm { font: 700 10.5px var(--mono); color: var(--t2); border-color: var(--line2); height: 26px; padding: 0 11px;
+  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px); }
+.sm.c { color: var(--c); border-color: var(--c); background: var(--ctint); }
+.sm.v { color: var(--v); border-color: var(--v); background: var(--vtint); }
+.sm.o { color: var(--o); border-color: var(--o); background: var(--otint); }
+.sm.m { color: var(--m); border-color: var(--m); background: var(--mtint); }
+.btn { font: 600 11.5px var(--disp); height: 28px; padding: 0 12px;
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+.btn.c { color: var(--c); border-color: var(--c); background: var(--ctint); }
+.btn.o { color: var(--o); border-color: var(--o); background: var(--otint); }
+.btn.m { color: var(--m); border-color: var(--m); background: var(--mtint); }
+.btn.tall { height: 32px; font-size: 12.5px; padding: 0 16px; }
+.pri { font: 600 12.5px var(--disp); height: 32px; padding: 0 16px; color: var(--bg); background: var(--y); border-color: var(--y);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.pri.big { height: 38px; min-width: 170px; font-size: 14px; }
+.chip { display: inline-block; font: 700 11px var(--mono); border: 1px solid; padding: 3px 9px; white-space: nowrap; }
+.chip.g, .state.g { color: var(--g); border-color: var(--g); background: var(--gtint); }
+.chip.c, .state.c { color: var(--c); border-color: var(--c); background: var(--ctint); }
+.chip.n, .state.n { color: var(--t2); border-color: var(--line2); }
+
+/* the slanted edges that clip-path cuts out of the border */
+.sm { --k: 6px; } .btn { --k: 8px; }
+.sm, .btn { background-image: linear-gradient(135deg, var(--e, var(--line2)) calc(var(--k) * .7071 + 1px), transparent 0), linear-gradient(-45deg, var(--e, var(--line2)) calc(var(--k) * .7071 + 1px), transparent 0) !important; background-origin: border-box !important; }
+.sm.c, .btn.c { --e: var(--c); } .sm.v { --e: var(--v); } .sm.o, .btn.o { --e: var(--o); } .sm.m, .btn.m { --e: var(--m); }
+
+/* MOD DETAILS: 340 px wide, as in the window */
+.det { width: 340px; flex: none; }
+.det .title { margin-top: 12px; font: 600 21px/1.2 var(--disp); }
+.det .sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; margin-top: 4px; font: 12px/1.5 var(--mono); color: var(--t2); }
+.det .tags { margin-top: 8px; }
+.pick { display: inline-flex; align-items: center; height: 24px; padding: 0 9px; margin-right: 8px; font: 700 12px var(--mono); color: var(--c); border: 1px solid var(--c); background: var(--ctint); }
+.pick::after { content: ""; border: 4px solid transparent; border-top-color: var(--c); border-bottom: 0; margin-left: 8px; }
+.pop { margin-top: 4px; background: var(--bg3); border: 1px solid var(--line2); }
+.pop .it { display: grid; grid-template-columns: 16px 50px minmax(0, 1fr); gap: 0 6px; align-items: baseline; padding: 8px 12px; font-size: 12px; line-height: 1.4; color: var(--t2); }
+.pop .it .mono { font-weight: 700; }
+.pop .it.on { background: var(--sel); }
+.pop .it.on .dot, .pop .it.on .mono { color: var(--y); }
+.pop .foot { border-top: 1px solid var(--line2); padding: 8px 12px; font-size: 12px; line-height: 1.45; color: var(--t2); }
+.upd { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: center; margin-top: 10px; font: 11.5px/1.4 var(--mono); color: var(--c); }
+.tabs { display: flex; gap: 18px; margin: 14px 0 12px; border-bottom: 1px solid var(--line); font-size: 12.5px; color: var(--t2); }
+.tabs span { padding: 4px 0 6px; }
+.tabs .on { color: var(--y); border-bottom: 2px solid var(--y); }
+.state { border: 1px solid; padding: 9px 12px; font-size: 12.5px; line-height: 1.4; }
+.state b { display: block; font: 700 12px var(--mono); margin-bottom: 3px; }
+.state span { color: var(--t); }
+.ver { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border: 1px solid var(--line2); background: var(--bg3); }
+.ver + .ver { border-top: 0; }
+.ver .mono { font-weight: 700; }
+.ver.on { border-left: 3px solid var(--y); }
+.dfoot { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; display: flex; justify-content: space-between; align-items: flex-start; }
+.dfoot .link { padding-top: 5px; }
+.dfoot .col { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.new { outline: 1px dashed var(--t3); outline-offset: 5px; }
+.new.tight { outline-offset: 2px; }
+
+/* MOD LIBRARY */
+.lib .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; margin-bottom: 8px; }
+.prof { display: flex; justify-content: space-between; gap: 12px; background: var(--bg3); border: 1px solid var(--y); padding: 8px 12px; margin-bottom: 12px; font-size: 15px; font-weight: 600; width: 292px; }
+.prof .mono { font-size: 11px; font-weight: 700; padding-top: 3px; }
+.r { display: grid; grid-template-columns: 30px minmax(0, 1fr) 120px 170px 68px; align-items: center; padding: 8px 6px 8px 8px; border-bottom: 1px solid var(--line); }
+.r.h { padding-top: 4px; padding-bottom: 6px; }
+.r.s { background: var(--sel); box-shadow: inset 3px 0 0 var(--y); }
+.r > :last-child { justify-self: end; }
+.nm { display: flex; align-items: baseline; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.nm .n { flex: none; width: 20px; text-align: right; font: 11px var(--mono); color: var(--t3); margin-right: 8px; }
+.nm .d { flex: none; color: var(--t3); font-size: 11px; margin-right: 8px; letter-spacing: -1px; }
+.r .tags { margin: 4px 8px 0 0; }
+.box { display: inline-block; width: 18px; height: 18px; border: 1.5px solid var(--t3); background: var(--bg3); }
+.tog { display: inline-block; width: 40px; height: 24px; border: 1.5px solid var(--t3); background: var(--bg3); position: relative; }
+.tog::after { content: ""; position: absolute; left: 4px; top: 3.5px; width: 15px; height: 14px; background: var(--t3); }
+.tog.on { border-color: var(--y); background: var(--bg); }
+.tog.on::after { left: auto; right: 4px; background: var(--y); }
+.sec { display: flex; align-items: center; gap: 10px; margin-top: 14px; background: var(--bg3); border: 1px solid var(--line2); border-left: 3px solid var(--t2); padding: 8px 12px; }
+.sec .tri { width: 0; height: 0; border: 5px solid transparent; border-left: 8px solid var(--t2); border-right: 0; margin: 0 3px; }
+.sec .tri.open { border: 5px solid transparent; border-top: 8px solid var(--t2); border-bottom: 0; margin: 0 1px; }
+.sec .grow { flex: 1; min-width: 0; }
+.sec .grow b { display: block; font: 700 11px var(--mono); color: var(--t2); }
+.sec .grow span { font-size: 13px; }
+.r.gone .nm { color: var(--t2); }
+.bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; margin-top: 14px; }
+.bar .st { font-size: 13px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; font-size: 13px; }
+
+/* dialog: 560 px of content, as in the window */
+.dlg { position: relative; width: 614px; max-width: 100%; background: var(--bg2); border: 1px solid var(--line2); padding: 22px 26px; }
+.dlg::before { content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 2px; background: var(--y); }
+.dlg .msg { margin: 14px 0; font-size: 13.5px; line-height: 1.45; }
+.dlg .back { margin-top: 12px; }
+.lines { margin-top: 8px; background: var(--bg3); border: 1px solid var(--line2); padding: 8px 12px; font: 12px/1.7 var(--mono); }
+.lines div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; }
+.lines div span:last-child { color: var(--t2); }
+.acts { display: flex; justify-content: flex-end; align-items: center; gap: 18px; margin-top: 20px; }
+.fitbox { max-width: 100%; }
+
+/* filter panel and menu */
+.filt { width: 240px; padding: 18px 16px 14px; }
+.f { display: grid; grid-template-columns: 15px 7px minmax(0, 1fr) auto; gap: 9px; align-items: center; padding: 5px 0; font-size: 13px; }
+.f i { width: 15px; height: 15px; border: 1.5px solid var(--t3); } .f u { width: 7px; height: 7px; background: var(--t3); }
+.f.on i { background: var(--y); border-color: var(--y); } .f.on { color: var(--y); }
+.menu { width: 340px; background: var(--bg3); border: 1px solid var(--line2); padding: 4px 0; }
+.menu div { padding: 7px 12px; } .menu div + div { border-top: 1px solid var(--line2); }
+.menu b { display: block; font: 700 11px var(--mono); margin-bottom: 2px; }
+.menu .on { background: var(--sel); }
+
+table { width: 100%; border-collapse: collapse; font-size: 13.5px; line-height: 1.5; }
+th, td { text-align: left; vertical-align: top; padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); color: var(--t2); }
+th { font: 700 11px var(--mono); color: var(--t2); border-color: var(--line2); }
+td.q1 { color: var(--t); }
+table.texts { max-width: 1400px; }
+@media (max-width: 1150px) { .two, .qs { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body><div class="wrap">
+
+<h1><span>//</span> VERSION PER PROFILE · REMOVE FROM THIS PROFILE</h1>
+<p class="txt">Example on this page: the library has Hotscenes in two versions. The profile <b>CORE 2.50</b> uses 5.42.0 and <b>CORE 2.51</b> uses 5.43.0. Hotscenes RU is a translation that only CORE 2.50 should have. This is a static picture of the layout and wording, so the buttons do nothing. A dashed frame marks a new part of the window.</p>
+
+<h2 id="b16">Decide here (B16)</h2>
+<div class="qs">
+  <div class="q">
+    <h3><i>1</i>How do you choose the version of a mod?</h3>
+    <div class="opt"><b>1a</b><div><strong>Variant 1: a drop-down under the mod name.</strong><span class="rec">RECOMMENDED</span><br>Visible on every tab of MOD DETAILS and takes one line. Mods with one version look as they do today.</div></div>
+    <div class="opt"><b>1b</b><div><strong>Variant 2: a VERSIONS list on the Overview tab.</strong><br>All versions are visible without a click, but the panel gets longer and the list is missing on the other tabs.</div></div>
+  </div>
+  <div class="q">
+    <h3><i>2</i>Where do you find a mod you removed from a profile?</h3>
+    <div class="opt"><b>2a</b><div><strong>In a folded section at the end of the mod list.</strong><span class="rec">RECOMMENDED</span><br>NOT IN THIS PROFILE, with a count and an ADD button on each row. The section is there only when something was removed.</div></div>
+    <div class="opt"><b>2b</b><div><strong>With a filter in the FILTERS panel.</strong><br>The list stays shorter, but you have to know about the filter.</div></div>
+    <div class="opt"><b>2c</b><div><strong>In a window opened from LIST &amp; ORDER.</strong><br>The main window stays as it is, but this is the longest way.</div></div>
+  </div>
+  <div class="q">
+    <h3><i>3</i>Should AFTERLIFE offer to delete old versions that no profile uses?</h3>
+    <div class="opt"><b>3a</b><div><strong>Yes, and it remembers “Keep them”.</strong><span class="rec">RECOMMENDED</span><br>The existing question OLD VERSIONS IN THE LIBRARY offers them. A version you keep is not offered again.</div></div>
+    <div class="opt"><b>3b</b><div><strong>Yes, exactly as today.</strong><br>The same question, but it comes back after every start while such a version is in the library.</div></div>
+    <div class="opt"><b>3c</b><div><strong>No.</strong><br>Unused versions stay in the library until you delete them yourself.</div></div>
+  </div>
+  <div class="q">
+    <h3><i>4</i>What does DELETE EVERYWHERE delete when a mod has more versions?</h3>
+    <div class="opt"><b>4a</b><div><strong>All versions of the mod.</strong><span class="rec">RECOMMENDED</span><br>One row is one mod, so the whole mod goes. The question lists every version and the profiles that use it.</div></div>
+    <div class="opt"><b>4b</b><div><strong>Only the version this profile uses.</strong><br>The other versions stay, so the mod can still be in other profiles after DELETE EVERYWHERE.</div></div>
+  </div>
+</div>
+<div class="answer">To accept all recommendations, answer <code>B16: 1a 2a 3a 4a</code>. Change any letter you want different, and add a note if something should look or read differently.</div>
+
+<h2>1 · Version in MOD DETAILS</h2>
+<p class="txt">The panel has its real width (340 px). The picture, the description and the rest of the Overview tab are left out here.</p>
+
+<h3>1a · Variant 1: a drop-down under the mod name<span class="rec">RECOMMENDED</span></h3>
+<div class="shots">
+  <div><p class="cap"><b>CORE 2.50</b> · drop-down open</p>
+    <div class="panel det"><div class="pt">MOD DETAILS</div><div class="title">Hotscenes</div>
+      <div class="new" style="margin-top:8px"><div class="sub" style="margin-top:0"><span class="pick">v5.42.0</span>linked to Nexus · 12 files</div>
+        <div class="pop">
+          <div class="it on"><span class="dot">●</span><span class="mono">5.42.0</span><span>CORE 2.50 (this profile)</span></div>
+          <div class="it"><span class="dot">○</span><span class="mono">5.43.0</span><span>CORE 2.51</span></div>
+          <div class="foot">Your choice changes only CORE 2.50. No version is deleted.</div>
+        </div></div>
+      <div class="tags" style="margin-top:14px"><span class="tag">Archive</span><span class="tag">redscript</span></div>
+      <div class="upd"><span>Newer on Nexus: Hotscenes v5.43.0</span><span class="pri">UPDATE</span></div>
+      <div class="tabs"><span class="on">Overview</span><span>Files</span><span>Requirements</span><span>Conflicts</span></div>
+      <div class="state g"><b>✓ DEPLOYED</b><span>In the game and verified after the last apply.</span></div>
+    </div></div>
+  <div><p class="cap"><b>CORE 2.50</b> · 5.43.0 chosen, not applied yet</p>
+    <div class="panel det"><div class="pt">MOD DETAILS</div><div class="title">Hotscenes</div>
+      <div class="sub"><span class="pick">v5.43.0</span>linked to Nexus · 12 files</div>
+      <div class="tags"><span class="tag">Archive</span><span class="tag">redscript</span></div>
+      <div class="tabs"><span class="on">Overview</span><span>Files</span><span>Requirements</span><span>Conflicts</span></div>
+      <div class="state c new"><b>↻ PENDING · APPLY</b><span>The game still has 5.42.0. APPLY CHANGES replaces it with 5.43.0.</span></div>
+    </div></div>
+  <div><p class="cap"><b>CORE 2.50</b> · only one version in the library</p>
+    <div class="panel det"><div class="pt">MOD DETAILS</div><div class="title">Hotscenes RU</div>
+      <div class="sub">v5.42.0 · linked to Nexus · 1 file</div>
+      <div class="tags"><span class="tag">Archive</span></div>
+      <div class="tabs"><span class="on">Overview</span><span>Files</span><span>Requirements</span><span>Conflicts</span></div>
+      <div class="state g"><b>✓ DEPLOYED</b><span>In the game and verified after the last apply.</span></div>
+    </div></div>
+  <div><p class="cap"><b>CORE 2.51</b> · an update on offer</p>
+    <div class="panel det"><div class="pt">MOD DETAILS</div><div class="title">Hotscenes</div>
+      <div class="sub"><span class="pick">v5.43.0</span>linked to Nexus · 12 files</div>
+      <div class="tags"><span class="tag">Archive</span><span class="tag">redscript</span></div>
+      <div class="upd"><span>Newer on Nexus: Hotscenes v5.44.0</span><span class="pri">UPDATE</span></div>
+      <div class="tabs"><span class="on">Overview</span><span>Files</span><span>Requirements</span><span>Conflicts</span></div>
+      <div class="state g"><b>✓ DEPLOYED</b><span>In the game and verified after the last apply.</span></div>
+    </div></div>
+  <div class="note"><ul>
+    <li>The drop-down lists only versions that are in the library. A version that is only on Nexus Mods keeps the UPDATE line, as today.</li>
+    <li>A version that no profile uses says <b>not used by any profile</b>.</li>
+    <li>The chosen version takes the place of the old one in the load order and stays on or off as the old one was.</li>
+    <li>While Mods off is selected, the version is plain text: there is no profile to change.</li>
+  </ul></div>
+</div>
+
+<h3>1b · Variant 2: a VERSIONS list on the Overview tab</h3>
+<div class="shots">
+  <div><p class="cap"><b>CORE 2.50</b> · two versions in the library</p>
+    <div class="panel det"><div class="pt">MOD DETAILS</div><div class="title">Hotscenes</div>
+      <div class="sub">v5.42.0 · linked to Nexus · 12 files</div>
+      <div class="tags"><span class="tag">Archive</span><span class="tag">redscript</span></div>
+      <div class="upd"><span>Newer on Nexus: Hotscenes v5.43.0</span><span class="pri">UPDATE</span></div>
+      <div class="tabs"><span class="on">Overview</span><span>Files</span><span>Requirements</span><span>Conflicts</span></div>
+      <div class="state g"><b>✓ DEPLOYED</b><span>In the game and verified after the last apply.</span></div>
+      <div class="new" style="margin-top:16px"><div class="ml" style="margin-bottom:6px">VERSIONS IN THE LIBRARY</div>
+        <div class="ver on"><div><div class="mono ye">5.42.0</div><div class="meta">CORE 2.50</div></div><span class="ml">IN THIS PROFILE</span></div>
+        <div class="ver"><div><div class="mono">5.43.0</div><div class="meta">CORE 2.51</div></div><span class="sm c">USE IN THIS PROFILE</span></div>
+        <div class="meta" style="margin-top:6px">Your choice changes only CORE 2.50. No version is deleted.</div></div>
+    </div></div>
+  <div><p class="cap"><b>CORE 2.50</b> · 5.43.0 chosen, not applied yet</p>
+    <div class="panel det"><div class="pt">MOD DETAILS</div><div class="title">Hotscenes</div>
+      <div class="sub">v5.43.0 · linked to Nexus · 12 files</div>
+      <div class="tags"><span class="tag">Archive</span><span class="tag">redscript</span></div>
+      <div class="tabs"><span class="on">Overview</span><span>Files</span><span>Requirements</span><span>Conflicts</span></div>
+      <div class="state c"><b>↻ PENDING · APPLY</b><span>The game still has 5.42.0. APPLY CHANGES replaces it with 5.43.0.</span></div>
+      <div class="ml" style="margin:12px 0 6px">VERSIONS IN THE LIBRARY</div>
+      <div class="ver"><div><div class="mono">5.42.0</div><div class="meta">not used by any profile</div></div><span class="sm c">USE IN THIS PROFILE</span></div>
+      <div class="ver on"><div><div class="mono ye">5.43.0</div><div class="meta">CORE 2.50, CORE 2.51</div></div><span class="ml">IN THIS PROFILE</span></div>
+      <div class="meta" style="margin-top:6px">Your choice changes only CORE 2.50. No version is deleted.</div>
+    </div></div>
+  <div class="note"><ul>
+    <li>With only one version in the library, the list is not shown and the panel looks as it does today.</li>
+    <li>With an update on offer, the UPDATE line stays above the tabs, as in variant 1.</li>
+    <li>The list pushes the rest of the Overview tab down by about 150 px for two versions.</li>
+  </ul></div>
+</div>
+
+<h2>2 · One row per mod in the list</h2>
+<p class="txt">The row shows the version the selected profile uses. A small grey mark says that the library has more. Both lists below show the same library, each with its own profile loaded into the game.</p>
+<div class="two">
+  <div class="panel lib">
+    <div class="prof"><span>CORE 2.50</span><span class="mono gr">DEPLOYED</span></div>
+    <div class="head"><span class="pt">MOD LIBRARY</span><span class="meta">4 mods · 3 in profile CORE 2.50 · 3 in game</span></div>
+    <div class="r h ml"><span class="box"></span><span>MOD · TAGS</span><span>VERSION</span><span>DEPLOYED</span><span>IN PROFILE</span></div>
+    <div class="r"><span class="box"></span><div><div class="nm"><span class="n">#1</span><span class="d">⋮⋮</span>Dark Future</div><div class="tags"><span class="tag">redscript</span></div></div><span class="mono">1.4.0</span><span><span class="chip g">✓ DEPLOYED</span></span><span class="tog on"></span></div>
+    <div class="r s"><span class="box"></span><div><div class="nm"><span class="n">#2</span><span class="d">⋮⋮</span>Hotscenes</div><div class="tags"><span class="tag">Archive</span></div></div><div><div class="mono">5.42.0</div><div class="ml" style="margin:3px 0"><span class="new tight">2 VERSIONS</span></div><div class="ml cy">UPDATE v5.43.0</div></div><span><span class="chip g">✓ DEPLOYED</span></span><span class="tog on"></span></div>
+    <div class="r"><span class="box"></span><div><div class="nm"><span class="n">#3</span><span class="d">⋮⋮</span>Hotscenes RU</div><div class="tags"><span class="tag">Archive</span></div></div><span class="mono">5.42.0</span><span><span class="chip g">✓ DEPLOYED</span></span><span class="tog on"></span></div>
+    <div class="r"><span class="box"></span><div><div class="nm"><span class="n">#4</span><span class="d">⋮⋮</span>Metro System</div><div class="tags"><span class="tag">Archive</span></div></div><span class="mono">2.1</span><span><span class="chip n">– OFF</span></span><span class="tog"></span></div>
+  </div>
+  <div class="panel lib">
+    <div class="prof"><span>CORE 2.51</span><span class="mono gr">DEPLOYED</span></div>
+    <div class="head"><span class="pt">MOD LIBRARY</span><span class="meta">4 mods · 2 in profile CORE 2.51 · 2 in game</span></div>
+    <div class="r h ml"><span class="box"></span><span>MOD · TAGS</span><span>VERSION</span><span>DEPLOYED</span><span>IN PROFILE</span></div>
+    <div class="r"><span class="box"></span><div><div class="nm"><span class="n">#1</span><span class="d">⋮⋮</span>Dark Future</div><div class="tags"><span class="tag">redscript</span></div></div><span class="mono">1.4.0</span><span><span class="chip g">✓ DEPLOYED</span></span><span class="tog on"></span></div>
+    <div class="r s"><span class="box"></span><div><div class="nm"><span class="n">#2</span><span class="d">⋮⋮</span>Hotscenes</div><div class="tags"><span class="tag">Archive</span></div></div><div><div class="mono">5.43.0</div><div class="ml" style="margin:3px 0"><span class="new tight">2 VERSIONS</span></div></div><span><span class="chip g">✓ DEPLOYED</span></span><span class="tog on"></span></div>
+    <div class="r"><span class="box"></span><div><div class="nm"><span class="n">#3</span><span class="d">⋮⋮</span>Metro System</div><div class="tags"><span class="tag">Archive</span></div></div><span class="mono">2.1</span><span><span class="chip n">– OFF</span></span><span class="tog"></span></div>
+    <div class="sec new" style="margin-top:18px"><span class="tri"></span><div class="grow"><b>NOT IN THIS PROFILE</b><span>Removed from CORE 2.51</span></div><span class="mono">1</span></div>
+  </div>
+  <div class="panel lib">
+    <p class="cap" style="margin-bottom:10px"><b>TODAY, FOR COMPARISON</b> · CORE 2.50 shows both versions as separate rows</p>
+    <div class="r"><span class="box"></span><div><div class="nm"><span class="n">#2</span><span class="d">⋮⋮</span>Hotscenes</div><div class="tags"><span class="tag">Archive</span></div></div><div><div class="mono">5.42.0</div><div class="ml cy" style="margin-top:3px">UPDATE v5.43.0</div></div><span><span class="chip g">✓ DEPLOYED</span></span><span class="tog on"></span></div>
+    <div class="r"><span class="box"></span><div><div class="nm"><span class="n">#3</span><span class="d">⋮⋮</span>Hotscenes</div><div class="tags"><span class="tag">Archive</span></div></div><span class="mono">5.43.0</span><span><span class="chip n">– OFF</span></span><span class="tog"></span></div>
+  </div>
+  <table>
+    <tr><th style="width:150px">MARK</th><th>WHAT IT MEANS</th></tr>
+    <tr><td><span class="ml">2 VERSIONS</span></td><td>New. The library has two versions and this profile uses the one shown. A click opens the version choice in MOD DETAILS.</td></tr>
+    <tr><td><span class="ml or">2 VERSIONS ON</span></td><td>As today. Two versions are switched on together in this profile. Only then does the mod have two rows, so you can switch one off. This mark replaces the grey one.</td></tr>
+    <tr><td><span class="ml cy">UPDATE v5.43.0</span></td><td>As today. There is a newer version than the one this profile uses. If it is already in the library, UPDATE takes it from there without a download.</td></tr>
+  </table>
+</div>
+
+<h2>3 · Remove from this profile</h2>
+<p class="txt">The example removes Hotscenes RU from CORE 2.51 and keeps it in CORE 2.50. The button is orange like DEACTIVATE, because it changes one profile. DELETE EVERYWHERE stays pink, because it deletes the mod.</p>
+<h3>The button and the question</h3>
+<div class="shots">
+  <div><p class="cap">MOD DETAILS · <b>CORE 2.51</b> selected</p>
+    <div class="panel det"><div class="pt">MOD DETAILS</div><div class="title">Hotscenes RU</div>
+      <div class="sub">v5.42.0 · linked to Nexus · 1 file</div>
+      <div class="tags"><span class="tag">Archive</span></div>
+      <div class="tabs"><span class="on">Overview</span><span>Files</span><span>Requirements</span><span>Conflicts</span></div>
+      <div class="state g"><b>✓ DEPLOYED</b><span>In the game and verified after the last apply.</span></div>
+      <div class="dfoot"><span class="link">View files</span><div class="col"><span class="new tight" style="display:grid"><span class="btn o">REMOVE FROM THIS PROFILE</span></span><span class="btn m">DELETE EVERYWHERE</span></div></div>
+    </div></div>
+  <div class="fitbox"><p class="cap">The question · another profile keeps the mod</p>
+    <div class="dlg"><div class="pt">REMOVE FROM CORE 2.51?</div>
+      <div class="msg">Hotscenes RU will be removed from the profile CORE 2.51 only. It stays in the library, and APPLY CHANGES takes it out of the game.</div>
+      <div class="ml">WHAT HAPPENS</div>
+      <div class="lines"><div><span>CORE 2.51</span><span>removed</span></div><div><span>CORE 2.50</span><span>keeps it, switched on</span></div></div>
+      <div class="meta back">To bring it back, open NOT IN THIS PROFILE at the end of the list and press ADD. It comes back switched off. The conflict winners and edits you set for it in this profile are not kept.</div>
+      <div class="acts"><span class="quiet">Cancel</span><span class="pri">REMOVE FROM THIS PROFILE</span></div>
+    </div></div>
+  <div class="fitbox"><p class="cap">The question · two mods checked, one of them in no other profile</p>
+    <div class="dlg"><div class="pt">REMOVE 2 MODS FROM CORE 2.51?</div>
+      <div class="msg">2 mods will be removed from the profile CORE 2.51 only. They stay in the library, and APPLY CHANGES takes them out of the game.</div>
+      <div class="ml">WHAT HAPPENS</div>
+      <div class="lines"><div><span>Hotscenes RU</span><span>stays in CORE 2.50</span></div><div><span>Dark Future</span><span>in no other profile, stays in the library</span></div></div>
+      <div class="meta back">To bring them back, open NOT IN THIS PROFILE at the end of the list and press ADD. They come back switched off. The conflict winners and edits you set for them in this profile are not kept.</div>
+      <div class="acts"><span class="quiet">Cancel</span><span class="pri">REMOVE FROM THIS PROFILE</span></div>
+    </div></div>
+</div>
+<h3>The bar under the list while mods are checked</h3>
+<div class="panel" style="max-width:1000px">
+  <div class="st gr" style="font-size:13px">Game matches this profile</div>
+  <div class="tools"><span style="margin-right:4px"><b>2</b> checked</span><span class="sm v">MOVE TO CATEGORY</span><span class="sm c">ACTIVATE</span><span class="sm o">DEACTIVATE</span><span class="new tight" style="display:grid"><span class="sm o">REMOVE FROM THIS PROFILE</span></span><span class="sm m">DELETE EVERYWHERE</span><span class="quiet" style="margin-left:4px">Clear (Esc)</span></div>
+</div>
+<p class="txt" style="margin-top:10px">In a narrow window the buttons wrap to a second line, as they do today. While Mods off is selected, the new button is greyed out here and in MOD DETAILS.</p>
+
+<h3>2a · The way back: a section at the end of the list<span class="rec">RECOMMENDED</span></h3>
+<div class="two">
+  <div><p class="cap"><b>CORE 2.51</b> · just removed, section unfolded, APPLY waits</p>
+  <div class="panel lib">
+    <div class="r"><span class="box"></span><div><div class="nm"><span class="n">#3</span><span class="d">⋮⋮</span>Metro System</div><div class="tags"><span class="tag">Archive</span></div></div><span class="mono">2.1</span><span><span class="chip n">– OFF</span></span><span class="tog"></span></div>
+    <div class="sec"><span class="tri open"></span><div class="grow"><b>NOT IN THIS PROFILE</b><span>Removed from CORE 2.51</span></div><span class="mono">1</span></div>
+    <div class="r gone s"><span class="box"></span><div><div class="nm">Hotscenes RU</div><div class="tags"><span class="tag">Archive</span></div></div><span class="mono">5.42.0</span><span><span class="chip c">− PENDING REMOVAL</span></span><span class="sm c">ADD</span></div>
+    <div class="bar"><div><div class="st">1 file change ready: 1 remove</div><div class="tools"><span class="sm">REFRESH</span><span class="sm">CHECK UPDATES</span><span class="sm">LIST &amp; ORDER ▾</span></div></div><span class="pri big">APPLY CHANGES</span></div>
+  </div></div>
+  <div class="shots">
+    <div><p class="cap">MOD DETAILS · after APPLY</p>
+    <div class="panel det"><div class="pt">MOD DETAILS</div><div class="title">Hotscenes RU</div>
+      <div class="sub">v5.42.0 · linked to Nexus · 1 file</div>
+      <div class="tags"><span class="tag">Archive</span></div>
+      <div class="tabs"><span class="on">Overview</span><span>Files</span><span>Requirements</span><span>Conflicts</span></div>
+      <div class="state n"><b>– NOT IN THIS PROFILE</b><span>Removed from CORE 2.51. It is still in the library and in CORE 2.50.</span></div>
+      <div class="dfoot"><span class="link">View files</span><div class="col"><span class="btn c">ADD TO THIS PROFILE</span><span class="btn m">DELETE EVERYWHERE</span></div></div>
+    </div></div>
+    <div class="note" style="flex-basis:200px"><ul>
+      <li>The section is folded at first and remembers how you leave it.</li>
+      <li>Search finds these mods too and unfolds the section.</li>
+      <li>They have no load order number and cannot be dragged.</li>
+      <li>ADD puts the mod back into the list, switched off.</li>
+    </ul></div>
+  </div>
+</div>
+<div class="shots" style="margin-top:12px">
+  <div><h3>2b · A filter instead</h3><p class="cap">FILTERS · shows only removed mods</p>
+    <div class="panel filt"><div class="pt">FILTERS</div><div class="ml" style="margin:12px 0 2px">STATE</div>
+      <div class="f"><i></i><u style="background:var(--y)"></u><span>Switched on</span><span class="ml">2</span></div>
+      <div class="f"><i></i><u></u><span>Switched off</span><span class="ml">1</span></div>
+      <div class="f"><i></i><u style="background:var(--c)"></u><span>Not applied yet</span><span class="ml">0</span></div>
+      <div class="f on"><i></i><u></u><span>Not in this profile</span><span class="ml">1</span></div>
+    </div></div>
+  <div><h3>2c · A line in LIST &amp; ORDER instead</h3><p class="cap">The last line opens a window with ADD buttons</p>
+    <div class="menu"><div><b>EXPORT ORDER</b><span class="meta">as today</span></div><div><b>IMPORT ORDER</b><span class="meta">as today</span></div><div class="on"><b>MODS NOT IN THIS PROFILE (1)</b><span class="meta">Bring back a mod you removed from CORE 2.51</span></div></div></div>
+  <div class="fitbox"><h3>4a · DELETE EVERYWHERE with two versions<span class="rec">RECOMMENDED</span></h3><p class="cap">Today’s question, with every version in the list</p>
+    <div class="dlg"><div class="pt">DELETE EVERYWHERE?</div>
+      <div class="msg">Hotscenes will be removed from every profile (CORE 2.50, CORE 2.51), taken out of the game and deleted from the AFTERLIFE library with all its versions. Your original archives on disk are not touched.</div>
+      <div class="ml">WHAT HAPPENS</div>
+      <div class="lines"><div><span>Hotscenes 5.42.0</span><span>deleted · used by CORE 2.50 · in game</span></div><div><span>Hotscenes 5.43.0</span><span>deleted · used by CORE 2.51</span></div></div>
+      <div class="acts"><span class="quiet">Cancel</span><span class="btn m tall">DELETE EVERYWHERE</span></div>
+    </div></div>
+</div>
+
+<h2>4 · Texts</h2>
+<p class="txt">Two versions stay side by side only if <b>Settings → 03 Updates → “Change it only in the selected profile”</b> was on when you updated. With the setting off, an update replaces the version in every profile. Choosing a version never deletes one.</p>
+<table class="texts">
+  <tr><th style="width:27%">WHERE</th><th>TEXT</th></tr>
+  <tr><td>Under the versions (1a and 1b)</td><td class="q1">Your choice changes only CORE 2.50. No version is deleted.</td></tr>
+  <tr><td>Tooltip of the mark 2 VERSIONS</td><td class="q1">The library has 2 versions of this mod: 5.42.0 (CORE 2.50) and 5.43.0 (CORE 2.51). Click to choose the version for this profile.</td></tr>
+  <tr><td>Tooltip of the version when there is only one</td><td class="q1">The library has only this version. To keep the old version for other profiles, turn on Settings → 03 Updates → “Change it only in the selected profile” before you update. Otherwise an update replaces the version in every profile.</td></tr>
+  <tr><td>Status line after choosing a version</td><td class="q1">CORE 2.50 now uses Hotscenes 5.43.0 instead of 5.42.0. APPLY CHANGES puts it into the game. 5.42.0 stays in the library.</td></tr>
+  <tr><td>The same for a mod that is switched off</td><td class="q1">CORE 2.50 now uses Hotscenes 5.43.0 instead of 5.42.0. The mod is still switched off. 5.42.0 stays in the library.</td></tr>
+  <tr><td>Settings → 03 Updates, added to the note under the setting</td><td class="q1">You can choose the version for each profile in MOD DETAILS.</td></tr>
+  <tr><td>Tooltip of REMOVE FROM THIS PROFILE</td><td class="q1">Only out of the selected profile. The mod stays in the library and in your other profiles.</td></tr>
+  <tr><td>The question, when the mod is not in the game</td><td class="q1">Hotscenes RU will be removed from the profile CORE 2.51 only. It stays in the library. The game does not change.</td></tr>
+  <tr><td>Status line after removing</td><td class="q1">Hotscenes RU is no longer in CORE 2.51. APPLY CHANGES takes it out of the game. You find it under NOT IN THIS PROFILE at the end of the list.</td></tr>
+  <tr><td>Status line after adding it back</td><td class="q1">Hotscenes RU is back in CORE 2.51, switched off.</td></tr>
+  <tr><td>OLD VERSIONS IN THE LIBRARY (3a)</td><td class="q1">1 older version of a mod you have in a newer version is in the library, and no profile uses it. Delete it from the library? The game does not change. If you keep it, AFTERLIFE will not ask about this version again.</td></tr>
+</table>
+
+</div></body>
+</html>
