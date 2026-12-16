@@ -118,6 +118,59 @@ public class ModRowsTests
     }
 
     [Fact]
+    public void In_the_default_order_a_mod_the_profile_does_not_list_has_a_number_too()
+    {
+        using var t = new TestEnv();
+        var (other, _, neu, _) = Library(t);
+        var fresh = t.ImportZip("Fresh", ("archive/pc/mod/fresh.archive", "f"));
+
+        var rows = Rows(t);
+        Assert.True(rows.IsNumbered(other.PackageId));
+        Assert.True(rows.IsNumbered(fresh.PackageId));
+        Assert.False(rows.IsNumbered(neu.PackageId)); // another version is no row
+    }
+
+    [Fact]
+    public void A_collection_brings_back_no_removed_mod_and_never_a_second_version()
+    {
+        using var t = new TestEnv();
+        var (other, old, neu, last) = Library(t);
+        var profile = t.C.SelectedProfile.Id;
+        t.C.RemoveFromProfile(profile, [last.PackageId]);
+        t.C.UseVersion(profile, neu.PackageId);
+        t.C.SetEnabledMany(profile, [other.PackageId], false);
+
+        // the collection already had the old version: the choice of the user stays
+        CollectionSwitch.SwitchOn(t.C, profile, [other.PackageId, old.PackageId, last.PackageId], new HashSet<string> { old.PackageId });
+        var s = t.C.SelectedProfile;
+        Assert.True(s.IsEnabled(other.PackageId));
+        Assert.True(s.IsEnabled(neu.PackageId));
+        Assert.False(s.IsEnabled(old.PackageId));
+        Assert.DoesNotContain(s.Entries, e => e.PackageId == last.PackageId);
+        Assert.Contains(last.ModId, s.RemovedMods);
+
+        // a package that is new in the collection takes the place of the other version
+        CollectionSwitch.SwitchOn(t.C, profile, [old.PackageId]);
+        s = t.C.SelectedProfile;
+        Assert.True(s.IsEnabled(old.PackageId));
+        Assert.DoesNotContain(s.Entries, e => e.PackageId == neu.PackageId);
+    }
+
+    [Fact]
+    public void After_one_of_two_versions_is_switched_off_the_other_row_says_what_leaves()
+    {
+        using var t = new TestEnv();
+        var old = t.ImportZip("Mod", (ModFile, "v1"));
+        var neu = t.C.Import(new ImportRequest(t.Zip("Mod2", ("archive/pc/mod/second.archive", "v2")), "Mod", "2.0", ExistingModId: old.ModId)).Package!;
+        t.C.UpdateSelected(p => p.WithEntry(old.PackageId, true).WithEntry(neu.PackageId, true));
+        t.ApplyOk();
+
+        t.C.SetEnabledMany(t.C.SelectedProfile.Id, [old.PackageId], false);
+
+        Assert.Contains("The game still has 1.0 too.", Row(t, neu).Explanation);
+    }
+
+    [Fact]
     public void A_bulk_switch_takes_no_other_version_and_ends_no_removal()
     {
         using var t = new TestEnv();

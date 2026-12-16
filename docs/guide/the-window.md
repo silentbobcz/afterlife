@@ -60,7 +60,7 @@ The list has one row for each mod, with the version the selected profile uses. A
 
 **Choose a version.** The version under the name in **Mod details** is then a button, for example **v5.43.0 ▾**. It lists every version in the library and the profiles that use it; a click on **2 VERSIONS** in the row opens the same list. Your choice changes only the selected profile, the mod keeps its place and stays on or off, and no version is deleted. **APPLY CHANGES** puts it into the game. An orange **VERSIONS ON** means that two versions are on in this profile together; switch one of them off.
 
-**Remove a mod from one profile.** **REMOVE FROM THIS PROFILE** leaves the mod in the library and in your other profiles. If it is in the game, APPLY CHANGES takes it out. The mod moves to **NOT IN THIS PROFILE**, a folded section at the end of the list, which is there only while the profile has such mods. **ADD** brings the mod back, switched off. It stays out until you do that: switching on a block or importing an order does not bring it back.
+**Remove a mod from one profile.** **REMOVE FROM THIS PROFILE** leaves the mod in the library and in your other profiles. If it is in the game, APPLY CHANGES takes it out. The mod moves to **NOT IN THIS PROFILE**, a folded section at the end of the list, which is there only while the profile has such mods. **ADD** brings the mod back, switched off. It stays out until you do that: switching on a block, importing an order or adding or updating a collection does not bring it back.
 
 **Old versions nobody uses.** AFTERLIFE offers to delete older versions that no profile uses. If you keep them, it does not ask about them again.
 

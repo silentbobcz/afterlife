@@ -20,16 +20,18 @@ public sealed class ModRows
 {
     private readonly Dictionary<string, PackageManifest> _packages;
     private readonly HashSet<string> _listed;
+    private readonly bool _orderIsCustom;
     private readonly HashSet<string> _rows = new(StringComparer.Ordinal);
     private readonly HashSet<string> _removed = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _rowOfMod = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<PackageManifest>> _versions;
 
     public static ModRows Of(InstallOverview o) => new(o.Status.Selected, o.Mods.Select(m => m.Package),
-        o.Mods.Where(m => m.InGame).Select(m => m.Package.PackageId).ToHashSet(StringComparer.Ordinal));
+        o.Mods.Where(m => m.InGame).Select(m => m.Package.PackageId).ToHashSet(StringComparer.Ordinal), o.OrderIsCustom);
 
-    public ModRows(ProfileState profile, IEnumerable<PackageManifest> packages, IReadOnlySet<string> inGame)
+    public ModRows(ProfileState profile, IEnumerable<PackageManifest> packages, IReadOnlySet<string> inGame, bool orderIsCustom)
     {
+        _orderIsCustom = orderIsCustom;
         var all = packages.ToList();
         _packages = all.ToDictionary(p => p.PackageId, StringComparer.Ordinal);
         _listed = profile.Entries.Select(e => e.PackageId).ToHashSet(StringComparer.Ordinal);
@@ -94,10 +96,11 @@ public sealed class ModRows
         rowIds.Where(id => IsRow(id) && !IsRemoved(id) && _packages[id] is { LayerOfModId: null } p && !IsCore(p)).ToList();
 
     /// <summary>
-    /// The row counts in the load order: it is in <see cref="Ordered"/> and the profile lists it. A mod without an
-    /// entry is not in modlist.txt, so a number for it would move the numbers of all mods below.
+    /// The row counts in the load order: it is in <see cref="Ordered"/> and, with an order of its own, the profile
+    /// lists it. A mod without an entry is not in modlist.txt, so a number for it would move the numbers of all mods
+    /// below. In the game's default order there is no modlist.txt and nothing adds entries, so every row has its number.
     /// </summary>
-    public bool IsNumbered(string rowId) => _listed.Contains(rowId) && Ordered([rowId]).Count == 1;
+    public bool IsNumbered(string rowId) => (!_orderIsCustom || _listed.Contains(rowId)) && Ordered([rowId]).Count == 1;
 
     /// <summary>
     /// What a switch for many mods may touch: rows only, and no removed mod. So it never switches on a version the

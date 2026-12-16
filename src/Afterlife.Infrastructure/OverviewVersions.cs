@@ -40,6 +40,9 @@ public static partial class OverviewBuilder
                 State = ModState.PendingRemoval, StateLabel = leaving.StateLabel, Tone = leaving.Tone,
                 Explanation = $"The game still has {old}. APPLY CHANGES takes it out of the game.",
             };
+        // one of two versions that were on together was switched off: its row is gone, so this one says it
+        if (m.Wanted && m.InGame)
+            return m with { Explanation = $"{m.Explanation} The game still has {old} too. APPLY CHANGES takes it out.".TrimStart() };
         return m;
     }
 

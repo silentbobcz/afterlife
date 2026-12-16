@@ -988,12 +988,10 @@
                                     <Button Style="{StaticResource SmallButton}" Command="{Binding BulkDeactivateCommand}" Content="DEACTIVATE"
                                             BorderBrush="{StaticResource O}" Foreground="{StaticResource O}" Background="{StaticResource OTint}"
                                             IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="Switch off in the selected profile" />
-                                    <Button Style="{StaticResource SmallButton}" Command="{Binding BulkRemoveFromProfileCommand}" Content="REMOVE FROM THIS PROFILE"
-                                            BorderBrush="{StaticResource O}" Foreground="{StaticResource O}" Background="{StaticResource OTint}"
-                                            IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="Only out of the selected profile. The mods stay in the library and in your other profiles." />
+                                    <ContentControl Template="{StaticResource BulkRemoveFromProfile}" Focusable="False" />
                                     <Button Style="{StaticResource SmallButton}" Command="{Binding BulkDeleteCommand}" Content="DELETE EVERYWHERE"
                                             BorderBrush="{StaticResource M}" Foreground="{StaticResource M}" Background="{StaticResource MTint}"
-                                            ToolTip="Out of every profile, out of the game and out of the library" />
+                                            ToolTip="Out of every profile, out of the game and out of the library, with all their versions" />
                                     <Button VerticalAlignment="Center" Margin="4,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding ClearSelectionCommand}" Content="Clear (Esc)"
                                             ToolTip="Uncheck every mod and bring the tools back" />
                                 </WrapPanel>

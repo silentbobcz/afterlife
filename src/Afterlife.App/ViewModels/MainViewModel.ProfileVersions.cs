@@ -20,11 +20,13 @@ public sealed partial class MainViewModel
     private const string RemovedOpenKey = RemovedChapter + " · open";
 
     private ModRows? _modRows;
+    private Dictionary<string, PackageManifest> _rowPackages = new(StringComparer.Ordinal);
 
     /// <summary>The packages that are rows; called first when the list is rebuilt.</summary>
     private IEnumerable<ModOverview> RowsOf(InstallOverview o)
     {
         var rows = _modRows = ModRows.Of(o);
+        _rowPackages = PackagesOf(o);
         return o.Mods.Where(m => rows.IsRow(m.Package.PackageId));
     }
 
@@ -83,7 +85,7 @@ public sealed partial class MainViewModel
             {
                 text = $"{versions.Count} VERSIONS";
                 var list = Enumerable.Reverse(versions).Select(v => $"{v.Version} ({UsersOf(v, markSelected: false)})").ToList();
-                tip = $"The library has {list.Count} versions of this mod: {string.Join(", ", list.Take(list.Count - 1))} and {list[^1]}. Click to choose the version for this profile.";
+                tip = $"The library has {list.Count} versions of this mod: {string.Join(", ", list.Take(list.Count - 1))} and {list[^1]}.{(CanEditProfile ? " Click to choose the version for this profile." : "")}";
             }
             r.SetVersions(text, tip, text is null ? null : new RelayCommand(() => OpenVersions(row)),
                 r.IsRemoved && CanEditProfile ? new AsyncRelayCommand(() => AddToThisProfileAsync(p.PackageId)) : null);
@@ -106,9 +108,8 @@ public sealed partial class MainViewModel
     private string UsersOf(PackageManifest p, bool markSelected)
     {
         if (_overview is not { } o) return NoUser;
-        var packages = PackagesOf(o);
         var selected = o.Status.Selected.Id;
-        var names = o.ProfileStates.Where(x => !x.IsSystemModsOff && ProfileUpdates.Uses(x, p.PackageId, packages))
+        var names = o.ProfileStates.Where(x => !x.IsSystemModsOff && ProfileUpdates.Uses(x, p.PackageId, _rowPackages))
             .OrderBy(x => x.Id == selected ? 0 : 1).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
             .Select(x => markSelected && x.Id == selected ? x.Name + " (this profile)" : x.Name).ToList();
         return names.Count == 0 ? NoUser : string.Join(", ", names);
@@ -228,7 +229,9 @@ public sealed partial class MainViewModel
         var profile = o.Status.Selected;
         await _host.RunAsync(c => c.AddToProfile(profile.Id, [packageId]));
         await RefreshAsync();
-        Say($"{p.ModName} is back in {profile.Name}, switched off.", Tone.Ok);
+        // with more versions in the library it says which one came back
+        var version = _modRows?.VersionsOf(p.ModId).Count > 1 ? " " + p.Version : "";
+        Say($"{p.ModName}{version} is back in {profile.Name}, switched off.", Tone.Ok);
     });
 
     /// <summary>The section at the end of the list; only while the profile has removed mods.</summary>

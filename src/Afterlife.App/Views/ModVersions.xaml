@@ -27,7 +27,14 @@
     <ControlTemplate x:Key="AddToProfile" TargetType="ContentControl">
         <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0" Style="{StaticResource SmallAccentButton}" Command="{Binding AddCommand}" Content="ADD"
                 ToolTip="Back into this profile, switched off" AutomationProperties.Name="Add to this profile"
-                Visibility="{Binding IsRemoved, Converter={StaticResource BoolToVis}}" />
+                Visibility="{Binding AddCommand, Converter={StaticResource NullToVis}}" />
+    </ControlTemplate>
+
+    <!-- ===== Bar of the checked mods (DataContext: MainViewModel) ===== -->
+    <ControlTemplate x:Key="BulkRemoveFromProfile" TargetType="ContentControl">
+        <Button Style="{StaticResource SmallButton}" Command="{Binding BulkRemoveFromProfileCommand}" Content="REMOVE FROM THIS PROFILE"
+                BorderBrush="{StaticResource O}" Foreground="{StaticResource O}" Background="{StaticResource OTint}"
+                IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="Only out of the selected profile. The mods stay in the library and in your other profiles." />
     </ControlTemplate>
 
     <!-- ===== Header of the removed mods: quieter than a block, because it is none ===== -->

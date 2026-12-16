@@ -131,7 +131,8 @@ public partial class MainWindow : Window
         if ((Keyboard.Modifiers & ModifierKeys.Shift) != 0 && _anchor >= 0)
         {
             var (a, b) = (Math.Min(_anchor, index), Math.Max(_anchor, index));
-            for (int i = a; i <= b; i++) rows[i].IsChecked = true;
+            // a range over the list leaves out the mods removed from the profile, like select all
+            for (int i = a; i <= b; i++) if (!rows[i].IsRemoved || row.IsRemoved) rows[i].IsChecked = true;
             e.Handled = true;
         }
         else if ((Keyboard.Modifiers & ModifierKeys.Control) != 0)
