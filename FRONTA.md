@@ -56,7 +56,7 @@ Can start now; independent of B16 (no window). Why Fable: it changes the stored 
 
 Done when: checks pass, today's tests unchanged except where the rule of point 2 changes the meaning (name them in the handover). Deployment files are not touched.
 
-## O49. Updates with several profiles: badge, on/off, stale offers (`src/Afterlife.Infrastructure/OverviewLookup.cs`, `ProfileUpdates.cs`; `src/Afterlife.App/ViewModels/MainViewModel.ProfileUpdates.cs`, `MainViewModel.Import.cs`; tests)
+## O49. Updates with several profiles: badge, on/off, stale offers (`src/Afterlife.Infrastructure/OverviewLookup.cs`, `ProfileUpdates.cs`; `src/Afterlife.App/ViewModels/MainViewModel.ProfileUpdates.cs`, `MainViewModel.Import.cs`, `MainViewModel.Updates.cs`; tests)
 
 Waits for F15 (its rule "the profile uses this version", the same files). All three found by the final check of batch 11.
 
