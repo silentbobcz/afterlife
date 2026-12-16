@@ -199,7 +199,12 @@ public sealed class FixerService
             message = $"{name} is in the library. Select a profile, switch it on and press APPLY CHANGES.";
         else
         {
-            if (!selected.IsEnabled(p.PackageId)) _ctx.Profiles.SetEnabledMany(selected.Id, [p.PackageId], true);
+            if (!selected.IsEnabled(p.PackageId))
+            {
+                // an older build this profile chose gives way to the new one, so the two are never on together
+                _ctx.Profiles.UseVersion(selected.Id, p.PackageId);
+                _ctx.Profiles.SetEnabledMany(selected.Id, [p.PackageId], true);
+            }
             message = $"{name} is in the library and switched on in {selected.Name}. Press APPLY CHANGES.";
         }
         if (unknown.Count > 0) message += $" Unknown {Plural.Word(unknown.Count, "requirement")} ignored: {string.Join(", ", unknown)}.";
@@ -214,8 +219,10 @@ public sealed class FixerService
         var packageId = Store.GetMeta(PackageKey + id);
         var p = packageId is null ? null : Store.GetPackage(packageId);
         if (p is null) return Result(f.Name, id, FixerResult.Removed, null, $"{id} is not in the library; nothing to switch off.");
-        _ctx.Library.DeactivateEverywhere([p.PackageId]);
-        var inGame = Store.GetLedger().Values.Any(l => l.Owner == p.PackageId);
+        // every build: a profile can still use an older one
+        var builds = Store.GetPackages().Where(x => x.ModId == p.ModId && x.LayerOfModId is null).Select(x => x.PackageId).ToHashSet(StringComparer.Ordinal);
+        _ctx.Library.DeactivateEverywhere(builds);
+        var inGame = Store.GetLedger().Values.Any(l => builds.Contains(l.Owner));
         return Result(f.Name, id, FixerResult.Removed, p.PackageId, inGame
             ? $"{p.ModName} is switched off in every profile. Press APPLY CHANGES to take it out of the game."
             : $"{p.ModName} is switched off in every profile.");
@@ -263,6 +270,8 @@ public sealed class FixerService
         var last = Store.GetLastGeneration();
         var inGame = new HashSet<string>(StringComparer.Ordinal);
         if (last is not null) inGame.UnionWith(Json.Deserialize<DeploymentSnapshot>(last.SnapshotJson).IncludedPackages);
+        var packages = Store.GetPackages().ToDictionary(x => x.PackageId, StringComparer.Ordinal);
+        var profiles = Store.GetProfiles();
         foreach (var (key, current) in Store.GetMetaByPrefix(PackageKey))
         {
             var id = key[PackageKey.Length..];
@@ -270,6 +279,8 @@ public sealed class FixerService
                 .Where(x => x.ModId == ModIdOf(id) && x.PackageId != current && x.LayerOfModId is null).Select(x => x.PackageId).ToList();
             foreach (var packageId in stale)
             {
+                // a profile chose this older build, on or off: it is that profile's version, not a leftover
+                if (ProfileUpdates.InUse(profiles, packageId, packages)) continue;
                 // still in the game or wanted by a profile: it goes after the next apply
                 try { _ctx.Library.RemoveFromLibrary(packageId); }
                 catch (InvalidOperationException) { }

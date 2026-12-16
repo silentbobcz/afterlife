@@ -20,8 +20,8 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty, grafika-cyberpunk (sources in `D:/
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| O51 | sub-Opus | The window for version per profile and Remove from this profile | ▶ running: batch 13 production, Opus 5.5, 16 December 22:30 |
-| F-check | sub-Fable | Final check of O51 | ▶ running: batch 13 production, Fable, after O51 |
+| O51 | sub-Opus | The window for version per profile and Remove from this profile | ✅ checked |
+| F-check | sub-Fable | Final check of O51 | ✅ done |
 
 ## O51. The window for version per profile (`src/Afterlife.App/Views/`, new `MainViewModel.*.cs` and `Rows` partials, `docs/guide/`)
 
@@ -47,9 +47,19 @@ The data are done; the rules are in `docs/HOW-IT-WORKS.md`, "Profiles and versio
 
 Done when: checks pass. A item: the case of RyzhikID from start to end (two profiles, two versions, the translation removed from one profile only).
 
+**Handover O51** (16 Dec, sub-Opus, fixes by the production session)
+- State: done, all 10 points. New: `ModRows.cs`, `OverviewVersions.cs`, `VersionChoice.cs`, `CollectionSwitch.cs`, `MainViewModel.ProfileVersions.cs`, `Rows.Versions.cs`, `Views/ModVersions.xaml`, `ModRowsTests.cs`; guide: "Versions and profiles" in `the-window.md`. Commits 2953099, 9843681.
+- Verified: CI green (692 tests, run 49918336118). Not verified: the window and the real game (A49).
+- Decided: no version choice in Mods off, for a removed mod or while two versions are on; select all skips removed mods; Esc in OLD VERSIONS asks again at the next start; no import, block switch or collection brings a removed mod back; a new FIXER build replaces an older one in the selected profile; the apply question counts "↻ N mods in another version".
+
 ## F-check. Final check of the batch
 
 After O51, by a new helper: the commits against the package and the approved preview, the counts and orders named in points 2 and 8, the checks. Fixes and notes what it finds.
+
+**Result of the F-check** (16 Dec, sub-Fable, a new helper, by reading the code)
+- No way found to delete a version some profile uses; DELETE EVERYWHERE deletes exactly what its question lists.
+- Fixed (9843681): adding or updating a collection brought back removed mods and could switch on a second version; rows without an entry had no number in the default order; ADD did not say which version came back; a switched-off second version left without a word; tooltips, ADD while the profile cannot be edited, Shift+click, a button moved out of `MainWindow.xaml`.
+- Not changed, in the backlog: a collection mod used in another version leaves the collection's section; removing a mod that others need gives no warning; smaller things.
 
 ## How to start
 

@@ -101,7 +101,9 @@ public static partial class OverviewBuilder
                     if (!_providersByCapability.TryGetValue(cap, out var list)) _providersByCapability[cap] = list = [];
                     list.Add(p);
                 }
-                if (NexusInfo.IdOf(p).Id is { } nid) _firstByNexusId.TryAdd(nid, p);
+                // of two versions the one in the game says whether the mod is there
+                if (NexusInfo.IdOf(p).Id is { } nid && !_firstByNexusId.TryAdd(nid, p)
+                    && LedgerOwners.ContainsKey(p.PackageId) && !LedgerOwners.ContainsKey(_firstByNexusId[nid].PackageId)) _firstByNexusId[nid] = p;
             }
             foreach (var r in collections)
             {

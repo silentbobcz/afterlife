@@ -202,6 +202,55 @@ public class UpdateOfferTests
     }
 
     [Fact]
+    public void Choosing_a_version_offers_the_update_by_age_in_both_directions()
+    {
+        using var t = new TestEnv();
+        var (v1, street, photo) = TwoProfiles(t);
+        var v2 = Version(t, "2.0", "20", v1.ModId);
+        Update(t, v1, v2, street);
+        Update(t, v1, v2, photo);
+        Assert.Null(Badge(t, street, v1));
+
+        // back to the older version: the newer one is on offer again, without a download
+        var back = Choose(t, street, v1)!;
+        Assert.Equal((v2.PackageId, v1.PackageId, v2.PackageId), (back.Previous.PackageId, back.Older.PackageId, back.Newer.PackageId));
+        Assert.Equal("20", Badge(t, street, v1)?.FileId);
+        Assert.Null(Badge(t, photo, v2)); // the newest version has nothing on offer
+
+        // and forward: nobody uses the older version, its offer is over
+        var forward = Choose(t, street, v2)!;
+        Assert.Equal((v1.PackageId, v1.PackageId, v2.PackageId), (forward.Previous.PackageId, forward.Older.PackageId, forward.Newer.PackageId));
+        Assert.Null(Badge(t, street, v1));
+        Assert.Null(Badge(t, street, v2));
+    }
+
+    [Fact]
+    public void Choosing_a_version_in_a_profile_without_the_mod_changes_no_offer()
+    {
+        using var t = new TestEnv();
+        var (v1, street, _) = TwoProfiles(t);
+        var v2 = Version(t, "2.0", "20", v1.ModId);
+        Update(t, v1, v2, street);
+        var empty = t.C.CreateProfile("Empty").Id;
+
+        Assert.Null(Choose(t, empty, v2));
+        Assert.Contains(t.C.Store.GetProfile(empty)!.Entries, e => e.PackageId == v2.PackageId && !e.Enabled);
+        Assert.Equal("20", NexusUpdates.Load(t.C.Store, v1.PackageId)?.FileId); // Photo still uses 1.0
+        // a version that is on already is no choice either
+        Assert.Null(VersionChoice.Of(t.C.Store.GetProfile(street)!, v2, Packages(t)));
+    }
+
+    /// <summary>What the window does when a version is chosen in MOD DETAILS.</summary>
+    private static VersionChoice? Choose(TestEnv t, string profileId, PackageManifest chosen)
+    {
+        var choice = VersionChoice.Of(t.C.Store.GetProfile(profileId)!, chosen, Packages(t));
+        t.C.UseVersion(profileId, chosen.PackageId);
+        if (choice is not null)
+            foreach (var (id, offer) in Offers(t, choice.Older, choice.Newer)) NexusUpdates.Save(t.C.Store, id, offer, DateTimeOffset.UtcNow);
+        return choice;
+    }
+
+    [Fact]
     public void A_downloaded_update_takes_the_state_of_the_old_version_and_a_new_mod_is_switched_on()
     {
         using var t = new TestEnv();

@@ -289,7 +289,7 @@ public sealed partial class MainViewModel
                     if (!IsModsOff && enable) await _host.RunAsync(c => c.SetEnabled(p.PackageId, true));
                     if (intoNew && !r.AlreadyInLibrary) await PutIntoNewAsync([p.PackageId]);
                     await RefreshAsync();
-                    SelectedMod = Mods.FirstOrDefault(m => m.PackageId == p.PackageId) ?? SelectedMod;
+                    SelectedMod = RowFor(p.PackageId) ?? SelectedMod;
                     break;
                 }
                 if (r.Analysis.Status == ImportStatus.NeedsFomod && r.Analysis.FomodConfigPath is { } cfgPath)

@@ -1,0 +1,170 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:Afterlife.App.ViewModels">
+    <!-- The version a profile uses and taking a mod out of one profile: the mark and ADD in a row, the header of the
+         removed mods, the choice of version and the buttons in MOD DETAILS. The main window hosts each with one ContentControl. -->
+
+    <!-- ===== Rows (DataContext: ModRowVm) ===== -->
+    <ControlTemplate x:Key="VersionsMark" TargetType="ContentControl">
+        <Button HorizontalAlignment="Left" Command="{Binding VersionsCommand}" Focusable="False" Cursor="Hand"
+                ToolTip="{Binding VersionsTip}" AutomationProperties.Name="{Binding VersionsTip}"
+                Visibility="{Binding VersionsText, Converter={StaticResource NullToVis}}">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="Transparent">
+                        <TextBlock x:Name="MarkText" Style="{StaticResource MonoLabel}" Text="{Binding VersionsText}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="MarkText" Property="Foreground" Value="{StaticResource C}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
+    </ControlTemplate>
+
+    <ControlTemplate x:Key="AddToProfile" TargetType="ContentControl">
+        <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0" Style="{StaticResource SmallAccentButton}" Command="{Binding AddCommand}" Content="ADD"
+                ToolTip="Back into this profile, switched off" AutomationProperties.Name="Add to this profile"
+                Visibility="{Binding AddCommand, Converter={StaticResource NullToVis}}" />
+    </ControlTemplate>
+
+    <!-- ===== Bar of the checked mods (DataContext: MainViewModel) ===== -->
+    <ControlTemplate x:Key="BulkRemoveFromProfile" TargetType="ContentControl">
+        <Button Style="{StaticResource SmallButton}" Command="{Binding BulkRemoveFromProfileCommand}" Content="REMOVE FROM THIS PROFILE"
+                BorderBrush="{StaticResource O}" Foreground="{StaticResource O}" Background="{StaticResource OTint}"
+                IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="Only out of the selected profile. The mods stay in the library and in your other profiles." />
+    </ControlTemplate>
+
+    <!-- ===== Header of the removed mods: quieter than a block, because it is none ===== -->
+    <DataTemplate DataType="{x:Type vm:RemovedChapterVm}">
+        <Border Margin="0,18,0,6" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1">
+            <Border BorderBrush="{StaticResource T2}" BorderThickness="3,0,0,0" Padding="10,8,14,8">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Button Style="{StaticResource QuietLinkButton}" Command="{Binding FoldCommand}" ToolTip="{Binding FoldTip}" Padding="4,2" Margin="0,0,8,0" VerticalAlignment="Center"
+                            AutomationProperties.Name="{Binding FoldTip}">
+                        <Path Data="{Binding ArrowData}" Fill="{StaticResource T2}" Width="10" Height="10" Stretch="Uniform" />
+                    </Button>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource MonoLabel}" FontWeight="Bold" Text="{Binding Label}" />
+                        <TextBlock Style="{StaticResource Body}" Text="{Binding Name}" />
+                    </StackPanel>
+                    <TextBlock Grid.Column="2" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Total}" VerticalAlignment="Center" />
+                </Grid>
+            </Border>
+        </Border>
+    </DataTemplate>
+
+    <!-- ===== MOD DETAILS (DataContext: DetailsVm) ===== -->
+    <Style x:Key="VersionPick" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
+        <Setter Property="Foreground" Value="{StaticResource C}" />
+        <Setter Property="Background" Value="{StaticResource CTint}" />
+        <Setter Property="BorderBrush" Value="{StaticResource C}" />
+        <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+        <Setter Property="FontWeight" Value="Bold" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="MinHeight" Value="24" />
+        <Setter Property="Padding" Value="9,0" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter Property="Foreground" Value="{StaticResource T}" />
+                        </Trigger>
+                        <!-- an open list closes on any click outside it; without this a click on the button would open it again -->
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter Property="IsHitTestVisible" Value="False" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <DataTemplate x:Key="VersionItem">
+        <Button Command="{Binding Choose}" Cursor="Hand" FocusVisualStyle="{StaticResource FocusRing}" AutomationProperties.Name="{Binding AccessibleName}">
+            <Button.Template>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Frame" Background="Transparent" Padding="12,8">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="18" />
+                                <ColumnDefinition Width="Auto" MinWidth="56" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="Dot" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Dot}" />
+                            <TextBlock x:Name="Number" Grid.Column="1" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" FontWeight="Bold" Text="{Binding Version}" Margin="0,0,10,0" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource Meta}" Text="{Binding UsedBy}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsCurrent}" Value="True">
+                            <Setter TargetName="Frame" Property="Background" Value="{StaticResource Sel}" />
+                            <Setter TargetName="Dot" Property="Foreground" Value="{StaticResource Y}" />
+                            <Setter TargetName="Number" Property="Foreground" Value="{StaticResource Y}" />
+                        </DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Frame" Property="Background" Value="{StaticResource Sel}" />
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Frame" Property="Background" Value="{StaticResource Sel}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Button.Template>
+        </Button>
+    </DataTemplate>
+
+    <!-- the line under the name: plain text, or a button with the version when there is something to choose -->
+    <ControlTemplate x:Key="VersionPicker" TargetType="ContentControl">
+        <Grid>
+            <TextBlock Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Subtitle}" ToolTip="{Binding OnlyVersionTip}"
+                       Visibility="{Binding HasVersionChoice, Converter={StaticResource InverseBoolToVis}}" />
+            <WrapPanel Margin="0,2,0,0" Visibility="{Binding HasVersionChoice, Converter={StaticResource BoolToVis}}">
+                <ToggleButton x:Name="Pick" Style="{StaticResource VersionPick}" Margin="0,0,8,0" IsChecked="{Binding VersionsOpen, Mode=TwoWay}" Content="{Binding VersionLabel}"
+                              ToolTip="Choose the version of this mod for the selected profile" AutomationProperties.Name="Version for this profile" />
+                <TextBlock Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding SubtitleRest}" VerticalAlignment="Center" />
+            </WrapPanel>
+            <Popup PlacementTarget="{Binding ElementName=Pick}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True"
+                   IsOpen="{Binding VersionsOpen, Mode=TwoWay}">
+                <Border Width="320" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1">
+                    <StackPanel>
+                        <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" Focusable="False">
+                            <ItemsControl ItemsSource="{Binding Versions}" ItemTemplate="{StaticResource VersionItem}" Focusable="False" />
+                        </ScrollViewer>
+                        <Border BorderBrush="{StaticResource Line2}" BorderThickness="0,1,0,0" Padding="12,8">
+                            <TextBlock Style="{StaticResource Meta}" Text="{Binding VersionsFoot}" />
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </Popup>
+        </Grid>
+    </ControlTemplate>
+
+    <!-- one profile above, everywhere below -->
+    <ControlTemplate x:Key="DetailsFooter" TargetType="ContentControl">
+        <StackPanel>
+            <Button Style="{StaticResource WarnButton}" MinHeight="28" Padding="12,0" FontSize="11.5" Margin="0,0,0,8"
+                    Command="{Binding RemoveFromProfileCommand}" IsEnabled="{Binding CanRemoveFromProfile}" Content="REMOVE FROM THIS PROFILE"
+                    ToolTip="Only out of the selected profile. The mod stays in the library and in your other profiles." ToolTipService.ShowOnDisabled="True"
+                    Visibility="{Binding IsRemoved, Converter={StaticResource InverseBoolToVis}}" />
+            <Button Style="{StaticResource AccentButton}" MinHeight="28" Padding="12,0" FontSize="11.5" Margin="0,0,0,8"
+                    Command="{Binding AddToProfileCommand}" IsEnabled="{Binding CanAddToProfile}" Content="ADD TO THIS PROFILE" ToolTip="Back into this profile, switched off"
+                    Visibility="{Binding IsRemoved, Converter={StaticResource BoolToVis}}" />
+            <Button Style="{StaticResource DangerButton}" MinHeight="28" Padding="12,0" FontSize="11.5"
+                    Command="{Binding RemoveCommand}" Content="DELETE EVERYWHERE" ToolTip="Out of every profile, out of the game and out of the library, with all its versions" />
+        </StackPanel>
+    </ControlTemplate>
+</ResourceDictionary>

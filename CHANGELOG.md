@@ -2,6 +2,14 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0-beta.12
+
+- **A version for each profile**: the list shows one row per mod, with the version the selected profile uses. When the library has more versions, choose one in the drop-down under the name in MOD DETAILS or click 2 VERSIONS in the row; only the selected profile changes and no version is deleted.
+- **REMOVE FROM THIS PROFILE**: takes one or more mods out of the selected profile only; they stay in the library and in your other profiles. NOT IN THIS PROFILE at the end of the list brings them back with ADD, switched off. Importing an order, switching on a block or updating a collection does not bring them back.
+- **DELETE EVERYWHERE** deletes all versions of a mod and lists each one with the profiles that use it.
+- **Old versions in the library**: versions you keep are not asked about again.
+- **FIXER**: an older build that a profile uses is no longer cleaned up while it is switched off there.
+
 ## 1.0.0-beta.11
 
 - **Updates with several profiles**: the UPDATE badge and UPDATE ALL count only the version the selected profile uses, a switched-off mod stays off after a downloaded update, and an older version another profile keeps is always offered the newest one in the library.

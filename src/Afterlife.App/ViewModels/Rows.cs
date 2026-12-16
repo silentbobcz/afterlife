@@ -63,7 +63,7 @@ public sealed partial class ModRowVm : ObservableObject
     public ModOverview Overview { get; private set; }
     public string PackageId => Overview.Package.PackageId;
     /// <summary>Core mods form their own chapter at the top of the list.</summary>
-    public bool IsCore => Overview.IsCore;
+    public bool IsCore => Overview.IsCore && !IsRemoved;
     /// <summary>A collection is its own chapter, below CORE MODS.</summary>
     /// <summary>Group key in the list; set by the main view model from the block layout.</summary>
     public string Chapter { get => _chapter; set => SetProperty(ref _chapter, value); }
@@ -78,12 +78,12 @@ public sealed partial class ModRowVm : ObservableObject
     public bool InNewBlock => Chapter == MainViewModel.NewChapter;
     /// <summary>In NEW, MODS or a category: free order, and a mod of NEW can go to MODS or a category.</summary>
     public bool InFreeBlock => InModsBlock || InNewBlock;
-    public bool InCollection => !IsCore && Overview.Collections.Count > 0;
+    public bool InCollection => !IsCore && !IsRemoved && Overview.Collections.Count > 0;
     /// <summary>Selection for bulk actions is its own state; clicking a row only shows its details.</summary>
     [ObservableProperty] private bool _isChecked;
     /// <summary>Drop marker while another row is dragged over this one (-1 above, 1 below).</summary>
     [ObservableProperty] private int _dropHint;
-    public bool CanDrag => CanToggle && !IsCore && Overview.Package.LayerOfModId is null && !Overview.OrderLocked && !SortLocked;
+    public bool CanDrag => CanToggle && !IsCore && !IsRemoved && Overview.Package.LayerOfModId is null && !Overview.OrderLocked && !SortLocked;
 
     /// <summary>The list is sorted for viewing: its order is not the load order, so rows cannot be dragged.</summary>
     public bool SortLocked
@@ -113,8 +113,8 @@ public sealed partial class ModRowVm : ObservableObject
     public string? UpdateText => Overview.Update is { } u ? "UPDATE " + (u.Version is null ? "" : "v" + u.Version.TrimStart('v', 'V')) : null;
 
     /// <summary>A required mod is missing (files or Nexus page): name in the error colour and a short line.</summary>
-    public bool HasMissing => Overview.Missing.Count > 0;
-    public string? MissingText => Overview.Missing.Count == 0 ? null
+    public bool HasMissing => Overview.Missing.Count > 0 && !IsRemoved;
+    public string? MissingText => !HasMissing ? null
         : "missing: " + string.Join(", ", Overview.Missing.Take(3)) + (Overview.Missing.Count > 3 ? $" +{Overview.Missing.Count - 3}" : "");
     public string Version => Overview.Package.Version;
     public string? VersionNote { get; private set; }
@@ -270,7 +270,8 @@ public sealed partial class DetailsVm : ObservableObject
             }).ToList();
         ForeignPaths = o.Issues.Where(i => i.Kind == IssueKind.ForeignFileAtTarget && i.Path is not null).Select(i => i.Path!).Distinct().ToList();
         ReplaceCommand = new AsyncRelayCommand(() => main.ReplaceForeignAsync(p.PackageId, p.ModName, ForeignPaths));
-        DiscardCommand = new AsyncRelayCommand(() => main.RemoveFromLibraryAsync(p.PackageId, p.ModName));
+        // only the version that was imported; the other versions are not in the way
+        DiscardCommand = new AsyncRelayCommand(() => main.DiscardVersionAsync(p.PackageId));
         Issues = o.Issues
             .Where(i => i.Severity != Severity.Info && i.Kind != IssueKind.ForeignFileAtTarget)
             .Select(i => new LineVm(i.Message, i.Path ?? "", i.Severity == Severity.Blocking ? Tone.Block : Tone.Warn))
@@ -299,6 +300,7 @@ public sealed partial class DetailsVm : ObservableObject
         UpdateCommand = new AsyncRelayCommand(() => main.UpdateModAsync(p.PackageId));
         LinkNexusCommand = new AsyncRelayCommand(() => main.LinkToNexusAsync(p.PackageId, o.NexusId));
         LinkAllCommand = main.LinkGuessedModsCommand;
+        InitVersions(main); // Rows.Versions.cs
     }
 
     private readonly MainViewModel _main;
@@ -429,10 +431,10 @@ public sealed class CoreModVm(CoreModStatus s, NexusUpdate? update = null, IComm
 
 public sealed record NexusSource(string ModId, string? FileId, string? ModName, string? Version, string? ExistingModId = null);
 
-public enum ChapterKind { Core, Collection, Plain, Category, New }
+public enum ChapterKind { Core, Collection, Plain, Category, New, Removed }
 
 /// <summary>Header of a chapter in the mod list: fold arrow, count, marks, a switch for all its mods and (not core) a drag handle.</summary>
-public sealed class CollectionChapterVm(ChapterKind kind, string key, string label, string name, int on, int total, bool canToggle,
+public class CollectionChapterVm(ChapterKind kind, string key, string label, string name, int on, int total, bool canToggle,
     bool collapsed, ICommand? toggle, ICommand? manage, ICommand fold) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;

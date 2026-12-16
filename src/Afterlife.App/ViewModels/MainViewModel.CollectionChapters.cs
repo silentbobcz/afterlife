@@ -42,7 +42,7 @@ public sealed partial class MainViewModel
         var map = new Dictionary<string, CollectionChapterVm>(StringComparer.Ordinal);
 
         // core mods as one block with a switch; never moves
-        var core = _overview.Mods.Where(m => m.IsCore && m.Package.LayerOfModId is null).Select(m => m.Package.PackageId).ToList();
+        var core = rows.Where(r => r.IsCore && Real(r)).Select(r => r.PackageId).ToList();
         var coreOn = core.Count(selected.IsEnabled);
         map[CoreChapter] = Marks(new CollectionChapterVm(ChapterKind.Core, CoreChapter, "CORE MODS", "Frameworks the other mods build on · always load first", coreOn, core.Count,
             canEdit && core.Count > 0, Folded(CoreChapter), new AsyncRelayCommand(() => SetCoreEnabledAsync(coreOn == 0)), null, Fold(CoreChapter)), r => r.Chapter == CoreChapter);
@@ -91,6 +91,7 @@ public sealed partial class MainViewModel
             }, x => x.Chapter == key);
         }
         AddNewChapter(map, rows, canEdit, Marks, Folded, Fold); // MainViewModel.NewBlock.cs
+        AddRemovedChapter(map, rows, searching, Marks, Fold); // MainViewModel.ProfileVersions.cs
         CollectionChapters = map;
     }
 
@@ -98,7 +99,7 @@ public sealed partial class MainViewModel
     {
         if (row is null) return;
         // unfold the row's chapter and, for a category, MODS around it
-        var changed = _collapsed?.Remove(row.Chapter) == true;
+        var changed = (row.IsRemoved ? _collapsed?.Add(RemovedOpenKey) : _collapsed?.Remove(row.Chapter)) == true;
         if (row.Chapter.StartsWith(CategoryChapterPrefix, StringComparison.Ordinal)) changed |= _collapsed?.Remove(PlainChapter) == true;
         if (changed && _collapsed is not null)
         {
@@ -161,8 +162,8 @@ public sealed partial class MainViewModel
     {
         if (_overview is null || IsModsOff) return;
         var selected = _overview.Status.Selected;
-        var ids = _overview.Mods.Where(m => m.IsCore && m.Package.LayerOfModId is null && selected.IsEnabled(m.Package.PackageId) != on)
-            .Select(m => m.Package.PackageId).ToList();
+        var ids = Mods.Where(r => r.IsCore && r.Overview.Package.LayerOfModId is null && selected.IsEnabled(r.PackageId) != on)
+            .Select(r => r.PackageId).ToList();
         if (ids.Count == 0) return;
         var all = await WithRelatedAsync(ids, on);
         if (all is null) { await RefreshAsync(); return; }
@@ -172,10 +173,13 @@ public sealed partial class MainViewModel
                : $"{Plural.Of(all.Count, "mod")} switched off in the profile. Apply to remove them from the game.", Tone.Info);
     });
 
-    /// <summary>Packages of the collection that are in the library (required and the optional ones chosen); never core mods.</summary>
+    /// <summary>
+    /// Packages of the collection that are rows of the list (required and the optional ones chosen); never core mods. A
+    /// version the profile does not use and a mod removed from it are left out, so a switch never brings them back.
+    /// </summary>
     private List<string> MembersOf(CollectionRecord r)
     {
-        var have = _overview?.Mods.Where(m => !m.IsCore).Select(m => m.Package.PackageId).ToHashSet(StringComparer.Ordinal) ?? [];
+        var have = Switchable(Mods.Where(m => !m.IsCore)).ToHashSet(StringComparer.Ordinal);
         return r.PackageOf.Values.Distinct(StringComparer.Ordinal).Where(have.Contains).ToList();
     }
 

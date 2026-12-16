@@ -32,6 +32,7 @@
                 <ResourceDictionary Source="Views/ToolsMenu.xaml" />
                 <ResourceDictionary Source="Views/Redscript.xaml" />
                 <ResourceDictionary Source="Views/Conflicts.xaml" />
+                <ResourceDictionary Source="Views/ModVersions.xaml" />
             </ResourceDictionary.MergedDictionaries>
 
             <DataTemplate DataType="{x:Type vm:CollectionChapterVm}">
@@ -861,6 +862,7 @@
                                                             <Setter Property="Foreground" Value="{StaticResource T}" />
                                                             <Style.Triggers>
                                                                 <DataTrigger Binding="{Binding HasMissing}" Value="True"><Setter Property="Foreground" Value="{StaticResource M}" /></DataTrigger>
+                                                                <DataTrigger Binding="{Binding IsRemoved}" Value="True"><Setter Property="Foreground" Value="{StaticResource T2}" /></DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
                                                     </TextBlock.Style>
@@ -878,6 +880,7 @@
                                             <!-- -->
                                             <TextBlock Style="{StaticResource MonoLabel}" Foreground="{StaticResource O}" Text="{Binding TwinText}"
                                                        Visibility="{Binding TwinText, Converter={StaticResource NullToVis}}" ToolTip="Another version of this mod is on in this profile too; usually switch one off" />
+                                            <ContentControl Template="{StaticResource VersionsMark}" Focusable="False" />
                                             <!-- -->
                                             <TextBlock Style="{StaticResource MonoLabel}" Foreground="{StaticResource C}" Text="{Binding UpdateText}"
                                                        Visibility="{Binding UpdateText, Converter={StaticResource NullToVis}}" ToolTip="A newer version is on Nexus Mods; see the details" />
@@ -887,7 +890,9 @@
                                             <TextBlock Style="{StaticResource Mono}" FontSize="11" FontWeight="Bold" Text="{Binding StateLabel}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
                                         </Border>
                                         <CheckBox Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource WantToggle}"
-                                                  IsChecked="{Binding Want}" IsEnabled="{Binding CanToggle}" AutomationProperties.Name="In the selected profile" />
+                                                  IsChecked="{Binding Want}" IsEnabled="{Binding CanToggle}" AutomationProperties.Name="In the selected profile"
+                                                  Visibility="{Binding IsRemoved, Converter={StaticResource InverseBoolToVis}}" />
+                                        <ContentControl Grid.Column="4" Template="{StaticResource AddToProfile}" Focusable="False" />
                                     </Grid>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
@@ -983,9 +988,10 @@
                                     <Button Style="{StaticResource SmallButton}" Command="{Binding BulkDeactivateCommand}" Content="DEACTIVATE"
                                             BorderBrush="{StaticResource O}" Foreground="{StaticResource O}" Background="{StaticResource OTint}"
                                             IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="Switch off in the selected profile" />
+                                    <ContentControl Template="{StaticResource BulkRemoveFromProfile}" Focusable="False" />
                                     <Button Style="{StaticResource SmallButton}" Command="{Binding BulkDeleteCommand}" Content="DELETE EVERYWHERE"
                                             BorderBrush="{StaticResource M}" Foreground="{StaticResource M}" Background="{StaticResource MTint}"
-                                            ToolTip="Out of every profile, out of the game and out of the library" />
+                                            ToolTip="Out of every profile, out of the game and out of the library, with all their versions" />
                                     <Button VerticalAlignment="Center" Margin="4,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding ClearSelectionCommand}" Content="Clear (Esc)"
                                             ToolTip="Uncheck every mod and bring the tools back" />
                                 </WrapPanel>
@@ -1028,7 +1034,7 @@
                         <StackPanel DataContext="{Binding Details}" Margin="0,0,6,0">
                             <TextBlock Style="{StaticResource PanelTitle}" Text="MOD DETAILS" fx:Fx.Decode="True" />
                             <TextBlock Margin="0,12,0,0" Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" FontSize="21" Foreground="{StaticResource T}" TextWrapping="Wrap" />
-                            <TextBlock Margin="0,2,0,0" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Subtitle}" />
+                            <ContentControl Margin="0,2,0,0" Template="{StaticResource VersionPicker}" Focusable="False" />
                             <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Tags}" ItemsPanel="{StaticResource WrapRow}" ItemTemplate="{StaticResource TagTemplate}" Focusable="False" />
                             <!-- picture from the Nexus page as a low banner, cropped to fit the narrow panel; click opens the page -->
                             <Button Margin="0,10,0,0" Command="{Binding OpenNexusCommand}" Cursor="Hand" ToolTip="Open on Nexus Mods" Focusable="False"
@@ -1197,9 +1203,8 @@
                         <!-- Details footer links -->
                         <Grid Grid.Row="1" Margin="0,8,0,0" Visibility="{Binding Details, Converter={StaticResource NullToVis}}">
                             <Rectangle Height="1" Fill="{StaticResource Line}" VerticalAlignment="Top" />
-                            <Button Margin="0,10,0,0" HorizontalAlignment="Left" Style="{StaticResource LinkButton}" Command="{Binding Details.ViewFilesCommand}" Content="View files" />
-                            <Button Margin="0,10,0,0" HorizontalAlignment="Right" Style="{StaticResource DangerButton}" MinHeight="28" Padding="12,0" FontSize="11.5"
-                                    Command="{Binding Details.RemoveCommand}" Content="DELETE EVERYWHERE" ToolTip="Out of every profile, out of the game and out of the library" />
+                            <Button Margin="0,10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Style="{StaticResource LinkButton}" Command="{Binding Details.ViewFilesCommand}" Content="View files" />
+                            <ContentControl Margin="0,10,0,0" HorizontalAlignment="Right" DataContext="{Binding Details}" Template="{StaticResource DetailsFooter}" Focusable="False" />
                         </Grid>
 
                         <StackPanel VerticalAlignment="Top">

@@ -75,36 +75,29 @@ public sealed partial class MainViewModel
     private bool _oldVersionsAsked;
 
     /// <summary>
-    /// Once per session: older versions of a mod that is in the library in a newer version too, switched off in every
-    /// Profile, not in the game and in no collection (left from updates before). Offers to delete them.
+    /// Once per session: older versions of a mod that is in the library in a newer version too, used by no profile, not in
+    /// the game and in no collection. Offers to delete them; the ones the user keeps are not asked about again.
     /// </summary>
     private Task CheckOldVersionsAsync() => RunUiAsync(async () =>
     {
         if (_overview is null || _oldVersionsAsked || Overlay is not null) return;
         _oldVersionsAsked = true;
         var profiles = await _host.RunAsync(c => c.Profiles);
-        bool OnSomewhere(string id) => profiles.Any(p => p.IsEnabled(id));
-        var packages = _overview.Mods.ToDictionary(m => m.Package.PackageId, m => m.Package, StringComparer.Ordinal);
-        var old = _overview.Mods
-            .Where(m => m.Package.LayerOfModId is null)
-            .GroupBy(m => m.Package.ModId)
-            .Where(g => g.Count() > 1)
-            .SelectMany(g =>
-            {
-                // not simply the last import: an older file can be downloaded again later
-                var newestId = ProfileUpdates.Newest(g.Select(m => m.Package))!.PackageId;
-                var newest = g.First(m => m.Package.PackageId == newestId);
-                // a version some profile uses (listed with no other version of the mod on) is that profile's version, not a leftover
-                return g.Where(m => m != newest && !m.InGame && !OnSomewhere(m.Package.PackageId) && CollectionsOf(m.Package.PackageId).Count == 0
-                                    && !ProfileUpdates.InUse(profiles, m.Package.PackageId, packages))
-                        .Select(m => (Old: m, Newest: newest));
-            }).ToList();
+        var stored = await _host.RunAsync(c => c.Store.GetMeta(OldVersions.KeptKey));
+        var packages = _overview.Mods.Select(m => m.Package).ToList();
+        var old = OldVersions.Unused(packages, profiles, _overview.Mods.Where(m => m.InGame).Select(m => m.Package.PackageId).ToHashSet(StringComparer.Ordinal),
+            id => CollectionsOf(id).Count > 0, OldVersions.Read(stored));
         if (old.Count == 0) return;
-        var ok = await AskAsync(new ConfirmVm("OLD VERSIONS IN THE LIBRARY",
-            $"{old.Count} older {Plural.Word(old.Count, "version")} of mods you have in a newer version {Plural.Word(old.Count, "is", "are")} in the library, switched off everywhere. Updates now replace the old version; delete these leftovers from the library? The game does not change.",
-            "DELETE OLD VERSIONS", false, old.Select(x => $"{x.Old.Package.ModName} {x.Old.Package.Version}   (newer: {x.Newest.Package.Version})").ToList()) { CancelLabel = "Keep them" });
+        var one = old.Count == 1;
+        var ask = new ConfirmVm("OLD VERSIONS IN THE LIBRARY",
+            one ? "1 older version of a mod you have in a newer version is in the library, and no profile uses it. Delete it from the library? The game does not change. If you keep it, AFTERLIFE will not ask about this version again."
+                : $"{old.Count} older versions of mods you have in a newer version are in the library, and no profile uses them. Delete them from the library? The game does not change. If you keep them, AFTERLIFE will not ask about these versions again.",
+            "DELETE OLD VERSIONS", false, old.Select(x => $"{x.Old.ModName} {x.Old.Version}   (newer: {x.Newest.Version})").ToList()) { CancelLabel = "Keep them" };
+        var ok = await AskAsync(ask);
+        if (!ok && !ask.Dismissed) // Esc decides nothing: the question comes again next time
+            await _host.RunAsync(c => c.Store.SetMeta(OldVersions.KeptKey, OldVersions.Keep(stored, old.Select(x => x.Old.PackageId), packages.Select(p => p.PackageId))));
         if (!ok) return;
-        var r = await _host.RunAsync(c => c.DeleteFromLibrary(old.Select(x => x.Old.Package.PackageId).ToList()));
+        var r = await _host.RunAsync(c => c.DeleteFromLibrary(old.Select(x => x.Old.PackageId).ToList()));
         await RefreshAsync();
         Say($"Deleted {r.Deleted.Count} old {Plural.Word(r.Deleted.Count, "version")} from the library.", Tone.Ok);
     });

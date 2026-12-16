@@ -50,7 +50,7 @@ public sealed partial class MainViewModel
                 await _host.RunAsync(c => c.RefreshRequirements());
                 await RefreshAsync();
                 var taken = results.LastOrDefault(r => r.Status == FixerResult.Imported)?.PackageId;
-                if (taken is not null) SelectedMod = Mods.FirstOrDefault(m => m.PackageId == taken) ?? SelectedMod;
+                if (taken is not null) SelectedMod = RowFor(taken) ?? SelectedMod;
                 var rejected = results.Count(r => r.Status == FixerResult.Rejected);
                 SayLines(results.Select(r => r.Status == FixerResult.Rejected ? $"FIXER · {r.File} was not taken: {r.Message}" : $"FIXER · {r.Message}").ToList(),
                     rejected == 0 ? Tone.Ok : rejected == results.Count ? Tone.Block : Tone.Warn);

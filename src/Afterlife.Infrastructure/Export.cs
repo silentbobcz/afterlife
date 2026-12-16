@@ -18,10 +18,12 @@ public static class ModListExport
     {
         var list = new List<Row>();
         var n = 0;
+        var rows = ModRows.Of(o);
         foreach (var m in o.Mods)
         {
             var active = scope == ExportScope.InGameNow ? m.InGame : m.Included;
-            if (!active && !(includeOff && !m.Wanted)) continue;
+            // off: what the list shows as off; not the versions of other profiles, nor mods removed from this one
+            if (!active && !(includeOff && !m.Wanted && rows.IsRow(m.Package.PackageId) && !m.RemovedFromProfile)) continue;
             var state = active ? (scope == ExportScope.InGameNow ? "in game" : "after apply") : "off";
             if (active && m.Missing.Count > 0) state += " · missing " + string.Join(", ", m.Missing);
             if (m.State == ModState.HeldBack) state += " · held back";

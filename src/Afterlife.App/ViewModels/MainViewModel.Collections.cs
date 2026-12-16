@@ -66,7 +66,7 @@ public sealed partial class MainViewModel
         await _host.RunAsync(c =>
         {
             CollectionStore.Save(c.Store, record);
-            if (matched.Count > 0) c.SetEnabledMany(profileId, matched.Values.Distinct().ToList(), true);
+            CollectionSwitch.SwitchOn(c, profileId, matched.Values.ToList());
         });
 
         // mods that came inside the collection
@@ -304,7 +304,7 @@ public sealed partial class MainViewModel
             var map = new Dictionary<string, string>(r.PackageOf) { [item.Key] = p.PackageId };
             var rev = order.Count > 0 ? r.Revision with { ArchiveOrder = order } : r.Revision;
             CollectionStore.Save(c.Store, r with { PackageOf = map, Revision = rev });
-            if (r.ProfileId is { } pid && c.Store.GetProfile(pid) is { } prof)
+            if (r.ProfileId is { } pid && c.Store.GetProfile(pid) is { } prof && !ProfileUpdates.IsRemoved(prof, p)) // removed by the user: stays out
             {
                 // another version of the same mod in this profile goes off; the collection's version wins
                 var others = c.Store.GetPackages().Where(x => x.PackageId != p.PackageId && x.NexusModId is not null && x.NexusModId == p.NexusModId && prof.IsEnabled(x.PackageId))
@@ -430,7 +430,7 @@ public sealed partial class MainViewModel
         await _host.RunAsync(c =>
         {
             CollectionStore.Save(c.Store, updated);
-            if (updated.ProfileId is { } pid) c.SetEnabledMany(pid, map.Values.Distinct().ToList(), true);
+            if (updated.ProfileId is { } pid) CollectionSwitch.SwitchOn(c, pid, map.Values.ToList(), held: r.PackageOf.Values.ToHashSet(StringComparer.Ordinal));
         });
         await RefreshAsync();
         await ContinueCollectionAsync(slug);

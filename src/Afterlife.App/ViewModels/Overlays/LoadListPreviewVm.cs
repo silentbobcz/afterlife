@@ -188,6 +188,8 @@ public sealed partial class LoadListPreviewVm : OverlayVm
                 Names(p.LockedKept.Select(n => $"{n}: order locked, kept as the curator set it"))));
         if (p.StayOutside.Count > 0)
             groups.Add(new LoadListGroupVm(Count(p.StayOutside.Count, "mod stays", "mods stay") + " where the library has it (collections come from Nexus)", Names(p.StayOutside)));
+        if (p.NotInProfile.Count > 0)
+            groups.Add(new LoadListGroupVm(Count(p.NotInProfile.Count, "mod was", "mods were") + " removed from this profile – not brought back (ADD in the mod list does that)", Names(p.NotInProfile)));
         if (p.Duplicates.Count > 0)
             groups.Add(new LoadListGroupVm(Count(p.Duplicates.Count, "line is", "lines are") + " skipped: the mod is listed twice", Names(p.Duplicates.Select(d => $"Line {d.Line}: {d.Name}"))));
         if (p.NotInList.Count > 0)
