@@ -21,11 +21,11 @@ Skills: alt, kohn, afterlife, ukoly-a-fronty, for O48 and O51 also grafika-cyber
 
 | Package | Runs as | What | Status |
 |---|---|---|---|
-| O48 | sub-Opus | Static preview: version per profile, one row per mod, Remove from this profile (design, no code) | ☐ waits |
-| F15 | sub-Fable | Data: which version a profile uses, choosing a version, removing from one profile | ☐ waits |
-| O49 | sub-Opus | Updates: UPDATE badge of another profile's version, switched-off mods stay off, stale offers | ☐ waits for F15 |
-| O50 | sub-Opus | A mod with nothing of its own to add is not "PENDING"; texts of KEEP THIS MOD | ☐ waits |
-| F-check | sub-Fable | Final check of F15, O49 and O50 | ☐ waits for F15, O49, O50 |
+| O48 | sub-Opus | Static preview: version per profile, one row per mod, Remove from this profile (design, no code) | ▶ running: batch 12 production, Opus, 16 Dec 21:15 |
+| F15 | sub-Fable | Data: which version a profile uses, choosing a version, removing from one profile | ▶ running: batch 12 production, Opus, 16 Dec 21:15 |
+| O49 | sub-Opus | Updates: UPDATE badge of another profile's version, switched-off mods stay off, stale offers | ▶ running: batch 12 production, Opus, 16 Dec 21:15 |
+| O50 | sub-Opus | A mod with nothing of its own to add is not "PENDING"; texts of KEEP THIS MOD | ▶ running: batch 12 production, Opus, 16 Dec 21:15 |
+| F-check | sub-Fable | Final check of F15, O49 and O50 | ▶ running: batch 12 production, Opus, 16 Dec 21:15 |
 | O51 | sub-Opus | The window for version per profile and Remove from this profile | ☐ waits for B16, F15, O49 |
 
 O48, F15 and O50 run side by side; O49 starts from the result of F15 (same files). Near miss: O50 changes `Classify` in `Overview.cs`, F15 adds its flag to `ModOverview` in the same file; different places, the production session joins them.
