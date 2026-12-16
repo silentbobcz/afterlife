@@ -188,6 +188,27 @@ public class ProfileUpdateTests
     }
 
     [Fact]
+    public void Switching_off_every_row_does_not_list_the_version_of_another_profile()
+    {
+        using var t = new TestEnv();
+        var (old, neu, street, _) = TwoProfiles(t);
+        t.C.ReplaceVersion(old.PackageId, neu.PackageId, street);
+        // a bulk switch-off passes every row of the list, the version only the other profile uses included
+        var rows = t.C.Store.GetPackages().Select(p => p.PackageId).ToList();
+
+        var s = t.C.SetEnabledMany(street, rows, false);
+
+        Assert.DoesNotContain(s.Entries, e => e.PackageId == old.PackageId);
+        Assert.DoesNotContain(s.Entries, e => e.Enabled);
+        Assert.Equal(3, s.Entries.Count);
+        Assert.Equal(new[] { neu.PackageId }, ProfileUpdates.UsedVersions(s, old.ModId, Packages(t)));
+        Assert.Equal(new[] { "Photo" }, t.C.ProfilesUsing(old.PackageId));
+        // a mod the profile has no version of still gets its entry, off
+        var fresh = t.ImportZip("Fresh", ("archive/pc/mod/fresh.archive", "f"));
+        Assert.Contains(t.C.SetEnabled(fresh.PackageId, false).Entries, e => e.PackageId == fresh.PackageId && !e.Enabled);
+    }
+
+    [Fact]
     public void An_extra_entry_left_by_a_reorder_of_an_older_release_does_not_keep_the_old_version()
     {
         using var t = new TestEnv();

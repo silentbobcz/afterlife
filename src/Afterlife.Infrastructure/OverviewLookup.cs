@@ -32,7 +32,8 @@ public static partial class OverviewBuilder
 
     /// <summary>
     /// Why an included mod puts no file of its own into the game: the mods its files come from, or that it has none.
-    /// Null when the snapshot takes a file from it.
+    /// Null when the snapshot takes a file from it, or from the user's captured edits of it (the mod is in the game,
+    /// with those edits).
     /// </summary>
     private static string? NoOwnFilesText(PackageManifest p, Dictionary<string, PackageManifest> byId, Lookup lookup)
     {
@@ -41,7 +42,7 @@ public static partial class OverviewBuilder
         foreach (var f in p.Files)
         {
             if (lookup.FileAt(GamePath.Parse(f.Target).Key)?.OwnerPackageId is not { } owner) continue;
-            if (owner == p.PackageId) return null;
+            if (owner == p.PackageId || (byId.TryGetValue(owner, out var source) && source.LayerOfModId == p.ModId)) return null;
             if (!owners.Contains(owner)) owners.Add(owner);
         }
         if (owners.Count == 0) return "No file of this mod goes into the game in this profile, so there is nothing to apply for it.";

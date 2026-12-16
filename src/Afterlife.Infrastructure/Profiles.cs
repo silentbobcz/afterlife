@@ -63,28 +63,35 @@ public sealed class ProfileService
     {
         if (Store.GetPackage(packageId) is not { } pkg) throw new InvalidOperationException($"unknown package {packageId}");
         ActivityLog.Write("profile", $"{(enabled ? "on " : "off")} {pkg.ModName} [{packageId}] in '{SelectedProfile.Name}'");
-        return UpdateSelected(p => Switch(p, pkg, enabled));
+        var packages = Store.GetPackages();
+        return UpdateSelected(p => Switch(p, pkg, enabled, packages));
     }
 
     /// <summary>
-    /// On or off in a profile. Switching a mod on ends its removal from the profile; switching off a mod that was
-    /// removed from the profile leaves it removed (no entry comes back).
+    /// On or off in a profile. Switching a mod on ends its removal from the profile. Switching off a package the
+    /// profile does not list adds no entry when the mod was removed from the profile or the profile lists another
+    /// version of it: a bulk switch-off passes every row of the list, and an entry for the version of another
+    /// profile would make this profile hold on to it.
     /// </summary>
-    private static ProfileState Switch(ProfileState p, PackageManifest pkg, bool enabled)
+    private static ProfileState Switch(ProfileState p, PackageManifest pkg, bool enabled, IReadOnlyList<PackageManifest> packages)
     {
         if (pkg.LayerOfModId is not null) return p.WithEntry(pkg.PackageId, enabled);
-        if (!enabled && p.IsRemoved(pkg.ModId) && !ProfileUpdates.Has(p, pkg.PackageId)) return p;
+        if (!enabled && !ProfileUpdates.Has(p, pkg.PackageId) && (p.IsRemoved(pkg.ModId) || ListsAnotherVersion(p, pkg, packages))) return p;
         return p.WithEntry(pkg.PackageId, enabled).WithoutRemoval(pkg.ModId);
     }
+
+    private static bool ListsAnotherVersion(ProfileState p, PackageManifest pkg, IReadOnlyList<PackageManifest> packages) =>
+        packages.Any(x => x.LayerOfModId is null && x.ModId == pkg.ModId && x.PackageId != pkg.PackageId && ProfileUpdates.Has(p, x.PackageId));
 
     public ProfileState SetEnabledMany(string profileId, IReadOnlyCollection<string> packageIds, bool enabled)
     {
         var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
         if (p.IsSystemModsOff) throw new InvalidOperationException("Mods off cannot be edited; select or create another profile");
+        var packages = Store.GetPackages();
         foreach (var id in packageIds)
         {
             if (Store.GetPackage(id) is not { } pkg) throw new InvalidOperationException($"unknown package {id}");
-            p = Switch(p, pkg, enabled);
+            p = Switch(p, pkg, enabled, packages);
         }
         ActivityLog.Write("profile", $"{(enabled ? "on " : "off")} {Plural.Of(packageIds.Count, "mod")} in '{p.Name}': {string.Join(", ", packageIds)}");
         Store.SaveProfile(p);

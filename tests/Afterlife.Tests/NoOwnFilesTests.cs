@@ -163,6 +163,24 @@ public class NoOwnFilesTests
     }
 
     [Fact]
+    public void A_mod_whose_only_file_is_in_the_game_as_captured_edits_is_still_deployed()
+    {
+        using var t = new TestEnv();
+        var a = t.ImportZip("A", (Shared, "from A"));
+        t.C.SetEnabled(a.PackageId, true);
+        t.ApplyOk();
+        t.Write(Shared, "user edit");
+        var layer = t.C.CaptureChanges([Shared]);
+        t.ApplyOk();
+
+        // the ledger names the captured edits as the owner of the file, yet the mod is what is in the game
+        Assert.Equal(layer.PackageId, t.C.Store.GetLedger()[GamePath.Parse(Shared).Key].Owner);
+        var o = OverviewBuilder.Build(t.C);
+        Assert.Equal(ModState.Deployed, Row(o, a).State);
+        Assert.Equal(0, o.PendingChanges);
+    }
+
+    [Fact]
     public void A_mod_without_files_says_so()
     {
         using var t = new TestEnv();
