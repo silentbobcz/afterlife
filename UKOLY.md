@@ -3,7 +3,7 @@
 Last change: 17 December 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
 Next free numbers: A51 B17 C16 D8 · packages S7 O52 F16
 
-**State (16 December):** batches 12 and 13 are merged into the local `main` as **1.0.0-beta.12** (beta.11 was never released), not released ("vydej" releases it). Released is **1.0.0-beta.10**: Na Nexus nahraj Offline zip podle `file-upload.txt`, changelog z `changelog-nexus.txt` a na fórum pošli `forum-reply.txt`; vše je v `F:/_AI/code/afterlife/AFTERLIFE-1.0.0-beta.10-Nexus`. The test build `F:/_AI/code/afterlife/sestaveni/AFTERLIFE` is **beta.12** (16 December). The Nexus login button stays hidden until the Client ID arrives (D7).
+**State (17 December):** batches 12 and 13 and the kept old versions (A50) are merged into the local `main` as **1.0.0-beta.12** (beta.11 was never released), not released ("vydej" releases it). Released is **1.0.0-beta.10**: Na Nexus nahraj Offline zip podle `file-upload.txt`, changelog z `changelog-nexus.txt` a na fórum pošli `forum-reply.txt`; vše je v `F:/_AI/code/afterlife/AFTERLIFE-1.0.0-beta.10-Nexus`. The test build `F:/_AI/code/afterlife/sestaveni/AFTERLIFE` is **beta.12** with the kept old versions (17 December, A50). The Nexus login button stays hidden until the Client ID arrives (D7).
 
 **Queue for the models:** no batch is running and `FRONTA.md` does not exist; the notes for the next batch are in `F:/_AI/code/afterlife/ZASOBNIK.md`.
 
