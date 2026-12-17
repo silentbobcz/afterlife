@@ -23,7 +23,7 @@ Mod manager for Cyberpunk 2077. C# .NET 10, WPF + CommunityToolkit.Mvvm, SQLite,
 - Read with purpose; keep the thread short. After a milestone (merged batch, release) propose a new session.
 - What you could not verify (the WPF window, the real game) goes to the handover as "not verified" and to `UKOLY.md`
   as an A item with steps the owner can follow without reading code, with full paths (the test build is
-  `D:/_AI/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe`) and click paths for places in the window.
+  `F:/_AI/code/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe`) and click paths for places in the window.
 - If the owner's skills are loaded: before writing or reviewing code read `kohn/references/kod.md`; before the first
   command on the owner's PC `kohn/references/pocitac.md`; before touching any key or token
   `kohn/references/tajemstvi.md`. Secrets live in 1Password, never in the repository.
