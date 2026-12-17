@@ -56,7 +56,7 @@ Below the list: **REFRESH** (F5) reads the game folder and the library again, **
 
 ## Versions and profiles
 
-The list has one row for each mod, with the version the selected profile uses. Another profile can use another version of the same mod. An update leaves the old version in the library (the last 3 versions before the newest one), so every profile can go back to it; with *Change it only in the selected profile* in **Settings → Updates** the other profiles stay on the old version and no version is deleted by an update ([What an update does](nexus-mods.md#what-an-update-does)).
+The list has one row for each mod, with the version the selected profile uses. Another profile can use another version of the same mod. An update leaves the old version in the library (the last 3 versions before the newest one), so every profile can go back to it; with *Ask which profiles get the new version* in **Settings → Updates** the profiles you do not tick stay on the old version and no version is deleted by an update ([What an update does](nexus-mods.md#what-an-update-does)).
 
 **Choose a version.** The version under the name in **Mod details** is then a button, for example **v5.43.0 ▾**. It lists every version in the library and the profiles that use it; a click on **2 VERSIONS** in the row opens the same list. Your choice changes only the selected profile, the mod keeps its place and stays on or off, and no version is deleted. **APPLY CHANGES** puts it into the game. An orange **VERSIONS ON** means that two versions are on in this profile together; switch one of them off.
 
