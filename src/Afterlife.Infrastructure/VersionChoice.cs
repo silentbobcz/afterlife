@@ -24,15 +24,35 @@ public sealed record VersionChoice(PackageManifest Previous, PackageManifest Cho
 }
 
 /// <summary>
-/// Old versions the library can do without, and the ones the owner decided to keep: those are not asked about again.
+/// Old versions the library can do without. An update leaves the last few in the library, so a profile can go back
+/// to one of them (<see cref="Surplus"/>); Settings deletes the unused ones on request (<see cref="Unused"/>).
 /// </summary>
 public static class OldVersions
 {
+    /// <summary>Versions the owner once chose to keep, written by older releases: an update never deletes them.</summary>
     public const string KeptKey = "versions.kept";
+
+    /// <summary>How many versions before the newest one an update leaves in the library.</summary>
+    public const int KeptBack = 3;
+
+    /// <summary>
+    /// What an update of <paramref name="modIds"/> takes out of the library: the versions nobody needs
+    /// (<see cref="Unused"/>) that are further back than <paramref name="keep"/> versions before the newest one.
+    /// A version somebody needs has its place among those <paramref name="keep"/> all the same, so the library holds
+    /// the newest version, the next <paramref name="keep"/> and whatever older one a profile, the game or a collection still has.
+    /// </summary>
+    public static List<PackageManifest> Surplus(IReadOnlyCollection<PackageManifest> packages, IReadOnlyCollection<ProfileState> profiles,
+        IReadOnlySet<string> inGame, Func<string, bool> needed, IReadOnlySet<string> kept, IReadOnlySet<string> modIds, int keep = KeptBack)
+    {
+        var mine = packages.Where(p => p.LayerOfModId is null && modIds.Contains(p.ModId)).ToList();
+        var unused = Unused(mine, profiles, inGame, needed, kept).Select(x => x.Old.PackageId).ToHashSet(StringComparer.Ordinal);
+        return mine.GroupBy(p => p.ModId, StringComparer.Ordinal)
+            .SelectMany(g => ProfileUpdates.NewestFirst(g).Skip(1 + keep).Where(p => unused.Contains(p.PackageId))).ToList();
+    }
 
     /// <summary>
     /// Versions of a mod older than the newest one in the library that nobody needs: no profile uses them, they are
-    /// not in the game, <paramref name="needed"/> (a collection) does not hold them and the owner did not keep them.
+    /// not in the game, <paramref name="needed"/> (a collection) does not hold them and they are not in <paramref name="kept"/>.
     /// </summary>
     public static List<(PackageManifest Old, PackageManifest Newest)> Unused(IReadOnlyCollection<PackageManifest> packages,
         IReadOnlyCollection<ProfileState> profiles, IReadOnlySet<string> inGame, Func<string, bool> needed, IReadOnlySet<string> kept)
@@ -55,11 +75,4 @@ public static class OldVersions
     /// <summary>The kept versions, from the stored text; a text that cannot be read keeps none.</summary>
     public static HashSet<string> Read(string? stored) =>
         (stored ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal);
-
-    /// <summary>The text to store after the owner kept more versions; ids the library no longer has are dropped.</summary>
-    public static string Keep(string? stored, IEnumerable<string> more, IEnumerable<string> library)
-    {
-        var known = library.ToHashSet(StringComparer.Ordinal);
-        return string.Join('\n', Read(stored).Concat(more).Where(known.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal));
-    }
 }

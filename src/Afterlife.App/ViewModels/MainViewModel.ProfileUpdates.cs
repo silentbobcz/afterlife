@@ -5,8 +5,8 @@ namespace Afterlife.App.ViewModels;
 
 /// <summary>
 /// Updates that change only the selected profile (<see cref="AppSettings.UpdateOnlyActiveProfile"/>): the old
-/// version stays in the library while another profile uses it, and that profile takes the new version later with
-/// UPDATE, without a second download.
+/// version stays in the library, and a profile that uses it takes the new version later with UPDATE, without a
+/// second download.
 /// </summary>
 public sealed partial class MainViewModel
 {
@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
 
     /// <summary>A sentence for the questions before an update, so the answer is given knowing what changes.</summary>
     private string UpdateScopeNote => UpdateProfile() is { } p
-        ? $" Only the profile {p.Name} changes (Settings → UPDATES); an old version another profile still uses stays in the library."
+        ? $" Only the profile {p.Name} changes (Settings → UPDATES); the other profiles keep the version they have."
         : "";
 
     /// <summary>The package the update leads to, when the library already has it (another profile was updated first).</summary>

@@ -42,9 +42,9 @@ With a few hundred mods the difference is one click instead of a few hundred. Pr
 
 ### What an update does
 
-An update replaces the old version completely: the new one takes its place in every profile (same position, on or off as before), in its collections and category and as the winner of its file conflicts. When the profile is the one in the game, AFTERLIFE applies right away, then deletes the old version from the library. UPDATE ALL and REPLACE ALL apply once at the end. If the game cannot be changed at that moment (for example it is running), the old version is kept until you apply.
+An update replaces the old version completely: the new one takes its place in every profile (same position, on or off as before), in its collections and category and as the winner of its file conflicts. When the profile is the one in the game, AFTERLIFE applies right away. UPDATE ALL and REPLACE ALL apply once at the end. The old version stays in the library, so a profile can go back to it: an update keeps the last 3 versions before the newest one and deletes only what is further back and what nothing uses.
 
-With *Change it only in the selected profile* in **Settings → Updates** only the selected profile gets the new version. The old one stays in the library as long as another profile uses it, and you can [choose the version for each profile](the-window.md#versions-and-profiles).
+With *Change it only in the selected profile* in **Settings → Updates** only the selected profile gets the new version. An update then deletes no old version at all, and you can [choose the version for each profile](the-window.md#versions-and-profiles).
 
 ## Collections
 

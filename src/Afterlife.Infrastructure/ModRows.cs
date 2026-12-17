@@ -79,17 +79,7 @@ public sealed class ModRows
     }
 
     /// <summary>Every version of a mod in the library (captured edits aside), the newest first.</summary>
-    public IReadOnlyList<PackageManifest> VersionsOf(string modId)
-    {
-        var rest = (_versions.GetValueOrDefault(modId) ?? []).ToList();
-        var sorted = new List<PackageManifest>();
-        while (ProfileUpdates.Newest(rest) is { } next)
-        {
-            sorted.Add(next);
-            rest.Remove(next);
-        }
-        return sorted;
-    }
+    public IReadOnlyList<PackageManifest> VersionsOf(string modId) => ProfileUpdates.NewestFirst(_versions.GetValueOrDefault(modId) ?? []);
 
     /// <summary>The given rows without CORE MODS, captured edits and removed mods: the load order the profile gets.</summary>
     public List<string> Ordered(IEnumerable<string> rowIds) =>

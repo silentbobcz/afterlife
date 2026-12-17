@@ -32,7 +32,9 @@ public sealed record SettingsActions(
     Action CheckAllMods,
     Func<SettingsVm, string, Task> MoveLibrary,
     Func<SettingsVm, Task> LoadLeftovers,
-    Func<SettingsVm, Task> DeleteLeftovers);
+    Func<SettingsVm, Task> DeleteLeftovers,
+    Func<SettingsVm, Task> LoadOldVersions,
+    Func<SettingsVm, Task> DeleteOldVersions);
 
 /// <summary>Settings in tabs: game and library, Nexus Mods, updates, display, kept files, diagnostics, FIXER.</summary>
 public sealed partial class SettingsVm : OverlayVm

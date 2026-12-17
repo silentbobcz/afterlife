@@ -371,6 +371,19 @@
                                 <TextBlock Style="{StaticResource CheckNote}" Text="{Binding UpdateProfileHint}" />
                             </StackPanel>
                         </Border>
+                        <!-- an update leaves old versions in the library; nothing deletes the unused ones but this button -->
+                        <Border Style="{StaticResource Group}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GroupLabel}" Text="OLD VERSIONS IN THE LIBRARY" />
+                                <TextBlock Style="{StaticResource Meta}" TextWrapping="Wrap" Text="{Binding OldVersionsHint}" />
+                                <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                    <TextBlock Style="{StaticResource Mono}" VerticalAlignment="Center" Text="{Binding OldVersionsSummary}" />
+                                    <Button Margin="16,0,0,0" Style="{StaticResource DangerButton}" Command="{Binding DeleteOldVersionsCommand}" Content="DELETE OLD VERSIONS…"
+                                            ToolTip="Shows the list once, then deletes these versions from the library"
+                                            Visibility="{Binding HasOldVersions, Converter={StaticResource BoolToVis}}" IsEnabled="{Binding Busy, Converter={StaticResource Not}}" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
                     </StackPanel>
 
                     <!-- 04 DISPLAY -->

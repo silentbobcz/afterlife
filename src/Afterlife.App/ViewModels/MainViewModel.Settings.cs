@@ -100,7 +100,7 @@ public sealed partial class MainViewModel
                 () => OpenGameFolder(), () => OpenInbox(), LoadStorageAsync, PurgeAsync, CopyDiagnostics, RemoveFromPcAsync, SetFixerAsync,
                 () => { Overlay = null; LinkGuessedModsCommand.Execute(null); }, SetVirtualizeList,
                 SetUpdateChecks, () => { Overlay = null; CheckUpdatesFullCommand.Execute(null); }, MoveLibraryAsync,
-                LoadLeftoversAsync, DeleteLeftoversAsync))
+                LoadLeftoversAsync, DeleteLeftoversAsync, LoadOldVersionsAsync, DeleteOldVersionsAsync))
         { CloseCommand = new RelayCommand(() => Overlay = null) };
         vm.SetFixerSilently(_fixerOn);
         vm.SetVirtualizeListSilently(VirtualizeList);
@@ -110,6 +110,7 @@ public sealed partial class MainViewModel
         Overlay = vm;
         vm.LoadStorageLater();
         vm.LoadLeftoversLater();
+        vm.LoadOldVersionsLater();
         if (vm.HasNexusKey) _ = CheckNexusAsync(vm);
     }
 

@@ -262,7 +262,7 @@ public class ModRowsTests
     }
 
     [Fact]
-    public void Old_versions_the_owner_keeps_are_not_asked_about_again()
+    public void Old_versions_nobody_needs_are_offered_for_deletion()
     {
         using var t = new TestEnv();
         var (_, old, neu, _) = Library(t);
@@ -276,15 +276,46 @@ public class ModRowsTests
         Assert.Empty(Ask(new HashSet<string> { old.PackageId }, null)); // in the game
         Assert.Empty(Ask(nothing, null, needed: true)); // in a collection
 
-        var ids = t.C.Store.GetPackages().Select(p => p.PackageId).ToList();
-        var stored = OldVersions.Keep(null, [old.PackageId], ids);
+        // a version an older release stored as kept is left alone; another old version is not
+        var stored = old.PackageId;
         Assert.Empty(Ask(nothing, stored));
-
-        // another old version is asked about, the kept one is not
         var third = t.C.Import(new ImportRequest(t.Zip("Mod3", (ModFile, "v3")), "Mod", "3.0", ExistingModId: old.ModId)).Package!;
         t.C.ReplaceVersion(neu.PackageId, third.PackageId);
         Assert.Equal(new[] { neu.PackageId }, Ask(nothing, stored).ToArray());
-        // what left the library leaves the stored list
-        Assert.Equal(new[] { neu.PackageId }, OldVersions.Read(OldVersions.Keep(stored, [neu.PackageId], [neu.PackageId, third.PackageId])).ToArray());
+    }
+
+    [Fact]
+    public void An_update_keeps_the_last_three_versions_before_the_newest()
+    {
+        using var t = new TestEnv();
+        var first = t.ImportZip("Mod", (ModFile, "v1"));
+        t.C.UpdateSelected(p => p.WithEntry(first.PackageId, true));
+        var ids = new List<string> { first.PackageId };
+        for (var i = 2; i <= 6; i++)
+        {
+            var next = t.C.Import(new ImportRequest(t.Zip("Mod" + i, (ModFile, "v" + i)), "Mod", i + ".0", ExistingModId: first.ModId)).Package!;
+            t.C.ReplaceVersion(ids[^1], next.PackageId);
+            ids.Add(next.PackageId);
+        }
+        // the import times of one test run can fall together: spread them, the oldest version first
+        var start = DateTimeOffset.UtcNow.AddDays(-10);
+        var packages = t.C.Store.GetPackages().Select(p => p with { ImportedAt = start.AddDays(ids.IndexOf(p.PackageId)) }).ToList();
+        var mod = new HashSet<string> { first.ModId };
+        string[] Surplus(IReadOnlySet<string> inGame, string? stored = null, bool needed = false, IReadOnlySet<string>? mods = null, int keep = OldVersions.KeptBack) =>
+            OldVersions.Surplus(packages, t.C.Profiles.ToList(), inGame, _ => needed, OldVersions.Read(stored), mods ?? mod, keep)
+                .Select(p => p.PackageId).OrderBy(ids.IndexOf).ToArray();
+        var nothing = new HashSet<string>();
+
+        // 6.0 is the newest and the profile's version; 5.0, 4.0 and 3.0 stay, 2.0 and 1.0 go
+        Assert.Equal(new[] { ids[0], ids[1] }, Surplus(nothing));
+        Assert.Equal(new[] { ids[0], ids[1], ids[2], ids[3], ids[4] }, Surplus(nothing, keep: 0));
+        Assert.Equal(new[] { ids[1] }, Surplus(new HashSet<string> { ids[0] })); // in the game
+        Assert.Empty(Surplus(nothing, needed: true)); // in a collection
+        Assert.Equal(new[] { ids[0] }, Surplus(nothing, stored: ids[1])); // kept by the owner in an older release
+        Assert.Empty(Surplus(nothing, mods: new HashSet<string>())); // only the mods that were updated are tidied
+
+        // a profile that went back to the oldest version keeps it, and it takes no place among the three
+        t.C.UseVersion(t.C.SelectedProfile.Id, ids[0]);
+        Assert.Equal(new[] { ids[1] }, Surplus(nothing));
     }
 }

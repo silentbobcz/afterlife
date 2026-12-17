@@ -72,35 +72,70 @@ public sealed partial class MainViewModel
         return pick;
     }
 
-    private bool _oldVersionsAsked;
+    /// <summary>
+    /// What an update takes out of the library. Nothing while updates change only the selected profile: every
+    /// version stays, for the other profiles and for going back. Otherwise the versions of the updated mods that
+    /// nobody needs and that are further back than <see cref="OldVersions.KeptBack"/> versions before the newest.
+    /// </summary>
+    private async Task<List<string>> SurplusVersionsAsync(IReadOnlyCollection<string> replacedIds, IReadOnlySet<string> inGame)
+    {
+        if (_overview is not { } o || AppSettings.Load().UpdateOnlyActiveProfile) return [];
+        var packages = o.Mods.Select(m => m.Package).ToList();
+        var mods = packages.Where(p => replacedIds.Contains(p.PackageId)).Select(p => p.ModId).ToHashSet(StringComparer.Ordinal);
+        if (mods.Count == 0) return [];
+        var (profiles, stored) = await _host.RunAsync(c => (c.Profiles, c.Store.GetMeta(OldVersions.KeptKey)));
+        return OldVersions.Surplus(packages, profiles, inGame, id => CollectionsOf(id).Count > 0, OldVersions.Read(stored), mods)
+            .Select(p => p.PackageId).ToList();
+    }
 
     /// <summary>
-    /// Once per session: older versions of a mod that is in the library in a newer version too, used by no profile, not in
-    /// the game and in no collection. Offers to delete them; the ones the user keeps are not asked about again.
+    /// Every older version of a mod the library also has in a newer one, used by no profile, not in the game and in
+    /// no collection: what DELETE OLD VERSIONS in Settings offers, the versions an update kept included.
     /// </summary>
-    private Task CheckOldVersionsAsync() => RunUiAsync(async () =>
+    private async Task<List<(PackageManifest Old, PackageManifest Newest)>> UnusedOldVersionsAsync()
     {
-        if (_overview is null || _oldVersionsAsked || Overlay is not null) return;
-        _oldVersionsAsked = true;
+        if (_overview is not { } o || !_host.IsOpen) return [];
         var profiles = await _host.RunAsync(c => c.Profiles);
-        var stored = await _host.RunAsync(c => c.Store.GetMeta(OldVersions.KeptKey));
-        var packages = _overview.Mods.Select(m => m.Package).ToList();
-        var old = OldVersions.Unused(packages, profiles, _overview.Mods.Where(m => m.InGame).Select(m => m.Package.PackageId).ToHashSet(StringComparer.Ordinal),
-            id => CollectionsOf(id).Count > 0, OldVersions.Read(stored));
+        var inGame = o.Mods.Where(m => m.InGame).Select(m => m.Package.PackageId).ToHashSet(StringComparer.Ordinal);
+        return OldVersions.Unused(o.Mods.Select(m => m.Package).ToList(), profiles, inGame, id => CollectionsOf(id).Count > 0, new HashSet<string>());
+    }
+
+    private async Task LoadOldVersionsAsync(SettingsVm vm)
+    {
+        try { vm.OldVersions = (await UnusedOldVersionsAsync()).Select(x => x.Old).ToList(); }
+        catch (Exception ex) when (IsExpected(ex)) { vm.OldVersions = []; }
+    }
+
+    private async Task DeleteOldVersionsAsync(SettingsVm vm)
+    {
+        // look again first: the question lists what is there now, not what was there when Settings opened
+        var old = await UnusedOldVersionsAsync();
+        vm.OldVersions = old.Select(x => x.Old).ToList();
         if (old.Count == 0) return;
         var one = old.Count == 1;
-        var ask = new ConfirmVm("OLD VERSIONS IN THE LIBRARY",
-            one ? "1 older version of a mod you have in a newer version is in the library, and no profile uses it. Delete it from the library? The game does not change. If you keep it, AFTERLIFE will not ask about this version again."
-                : $"{old.Count} older versions of mods you have in a newer version are in the library, and no profile uses them. Delete them from the library? The game does not change. If you keep them, AFTERLIFE will not ask about these versions again.",
-            "DELETE OLD VERSIONS", false, old.Select(x => $"{x.Old.ModName} {x.Old.Version}   (newer: {x.Newest.Version})").ToList()) { CancelLabel = "Keep them" };
-        var ok = await AskAsync(ask);
-        if (!ok && !ask.Dismissed) // Esc decides nothing: the question comes again next time
-            await _host.RunAsync(c => c.Store.SetMeta(OldVersions.KeptKey, OldVersions.Keep(stored, old.Select(x => x.Old.PackageId), packages.Select(p => p.PackageId))));
+        var lines = old.OrderBy(x => x.Old.ModName, StringComparer.CurrentCultureIgnoreCase)
+            .Select(x => $"{x.Old.ModName} {x.Old.Version}   (newest: {x.Newest.Version}) · {SettingsVm.Size(x.Old.Files.Sum(f => f.Size))}")
+            .Append($"Together {vm.OldVersionsSize}").ToList();
+        var ok = await AskAsync(new ConfirmVm("DELETE OLD VERSIONS?",
+            (one ? "This older version of a mod you have in a newer version is in the library, and no profile, collection or the game uses it. It is"
+                 : $"These {old.Count} older versions of mods you have in a newer version are in the library, and no profile, collection or the game uses them. They are")
+            + " deleted for good, so no profile can go back to " + (one ? "it" : "them") + " without a new download. The game and your profiles do not change.",
+            $"DELETE {Plural.Of(old.Count, "VERSION", "VERSIONS")}", danger: true, lines));
         if (!ok) return;
-        var r = await _host.RunAsync(c => c.DeleteFromLibrary(old.Select(x => x.Old.PackageId).ToList()));
-        await RefreshAsync();
-        Say($"Deleted {r.Deleted.Count} old {Plural.Word(r.Deleted.Count, "version")} from the library.", Tone.Ok);
-    });
+        try
+        {
+            var ids = old.Select(x => x.Old.PackageId).ToList();
+            var r = await _host.RunAsync(c => c.DeleteFromLibrary(ids));
+            await RefreshAsync();
+            var text = $"Deleted {Plural.Of(r.Deleted.Count, "old version")} from the library."
+                + (r.Kept.Count == 0 ? "" : $" {r.Kept.Count} stayed: {r.Kept[0].Name} ({r.Kept[0].Reason}).");
+            vm.Message = text;
+            vm.MessageTone = r.Kept.Count == 0 ? Tone.Ok : Tone.Warn;
+            Say(text, vm.MessageTone);
+        }
+        catch (Exception ex) when (IsExpected(ex)) { vm.Message = ex.Message; vm.MessageTone = Tone.Block; }
+        await LoadOldVersionsAsync(vm);
+    }
 
     private bool _duplicatesAsked;
 

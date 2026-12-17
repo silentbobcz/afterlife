@@ -55,7 +55,7 @@ public sealed partial class MainViewModel
         // nothing is deleted without an answer: a queue that must not stop adds the file beside the old one
         if (quiet) return new Arrival(null, name);
         var replace = await AskAsync(new ConfirmVm("NEWER VERSION, OR A FILE OF ITS OWN?",
-            $"{name ?? info.FileName} comes from the same Nexus page as {older.ModName} {older.Version}, and Nexus does not say whether it replaces it. Pages often carry files that belong side by side (a core file and its data, optional add-ons, variants). Put it in place of {older.ModName} {older.Version}? The game is updated and the old version is deleted from the library.",
+            $"{name ?? info.FileName} comes from the same Nexus page as {older.ModName} {older.Version}, and Nexus does not say whether it replaces it. Pages often carry files that belong side by side (a core file and its data, optional add-ons, variants). Put it in place of {older.ModName} {older.Version}? The game is updated and the old version stays in the library, so you can go back to it.",
             "REPLACE OLD VERSION", false, [$"{older.ModName} {older.Version}   → {info.Version ?? name ?? "new file"}"]) { CancelLabel = "Add as a separate mod" });
         return replace ? new Arrival(older, null) : new Arrival(null, name);
     }

@@ -103,6 +103,19 @@ public static class ProfileUpdates
         return ImportTime(other) > ImportTime(linked) ? other : linked;
     }
 
+    /// <summary>Versions of one mod from the newest to the oldest, by the rule of <see cref="Newest"/>.</summary>
+    public static List<PackageManifest> NewestFirst(IEnumerable<PackageManifest> versions)
+    {
+        var rest = versions.ToList();
+        var sorted = new List<PackageManifest>(rest.Count);
+        while (Newest(rest) is { } next)
+        {
+            sorted.Add(next);
+            rest.Remove(next);
+        }
+        return sorted;
+    }
+
     private static DateTimeOffset ImportTime(PackageManifest p) => p.ImportedAt ?? DateTimeOffset.MinValue;
 
     private static long? FileNumber(PackageManifest p) =>

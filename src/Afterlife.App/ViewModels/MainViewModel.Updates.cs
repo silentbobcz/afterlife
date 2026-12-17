@@ -343,7 +343,7 @@ public sealed partial class MainViewModel
             return;
         }
         var ok = await AskAsync(new ConfirmVm("UPDATE ALL · THROUGH THE WEBSITE",
-            $"Nexus lets free accounts download only on the website. AFTERLIFE opens the download page of each of the {list.Count} mods one after another: click Slow download there and the file comes into AFTERLIFE, replaces the old version, goes into the game and the old version is deleted. The next page opens as soon as the previous file has arrived.{UpdateScopeNote}",
+            $"Nexus lets free accounts download only on the website. AFTERLIFE opens the download page of each of the {list.Count} mods one after another: click Slow download there and the file comes into AFTERLIFE, replaces the old version and goes into the game; the old version stays in the library. The next page opens as soon as the previous file has arrived.{UpdateScopeNote}",
             "OPEN THE FIRST PAGE", false, list.Select(x => $"{x.ModName}   → {x.Update.Version ?? x.Update.Name}").ToList()));
         if (!ok) return;
         list = await UpdateFromLibraryFirstAsync(list);
@@ -416,7 +416,7 @@ public sealed partial class MainViewModel
     /// <summary>
     /// An update replaces the old version: the new one takes its place in every profile (or only in the selected
     /// one, <see cref="UpdateProfile"/>), collection and category, the game is updated at once (when the profile is
-    /// the one in the game) and the old version is deleted from the library unless another profile still uses it.
+    /// the one in the game). The old version stays in the library; only versions further back are deleted (<see cref="SurplusVersionsAsync"/>).
     /// In a batch (<see cref="_updateBatch"/>) the apply and the clean-up run once at the end.
     /// </summary>
     private async Task ReplaceOlderAsync(PackageManifest older, PackageManifest newer, bool quiet)
@@ -444,7 +444,7 @@ public sealed partial class MainViewModel
     /// <summary>True while Update all / Replace all runs: apply and clean-up wait for the end.</summary>
     private bool _updateBatch;
 
-    /// <summary>Puts the updates in the game (no extra question) and deletes the old versions from the library.</summary>
+    /// <summary>Puts the updates in the game (no extra question) and deletes the versions the library no longer keeps.</summary>
     private async Task FinishUpdatesAsync(bool quiet)
     {
         if (_replacedOld.Count == 0 || _overview is null) return;
@@ -461,20 +461,25 @@ public sealed partial class MainViewModel
         // an old version another profile still uses is that profile's mod: it stays, in the library and in the game
         var oldIds = replaced.Select(r => r.OldId).Distinct().ToList();
         var holders = await _host.RunAsync(c => oldIds.ToDictionary(id => id, id => c.ProfilesUsing(id), StringComparer.Ordinal));
-        var drop = oldIds.Where(id => !stillInGame.Contains(id) && holders[id].Count == 0).ToList();
+        // the old version stays as well, so a profile can go back to it; only versions further back leave the library
+        var drop = await SurplusVersionsAsync(oldIds, stillInGame);
         if (drop.Count > 0)
         {
             var r = await _host.RunAsync(c => c.DeleteFromLibrary(drop));
             await RefreshAsync();
+            if (r.Deleted.Count > 0)
+                lines.Add($"  · {Plural.Of(r.Deleted.Count, "version")} more than {OldVersions.KeptBack} versions back deleted from the library");
             if (r.Kept.Count > 0) lines.AddRange(r.Kept.Select(k => $"  · {k.Name}: old version kept ({k.Reason})"));
         }
         var stays = replaced.Where(r => holders[r.OldId].Count > 0).DistinctBy(r => r.OldId).ToList();
         var waiting = replaced.Count(r => stillInGame.Contains(r.OldId) && holders[r.OldId].Count == 0);
         if (quiet) return;
-        var gone = stays.Count == replaced.Count ? "" : "; the old version is deleted";
+        // a profile that went far back can update from a version that is itself past the ones the library keeps
+        var left = oldIds.Count(id => !drop.Contains(id));
+        var kept = left == 0 ? "" : $"; the old {Plural.Word(left, "version stays", "versions stay")} in the library";
         var head = waiting == 0
-            ? (deployed ? $"Updated and in the game{gone}:" : $"Updated in the profile{gone} (apply to put the profile in the game):")
-            : "Updated in the profile, but the game could not be changed now (see above). Apply again; the old version is deleted afterwards:";
+            ? (deployed ? $"Updated and in the game{kept}:" : $"Updated in the profile{kept} (apply to put the profile in the game):")
+            : "Updated in the profile, but the game could not be changed now (see above). Apply again:";
         lines.InsertRange(0, [head, .. replaced.Select(r => "  · " + r.Line)]);
         lines.AddRange(stays.Select(r => $"  · {r.OldLabel} stays in {ProfileNames(holders[r.OldId])}"));
         SayLines(lines, waiting == 0 ? Tone.Ok : Tone.Warn);
@@ -504,13 +509,13 @@ public sealed partial class MainViewModel
         {
             var (file, older, nexusId, version) = updates[0];
             replaceAll = await AskAsync(new ConfirmVm("NEWER VERSION OF A MOD YOU HAVE?",
-                $"{Path.GetFileName(file)} is a download of {older.ModName} (Nexus mod {nexusId}). Put it in place of {older.ModName} {older.Version}? The game is updated and the old version is deleted from the library.{UpdateScopeNote}",
+                $"{Path.GetFileName(file)} is a download of {older.ModName} (Nexus mod {nexusId}). Put it in place of {older.ModName} {older.Version}? The game is updated and the old version stays in the library, so you can go back to it.{UpdateScopeNote}",
                 "REPLACE OLD VERSION", false, [$"{older.ModName} {older.Version}   → {version ?? "new file"}"]) { CancelLabel = "Add as a separate mod" });
         }
         else
         {
             replaceAll = await AskAsync(new ConfirmVm($"NEWER VERSIONS OF {updates.Count} MODS YOU HAVE?",
-                $"{updates.Count} of the {files.Count} files are downloads of mods already in the library. Put each in place of the old version? The game is updated and the old versions are deleted from the library.{UpdateScopeNote} The other {Plural.Of(plain.Count, "file")} {Plural.Word(plain.Count, "is", "are")} imported as new {Plural.Word(plain.Count, "mod", "mods")} either way.",
+                $"{updates.Count} of the {files.Count} files are downloads of mods already in the library. Put each in place of the old version? The game is updated and the old versions stay in the library, so you can go back to them.{UpdateScopeNote} The other {Plural.Of(plain.Count, "file")} {Plural.Word(plain.Count, "is", "are")} imported as new {Plural.Word(plain.Count, "mod", "mods")} either way.",
                 $"REPLACE ALL ({updates.Count})", false,
                 updates.Select(u => $"{u.Older.ModName} {u.Older.Version}   → {u.Version ?? "new file"}   ({Path.GetFileName(u.File)})").ToList(),
                 linesTitle: "Replaced") { CancelLabel = "Add all as separate mods" });

@@ -19,7 +19,7 @@ What you may see after an import:
 - **FOMOD wizard** · the archive has an installer with options ([FOMOD installers and REDmods](#fomod-installers-and-redmods)).
 - **Newer version of a mod you have?** · the file is a newer download of a mod already in the library. **REPLACE OLD VERSION** puts it in place of the old one (see *Updates* in [Nexus Mods: key, downloads, updates](nexus-mods.md#nexus-mods-key-downloads-updates)); **Add as a separate mod** keeps both. Several such files dropped at once are shown as one list: **REPLACE ALL** or **Add all as separate mods**.
 - **Another version is on** · switching on a second version of a mod offers to switch the other one off (**SWITCH THE OTHER OFF**), to **Keep both**, or to **Cancel** (the new one stays off; Escape does the same). Rows show **2 VERSIONS ON** while both are on.
-- **Old versions in the library** · older versions left from updates made before 1.0.0-alpha.2, switched off everywhere, are offered for deletion once after start.
+- **Old versions in the library** · an update leaves the old version in the library, so a profile can go back to it. The ones nothing uses are deleted in **Settings → Updates → DELETE OLD VERSIONS** ([Versions and profiles](the-window.md#versions-and-profiles)).
 - **Duplicate mods in the library** · copies with exactly the same files (made by older AFTERLIFE versions) are found after start; **MERGE** keeps one with its place in profiles, collections, categories and the load order.
 - **Already in the library** · the archive has exactly the same files as a mod you have; no second copy is made, the existing mod is used.
 - **Not accepted** · the archive is damaged, empty, or its layout is unknown. The message says why.

@@ -99,7 +99,7 @@ Turn on *Open Mod Manager Download links in AFTERLIFE* in **Settings → Nexus M
 
 ## UPDATE only opens a web page
 
-That is how it works on a free Nexus account: Nexus does not allow direct API downloads without Premium. Click *Slow download* on the page that opened; AFTERLIFE replaces the old version, applies when the profile is in the game and deletes the old version from the library. See [Is it free?](#is-it-free-what-do-i-need-nexus-premium-for).
+That is how it works on a free Nexus account: Nexus does not allow direct API downloads without Premium. Click *Slow download* on the page that opened; AFTERLIFE replaces the old version and applies when the profile is in the game; the old version stays in the library, so you can go back to it. See [Is it free?](#is-it-free-what-do-i-need-nexus-premium-for).
 
 ## Input Loader shows CHANGED OUTSIDE
 

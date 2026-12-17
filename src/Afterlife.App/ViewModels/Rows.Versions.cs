@@ -68,7 +68,7 @@ public sealed partial class DetailsVm
         Versions = main.VersionItemsOf(Overview, () => VersionsOpen = false);
         VersionsFoot = $"Your choice changes only {main.SelectedProfileName}. No version is deleted.";
         OnlyVersionTip = main.HasOnlyVersion(Overview)
-            ? "The library has only this version. To keep the old version for other profiles, turn on Settings → 03 Updates → “Change it only in the selected profile” before you update. Otherwise an update replaces the version in every profile."
+            ? $"The library has only this version. After the next update the old one stays in the library (the last {Afterlife.Infrastructure.OldVersions.KeptBack} versions; every version with Settings → 03 Updates → “Change it only in the selected profile”), and you choose here which one this profile uses."
             : null;
         CanRemoveFromProfile = main.CanEditProfile && !IsRemoved && p.LayerOfModId is null;
         CanAddToProfile = main.CanEditProfile && IsRemoved;

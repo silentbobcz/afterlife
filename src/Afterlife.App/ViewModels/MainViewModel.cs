@@ -221,7 +221,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         catch (Exception ex) when (IsExpected(ex)) { }
         await StartFixerAsync();
         await CheckDuplicatesAsync();
-        await CheckOldVersionsAsync(); 
         await CheckNexusAsync(null);
         // An unreadable mod page must not cost the update check and its hourly timer.
         try { await FetchNexusInfoAsync(onlyMissing: true); }
