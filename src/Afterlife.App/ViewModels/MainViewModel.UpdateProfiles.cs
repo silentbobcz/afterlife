@@ -51,8 +51,11 @@ public sealed partial class MainViewModel
     /// </summary>
     private async Task<IReadOnlyList<string>?> UpdateTargetsAsync(PackageManifest older, PackageManifest newer)
     {
-        if (UpdateProfile() is not { } selected || _overview is not { } o) return null;
-        if (RunProfiles is { } answered) return answered;
+        if (_overview is not { } o) return null;
+        // the answer of a run holds whatever is selected when a file arrives; a profile deleted meanwhile drops out
+        if (RunProfiles is { } answered && AppSettings.Load().UpdateOnlyActiveProfile)
+            return answered.Where(id => o.ProfileStates.Any(p => p.Id == id)).ToList();
+        if (UpdateProfile() is not { } selected) return null;
         var packages = PackagesOf(o);
         var choices = ProfileUpdates.UpdateChoices(o.ProfileStates, selected.Id, [older.PackageId], packages);
         if (choices.Count == 0) return [selected.Id];

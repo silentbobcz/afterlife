@@ -534,7 +534,11 @@ public sealed partial class MainViewModel
         }
         if (!replaceAll) { plain.AddRange(updates.Select(u => u.File)); return plain; }
         // cancelled: these files are not imported at all, the rest comes in as new mods
-        if (!await AskRunProfilesAsync(updates.Select(u => u.Older.PackageId).Distinct().ToList())) return plain;
+        if (!await AskRunProfilesAsync(updates.Select(u => u.Older.PackageId).Distinct().ToList()))
+        {
+            Say($"Cancelled: {Plural.Of(updates.Count, "newer version")} not imported.", Tone.Info);
+            return plain;
+        }
 
         // all replacements first, then one apply and one clean-up
         _updateBatch = true;
