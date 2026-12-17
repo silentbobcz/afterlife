@@ -8,10 +8,11 @@ namespace Afterlife.App.ViewModels;
 /// <summary>Which profiles an update of a mod changes, and the old versions updates leave in the library.</summary>
 public sealed partial class SettingsVm
 {
-    /// <summary>An update changes only the selected profile; the others keep the old version until they are updated.</summary>
+    /// <summary>An update asks which of the profiles that use the mod get the new version; the others keep the old one until they are updated.</summary>
     [ObservableProperty] private bool _updateOnlyActiveProfile = AppSettings.Load().UpdateOnlyActiveProfile;
 
-    public string UpdateProfileHint => "On: the other profiles keep the old version, and UPDATE in such a profile takes the new version from the library, "
+    public string UpdateProfileHint => "On: when other profiles use the mod too, an update asks which of them get the new version; only the selected profile is ticked. "
+        + "The others keep the old version, and UPDATE in such a profile takes the new version from the library, "
         + "without a download. An update then deletes no old version at all. While Mods off is selected an update changes every profile. "
         + "You can choose the version for each profile in MOD DETAILS.";
 
@@ -26,7 +27,7 @@ public sealed partial class SettingsVm
         ? $"{Plural.Of(OldVersions.Count, "old version")} that nothing uses · {OldVersionsSize}"
         : "No old version that nothing uses.";
     public string OldVersionsHint => "After an update the old version stays in the library, so a profile can go back to it in MOD DETAILS: "
-        + $"the last {Afterlife.Infrastructure.OldVersions.KeptBack} versions before the newest one, or every version while “Change it only in the selected profile” is on. "
+        + $"the last {Afterlife.Infrastructure.OldVersions.KeptBack} versions before the newest one, or every version while “Ask which profiles get the new version” is on. "
         + "A version that a profile, a collection or the game uses is never deleted.";
 
     public void LoadOldVersionsLater() => _ = _a.LoadOldVersions(this);

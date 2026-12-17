@@ -2,7 +2,8 @@
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:Afterlife.App.ViewModels">
     <!-- The version a profile uses and taking a mod out of one profile: the mark and ADD in a row, the header of the
-         removed mods, the choice of version and the buttons in MOD DETAILS. The main window hosts each with one ContentControl. -->
+         removed mods, the choice of version and the buttons in MOD DETAILS (the main window hosts each with one
+         ContentControl), and the question which profiles an update changes. -->
 
     <!-- ===== Rows (DataContext: ModRowVm) ===== -->
     <ControlTemplate x:Key="VersionsMark" TargetType="ContentControl">
@@ -152,6 +153,30 @@
             </Popup>
         </Grid>
     </ControlTemplate>
+
+    <!-- ===== The question before an update: which profiles get the new version ===== -->
+    <DataTemplate DataType="{x:Type vm:UpdateProfilesVm}">
+        <StackPanel Width="460">
+            <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource T2}" Text="{Binding Message}" TextWrapping="Wrap" />
+            <ScrollViewer Margin="0,12,0,0" MaxHeight="320" VerticalScrollBarVisibility="Auto" Focusable="False">
+                <ItemsControl ItemsSource="{Binding Profiles}" Focusable="False">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:UpdateProfileVm}">
+                            <DockPanel Margin="0,0,0,8">
+                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Note}" VerticalAlignment="Center" Margin="12,0,6,0" />
+                                <CheckBox Style="{StaticResource PlainCheck}" IsChecked="{Binding IsChecked}" Content="{Binding Name}" AutomationProperties.Name="{Binding AccessibleName}" />
+                            </DockPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{Binding Foot}" TextWrapping="Wrap" />
+            <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{Binding ConfirmLabel}" />
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
 
     <!-- one profile above, everywhere below -->
     <ControlTemplate x:Key="DetailsFooter" TargetType="ContentControl">

@@ -44,7 +44,7 @@ With a few hundred mods the difference is one click instead of a few hundred. Pr
 
 An update replaces the old version completely: the new one takes its place in every profile (same position, on or off as before), in its collections and category and as the winner of its file conflicts. When the profile is the one in the game, AFTERLIFE applies right away. UPDATE ALL and REPLACE ALL apply once at the end. The old version stays in the library, so a profile can go back to it: an update keeps the last 3 versions before the newest one and deletes only what is further back and what nothing uses.
 
-With *Change it only in the selected profile* in **Settings → Updates** only the selected profile gets the new version. An update then deletes no old version at all, and you can [choose the version for each profile](the-window.md#versions-and-profiles).
+With *Ask which profiles get the new version* in **Settings → Updates** an update changes only the selected profile. When other profiles use the old version too, AFTERLIFE asks first: **WHICH PROFILES GET THE UPDATE?** lists them with the version each has, only the selected one is ticked, and the profiles you leave unticked keep the old version. UPDATE ALL and REPLACE ALL ask once for all their mods. An update then deletes no old version at all, and you can [choose the version for each profile](the-window.md#versions-and-profiles) later.
 
 ## Collections
 

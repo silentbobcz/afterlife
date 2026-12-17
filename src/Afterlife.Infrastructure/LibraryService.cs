@@ -104,15 +104,23 @@ public sealed class LibraryService
     /// must stay in the library while <see cref="ProfilesUsing"/> names any; collections follow once none is left.
     /// The change of one profile is <see cref="ProfileUpdates.Replace"/>, shared with <see cref="ProfileService.UseVersion"/>.
     /// </summary>
-    public void ReplaceVersion(string oldId, string newId, string? profileId = null)
+    public void ReplaceVersion(string oldId, string newId, string? profileId = null) =>
+        Replace(oldId, newId, profileId is null ? null : [profileId]);
+
+    /// <summary>
+    /// <see cref="ReplaceVersion"/> for the profiles the user chose: only they change, the others keep the old version.
+    /// </summary>
+    public void ReplaceVersionIn(string oldId, string newId, IReadOnlyCollection<string> profileIds) => Replace(oldId, newId, profileIds);
+
+    private void Replace(string oldId, string newId, IReadOnlyCollection<string>? profileIds)
     {
         if (Store.GetPackage(newId) is null) throw new InvalidOperationException($"unknown package {newId}");
-        var only = profileId is null ? null : Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
+        var only = profileIds?.Select(id => Store.GetProfile(id) ?? throw new InvalidOperationException($"unknown profile {id}")).ToList();
         ActivityLog.Write("update", $"{Store.GetPackage(oldId)?.ModName ?? oldId} [{oldId}] → [{newId}] "
-            + (only is null ? "in every profile and collection" : $"only in the profile {only.Name}"));
+            + (only is null ? "in every profile and collection" : $"only in the {Plural.Word(only.Count, "profile")} {string.Join(", ", only.Select(p => p.Name))}"));
         Store.InTransaction(() =>
         {
-            foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && (only is null || p.Id == only.Id)))
+            foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && (only is null || only.Any(x => x.Id == p.Id))))
                 if (ProfileUpdates.Replace(p, oldId, newId) is { } q) Store.SaveProfile(q);
             // a collection is shared by the profiles: it takes the new version when the last profile has let the old one go
             IReadOnlyList<string> still = only is null ? [] : ProfilesUsing(oldId);

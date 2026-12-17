@@ -367,7 +367,7 @@
                         <Border Style="{StaticResource Group}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource GroupLabel}" Text="WHEN A MOD IS UPDATED" />
-                                <CheckBox Style="{StaticResource PlainCheck}" IsChecked="{Binding UpdateOnlyActiveProfile}" Content="Change it only in the selected profile (off: in every profile)" />
+                                <CheckBox Style="{StaticResource PlainCheck}" IsChecked="{Binding UpdateOnlyActiveProfile}" Content="Ask which profiles get the new version (off: every profile)" />
                                 <TextBlock Style="{StaticResource CheckNote}" Text="{Binding UpdateProfileHint}" />
                             </StackPanel>
                         </Border>

@@ -4,19 +4,19 @@ using Afterlife.Infrastructure;
 namespace Afterlife.App.ViewModels;
 
 /// <summary>
-/// Updates that change only the selected profile (<see cref="AppSettings.UpdateOnlyActiveProfile"/>): the old
-/// version stays in the library, and a profile that uses it takes the new version later with UPDATE, without a
-/// second download.
+/// Updates that change only some profiles (<see cref="AppSettings.UpdateOnlyActiveProfile"/>; which ones is asked in
+/// MainViewModel.UpdateProfiles.cs): the old version stays in the library, and a profile that uses it takes the new
+/// version later with UPDATE, without a second download.
 /// </summary>
 public sealed partial class MainViewModel
 {
-    /// <summary>The profile an update changes when the setting is on; null = every profile (also while Mods off is selected).</summary>
+    /// <summary>The selected profile when the setting is on: an update changes it, and the others only when the user ticks them. Null = every profile changes (also while Mods off is selected).</summary>
     private ProfileState? UpdateProfile() =>
         AppSettings.Load().UpdateOnlyActiveProfile && _overview?.Status.Selected is { IsSystemModsOff: false } p ? p : null;
 
     /// <summary>A sentence for the questions before an update, so the answer is given knowing what changes.</summary>
     private string UpdateScopeNote => UpdateProfile() is { } p
-        ? $" Only the profile {p.Name} changes (Settings → UPDATES); the other profiles keep the version they have."
+        ? $" If another profile uses the old version too, you choose next which profiles get the new one; without that only {p.Name} changes."
         : "";
 
     /// <summary>The package the update leads to, when the library already has it (another profile was updated first).</summary>

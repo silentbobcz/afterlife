@@ -161,6 +161,20 @@ public static class ProfileUpdates
         older is null || (!asked && Versions(selected, older.ModId, packages).Count == 0);
 
     /// <summary>
+    /// The profiles the question before an update lists (<see cref="AppSettings.UpdateOnlyActiveProfile"/>): those
+    /// that use one of the old versions (<see cref="Uses"/>), the selected one first, the others by name. Empty when
+    /// there is nothing to choose: the selected profile uses none of them, or no other profile does. Then the
+    /// update changes the selected profile only, without a question.
+    /// </summary>
+    public static List<ProfileState> UpdateChoices(IEnumerable<ProfileState> profiles, string selectedId, IReadOnlyCollection<string> oldIds,
+        IReadOnlyDictionary<string, PackageManifest> packages)
+    {
+        var users = profiles.Where(p => !p.IsSystemModsOff && oldIds.Any(id => Uses(p, id, packages)))
+            .OrderBy(p => p.Id == selectedId ? 0 : 1).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        return users.Count > 1 && users[0].Id == selectedId ? users : [];
+    }
+
+    /// <summary>
     /// The ids of a new order that the profile lists afterwards, in that order: its own entries, and mods it does not
     /// have yet (they get an entry, off, so the order can hold their place). Left out: packages the library does not
     /// know, another version of a mod the profile already has a version of, and mods removed from the profile.

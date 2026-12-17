@@ -2,6 +2,10 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0-beta.13
+
+- **An update asks which profiles get it**: with *Ask which profiles get the new version* (Settings › 03 Updates, before: *Change it only in the selected profile*) an update of a mod that other profiles use too asks WHICH PROFILES GET THE UPDATE? Only the selected profile is ticked; the profiles left unticked keep the old version. UPDATE ALL and several dropped files ask once for all their mods.
+
 ## 1.0.0-beta.12
 
 - **A version for each profile**: the list shows one row per mod, with the version the selected profile uses. When the library has more versions, choose one in the drop-down under the name in MOD DETAILS or click 2 VERSIONS in the row; only the selected profile changes and no version is deleted.

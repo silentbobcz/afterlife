@@ -356,6 +356,7 @@ public sealed class InstallCoordinator : IDisposable
     public IReadOnlyList<IReadOnlyList<PackageManifest>> DuplicateGroups() => LibraryService.DuplicateGroups();
     public void AdoptDuplicates(string keepId, IReadOnlyCollection<string> others) => LibraryService.AdoptDuplicates(keepId, others);
     public void ReplaceVersion(string oldId, string newId, string? profileId = null) => LibraryService.ReplaceVersion(oldId, newId, profileId);
+    public void ReplaceVersionIn(string oldId, string newId, IReadOnlyCollection<string> profileIds) => LibraryService.ReplaceVersionIn(oldId, newId, profileIds);
     public IReadOnlyList<string> ProfilesUsing(string packageId) => LibraryService.ProfilesUsing(packageId);
     public void ReplaceInCollections(string oldId, string newId) => LibraryService.ReplaceInCollections(oldId, newId);
     public void RemoveFromLibrary(string packageId) => LibraryService.RemoveFromLibrary(packageId);

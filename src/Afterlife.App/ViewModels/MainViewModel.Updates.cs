@@ -305,7 +305,7 @@ public sealed partial class MainViewModel
         var ok = await AskAsync(new ConfirmVm("UPDATE ALL?",
             $"AFTERLIFE downloads {list.Count} newer {Plural.Word(list.Count, "version")} from Nexus Mods, puts {Plural.Word(list.Count, "it", "them")} in place of the old {Plural.Word(list.Count, "one", "ones")} (profiles, collections, categories), updates the game and deletes the old versions from the library.{UpdateScopeNote}",
             "UPDATE ALL", false, list.Select(x => $"{x.ModName}   → {x.Update.Version ?? x.Update.Name}").ToList()));
-        if (!ok) return;
+        if (!ok || !await AskRunProfilesAsync(list.Select(x => x.PackageId).ToList())) return;
         var failed = new List<string>();
         var notHere = new List<string>();
         _updateBatch = true;
@@ -345,7 +345,7 @@ public sealed partial class MainViewModel
         var ok = await AskAsync(new ConfirmVm("UPDATE ALL · THROUGH THE WEBSITE",
             $"Nexus lets free accounts download only on the website. AFTERLIFE opens the download page of each of the {list.Count} mods one after another: click Slow download there and the file comes into AFTERLIFE, replaces the old version and goes into the game; the old version stays in the library. The next page opens as soon as the previous file has arrived.{UpdateScopeNote}",
             "OPEN THE FIRST PAGE", false, list.Select(x => $"{x.ModName}   → {x.Update.Version ?? x.Update.Name}").ToList()));
-        if (!ok) return;
+        if (!ok || !await AskRunProfilesAsync(list.Select(x => x.PackageId).ToList())) return;
         list = await UpdateFromLibraryFirstAsync(list);
         if (list.Count == 0) return;
         foreach (var x in list) ExpectUpdate(x.PackageId, x.Update);
@@ -414,32 +414,43 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>
-    /// An update replaces the old version: the new one takes its place in every profile (or only in the selected
-    /// one, <see cref="UpdateProfile"/>), collection and category, the game is updated at once (when the profile is
+    /// An update replaces the old version: the new one takes its place in every profile (or only in the profiles
+    /// chosen for it, <see cref="UpdateTargetsAsync"/>), collection and category, the game is updated at once (when the profile is
     /// the one in the game). The old version stays in the library; only versions further back are deleted (<see cref="SurplusVersionsAsync"/>).
     /// In a batch (<see cref="_updateBatch"/>) the apply and the clean-up run once at the end.
     /// </summary>
     private async Task ReplaceOlderAsync(PackageManifest older, PackageManifest newer, bool quiet)
     {
         if (_overview is null) return;
-        var only = UpdateProfile();
-        var holders = await _host.RunAsync(c =>
+        var targets = await UpdateTargetsAsync(older, newer);
+        if (_overview is not { } o) return;
+        var where = UpdatedWhere(targets, older);
+        var here = targets is null || targets.Contains(o.Status.Selected.Id);
+        await _host.RunAsync(c =>
         {
-            c.ReplaceVersion(older.PackageId, newer.PackageId, only?.Id);
+            if (targets is null) c.ReplaceVersion(older.PackageId, newer.PackageId);
+            else if (targets.Count > 0) c.ReplaceVersionIn(older.PackageId, newer.PackageId, targets);
             return KeepOrEndOffer(c, older, newer);
         });
+        if (targets is { Count: 0 })
+        {
+            // the question was cancelled: the new version waits in the library, where every profile can choose it
+            await RefreshAsync();
+            if (!quiet) Say($"{newer.ModName} {newer.Version} is in the library, but no profile changed. To use it, click the VERSIONS mark in the row of the mod or the version in MOD DETAILS.", Tone.Info);
+            return;
+        }
         // the new version gets the category of the old one, or its place in NEW (a place it already has stays)
         var layout = _layout.IsNew(older.PackageId) ? _layout.AddNew([newer.PackageId]) : _layout;
         if (layout.CategoryIdOf(older.PackageId) is { } cat && layout.CategoryIdOf(newer.PackageId) is null) layout = layout.Assign([newer.PackageId], cat);
         if (!ReferenceEquals(layout, _layout)) await SaveLayoutAsync(layout);
-        _replacedOld.Add((older.PackageId, $"{older.ModName} {older.Version} → {newer.Version}", $"{older.ModName} {older.Version}"));
+        _replacedOld.Add((older.PackageId, $"{older.ModName} {older.Version} → {newer.Version}{where}", $"{older.ModName} {older.Version}", here));
         await RefreshAsync();
         if (_updateBatch) return;
         await FinishUpdatesAsync(quiet);
     }
 
-    /// <summary>Old versions replaced since the last <see cref="FinishUpdatesAsync"/>.</summary>
-    private readonly List<(string OldId, string Line, string OldLabel)> _replacedOld = [];
+    /// <summary>Old versions replaced since the last <see cref="FinishUpdatesAsync"/>; Here: the selected profile was one of those that changed.</summary>
+    private readonly List<(string OldId, string Line, string OldLabel, bool Here)> _replacedOld = [];
 
     /// <summary>True while Update all / Replace all runs: apply and clean-up wait for the end.</summary>
     private bool _updateBatch;
@@ -477,7 +488,8 @@ public sealed partial class MainViewModel
         // a profile that went far back can update from a version that is itself past the ones the library keeps
         var left = oldIds.Count(id => !drop.Contains(id));
         var kept = left == 0 ? "" : $"; the old {Plural.Word(left, "version stays", "versions stay")} in the library";
-        var head = waiting == 0
+        var head = !replaced.Any(r => r.Here) ? $"Updated in the other profiles{kept}; {SelectedProfileName} keeps its version:"
+            : waiting == 0
             ? (deployed ? $"Updated and in the game{kept}:" : $"Updated in the profile{kept} (apply to put the profile in the game):")
             : "Updated in the profile, but the game could not be changed now (see above). Apply again:";
         lines.InsertRange(0, [head, .. replaced.Select(r => "  · " + r.Line)]);
@@ -521,6 +533,8 @@ public sealed partial class MainViewModel
                 linesTitle: "Replaced") { CancelLabel = "Add all as separate mods" });
         }
         if (!replaceAll) { plain.AddRange(updates.Select(u => u.File)); return plain; }
+        // cancelled: these files are not imported at all, the rest comes in as new mods
+        if (!await AskRunProfilesAsync(updates.Select(u => u.Older.PackageId).Distinct().ToList())) return plain;
 
         // all replacements first, then one apply and one clean-up
         _updateBatch = true;
