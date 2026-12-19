@@ -1,15 +1,17 @@
-# AFTERLIFE user guide
+# AFTERLIFE 1.0.0 user guide
 
 This guide covers everything in AFTERLIFE (`AFTERLIFE.exe`), from the first run to removing it again. It is also on the web at [afterlife.silentbob.cz](https://afterlife.silentbob.cz); **Guide & website ↗** in the footer of the window opens it.
 
 1. **[Getting started](guide/getting-started.md)**\
-   What you need, the two editions, the first run and how AFTERLIFE updates itself.
+   What you need, the two editions, the first run and how to update AFTERLIFE.
    - [Before you start](guide/getting-started.md#before-you-start)
    - [First run](guide/getting-started.md#first-run)
    - [Updating AFTERLIFE](guide/getting-started.md#updating-afterlife)
 2. **[The window](guide/the-window.md)**\
    The parts of the window, the mod list, mod details, keys and mouse.
    - [The window](guide/the-window.md#the-window)
+   - [Tools](guide/the-window.md#tools)
+   - [Version locks](guide/the-window.md#version-locks)
    - [Mod details](guide/the-window.md#mod-details)
    - [Keyboard and mouse](guide/the-window.md#keyboard-and-mouse)
 3. **[Adding mods](guide/adding-mods.md)**\
@@ -22,6 +24,7 @@ This guide covers everything in AFTERLIFE (`AFTERLIFE.exe`), from the first run 
    - [Profiles](guide/apply-and-play.md#profiles)
    - [Apply changes: load to the deck](guide/apply-and-play.md#apply-changes-load-to-the-deck)
    - [Jack in: starting the game](guide/apply-and-play.md#jack-in-starting-the-game)
+   - [Script mods did not load](guide/apply-and-play.md#script-mods-did-not-load-redscript-error)
    - [Files changed outside AFTERLIFE](guide/apply-and-play.md#files-changed-outside-afterlife)
 5. **[Requirements, conflicts and load order](guide/conflicts-and-load-order.md)**\
    What a mod needs, core mods, which mod wins a file and the order archives load in.

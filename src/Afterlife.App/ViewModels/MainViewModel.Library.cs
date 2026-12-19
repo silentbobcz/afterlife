@@ -218,14 +218,14 @@ public sealed partial class MainViewModel
             dependents.Count == 0 ? null : dependents.Count == 1 ? "Switch off this mod too" : $"Switch off these {dependents.Count} mods too", true,
             "WHAT HAPPENS") { Pairs = DeleteLines(rows) };
         if (!await AskAsync(vm)) return;
-        if (dependents.Count > 0 && vm.OptionChecked) await _host.RunAsync(c => c.DeactivateEverywhere(dependents.Select(d => d.PackageId).ToList()));
+        var switchOff = vm.OptionChecked ? dependents : null;
 
         IsOperating = true;
         if (inGame > 0) BeginBreach($"PURGE · {subject}", rows.Sum(r => r.InstallMap.Count));
         try
         {
             var progress = DeployProgressSink();
-            var r = await _host.RunAsync(c => c.DeleteEverywhere(ids, progress));
+            var r = await _host.RunAsync(c => c.LibraryService.DeleteEverywhere(ids, progress, switchOff));
             if (inGame > 0) EndBreach(r.Kept.Count == 0, r.Kept.Count == 0 ? "removed from game" : "needs attention");
             if (r.Execution is not null && r.Kept.Count == 0) SetPhase(DeployPhase.Done, 0, 0);
             var report = new List<string>();
@@ -233,7 +233,7 @@ public sealed partial class MainViewModel
             report.AddRange(r.Deleted.GroupBy(n => n).Select(g => "  · " + g.Key + (g.Count() > 1 ? $" ({g.Count()} versions)" : "")));
             if (r.Kept.Count > 0) report.Add($"Not deleted ({r.Kept.Count}):");
             report.AddRange(r.Kept.Select(k => $"  · {k.Name}: {k.Reason}"));
-            if (dependents.Count > 0 && vm.OptionChecked) report.Add($"Switched off {Plural.Of(dependents.Count, "mod")} that needed it.");
+            if (r.SwitchedOff > 0) report.Add($"Switched off {Plural.Of(r.SwitchedOff, "mod")} that needed it.");
             if (r.Leftovers > 0) report.Add($"{Plural.Of(r.Leftovers, "file")} the deleted mods had created themselves (logs, settings) moved to Removed.");
             if (r.Kept.Count == 0) report.AddRange(await CleanLeftoversAsync(caps));
             SayLines(report, r.Kept.Count > 0 ? Tone.Warn : Tone.Ok);

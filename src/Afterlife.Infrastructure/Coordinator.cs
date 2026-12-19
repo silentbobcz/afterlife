@@ -142,6 +142,7 @@ public sealed record DeleteOutcome(IReadOnlyList<string> Deleted, IReadOnlyList<
 {
     /// <summary>Files the deleted mods had created themselves, moved to Removed.</summary>
     public int Leftovers { get; init; }
+    public int SwitchedOff { get; init; }
 }
 
 public sealed record Dependent(string PackageId, string Name, IReadOnlyList<string> Needs, IReadOnlyList<string> Profiles, bool InGame);

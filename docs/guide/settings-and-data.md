@@ -21,7 +21,7 @@ The settings have tabs on the left and the chosen tab on the right. They open on
 - **In game now** or **Selected profile after apply**,
 - **Copy** to the clipboard, or save as **.txt** or **.csv**.
 
-Attach it to bug reports, or use it to find the mod that breaks something (switch half of them off, test, repeat).
+Attach it to a bug report or keep a record of what you tested with [Crash Hunter](troubleshooting.md#crash-hunter).
 
 EXPORT LIST is a report and cannot be loaded back. To save the load order and load it again (a backup, another PC), use **EXPORT ORDER** and **IMPORT ORDER** ([Save and load the order (EXPORT ORDER, IMPORT ORDER)](conflicts-and-load-order.md#save-and-load-the-order-export-order-import-order)).
 
@@ -31,11 +31,13 @@ EXPORT LIST is a report and cannot be loaded back. To save the load order and lo
 |---|---|
 | Settings | `%APPDATA%\AFTERLIFE` |
 | Library (default) | `%LOCALAPPDATA%\AFTERLIFE\Library`, or the folder you chose. A folder named `AFTERLIFE Library` next to `AFTERLIFE.exe` is used automatically (portable use); a copy from the zip suggests that place on first run, an installed copy the default. |
-| Inside the library | `afterlife.db` (database), `packages` (mods), `downloads`, `removed`, `staging`, `backups`, `locks`, `cache/images`, `exports` (the order saved before each IMPORT ORDER), and `fixer` once the FIXER drop box was switched on |
+| Inside the library | `afterlife.db` (including profiles, version locks and restore points), `packages` (mods), `downloads`, `removed`, `staging`, `backups`, `locks`, `cache/images`, `exports` (the order saved before each IMPORT ORDER), and `fixer` once the FIXER drop box was switched on |
 | Logs | `%LOCALAPPDATA%\AFTERLIFE\logs` |
 | Nexus key | encrypted with Windows DPAPI for your user, in the settings folder |
 
 ## Removing AFTERLIFE
+
+Keep a separate backup of your library before removing it. [Restore points](troubleshooting.md#restore-points) rely on packages in this library and cannot recover it after deletion.
 
 1. Apply **Mods off** if you want the game without AFTERLIFE's mods.
 2. **Settings → Remove AFTERLIFE from this PC…**: gives `nxm://` links back to the previous app, deletes the saved key and the settings, and the library too if you tick it.

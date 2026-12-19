@@ -13,9 +13,16 @@
             <Button.Template>
                 <ControlTemplate TargetType="Button">
                     <Border Background="Transparent">
-                        <TextBlock x:Name="MarkText" Style="{StaticResource MonoLabel}" Text="{Binding VersionsText}" />
+                        <StackPanel Orientation="Horizontal">
+                            <Path Data="M1 7 H12 V15 H1 Z M6.5 9 V12 M3 7 V4.5 A3.5 3.5 0 0 1 10 4.5 V7" Height="11" Width="9" Margin="0,0,4,0"
+                                  Stroke="{StaticResource Y}" StrokeThickness="1" Stretch="Uniform" Visibility="{Binding IsVersionLocked, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock x:Name="MarkText" Style="{StaticResource MonoLabel}" Text="{Binding VersionsText}" />
+                        </StackPanel>
                     </Border>
                     <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsVersionLocked}" Value="True">
+                            <Setter TargetName="MarkText" Property="Foreground" Value="{StaticResource Y}" />
+                        </DataTrigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="MarkText" Property="Foreground" Value="{StaticResource C}" />
                         </Trigger>
@@ -131,13 +138,18 @@
     <!-- the line under the name: plain text, or a button with the version when there is something to choose -->
     <ControlTemplate x:Key="VersionPicker" TargetType="ContentControl">
         <Grid>
-            <TextBlock Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Subtitle}" ToolTip="{Binding OnlyVersionTip}"
-                       Visibility="{Binding HasVersionChoice, Converter={StaticResource InverseBoolToVis}}" />
-            <WrapPanel Margin="0,2,0,0" Visibility="{Binding HasVersionChoice, Converter={StaticResource BoolToVis}}">
+            <StackPanel Margin="0,2,0,0">
+              <DockPanel LastChildFill="True">
+                <Button DockPanel.Dock="Right" Style="{StaticResource SmallAccentButton}" Content="{Binding LockLabel}" ToolTip="{Binding LockTip}"
+                        Command="{Binding ChangeLockCommand}" Visibility="{Binding CanLockVersion, Converter={StaticResource BoolToVis}}" />
+                <TextBlock Style="{StaticResource Mono}" Text="{Binding PlainVersion}" Foreground="{StaticResource T}" TextWrapping="Wrap" VerticalAlignment="Center"
+                           ToolTip="{Binding OnlyVersionTip}" Visibility="{Binding HasVersionChoice, Converter={StaticResource InverseBoolToVis}}" />
                 <ToggleButton x:Name="Pick" Style="{StaticResource VersionPick}" Margin="0,0,8,0" IsChecked="{Binding VersionsOpen, Mode=TwoWay}" Content="{Binding VersionLabel}"
+                              HorizontalAlignment="Left" Visibility="{Binding HasVersionChoice, Converter={StaticResource BoolToVis}}"
                               ToolTip="Choose the version of this mod for the selected profile" AutomationProperties.Name="Version for this profile" />
-                <TextBlock Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding SubtitleRest}" VerticalAlignment="Center" />
-            </WrapPanel>
+              </DockPanel>
+              <TextBlock Margin="0,4,0,0" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding SubtitleRest}" TextWrapping="Wrap" />
+            </StackPanel>
             <Popup PlacementTarget="{Binding ElementName=Pick}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True"
                    IsOpen="{Binding VersionsOpen, Mode=TwoWay}">
                 <Border Width="320" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1">
@@ -178,6 +190,53 @@
                 <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" />
                 <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{Binding ConfirmLabel}" />
             </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+
+    <DataTemplate DataType="{x:Type vm:VersionLocksVm}">
+        <StackPanel Width="542" IsEnabled="{Binding Saving, Converter={StaticResource Not}}">
+            <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap">
+                <Run Text="Unlock a mod to allow updates in " /><Run Text="{Binding Profile, Mode=OneWay}" Foreground="{StaticResource C}" /><Run Text="." />
+                <LineBreak /><Run Text="Unlocking keeps the current version until you choose to update." />
+            </TextBlock>
+            <TextBlock Margin="10,18,0,6" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding CountLabel}" />
+            <Border BorderBrush="{StaticResource Line2}" BorderThickness="0,1,0,0" Background="{StaticResource Bg3}">
+                <Grid>
+                    <TextBlock Style="{StaticResource Body}" Margin="12,20" HorizontalAlignment="Center" Text="No locked versions in this profile."
+                               Visibility="{Binding Empty, Converter={StaticResource BoolToVis}}" />
+                    <ScrollViewer MaxHeight="310" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding Rows}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="12,10" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="24" /><ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="108" /><ColumnDefinition Width="100" />
+                                            </Grid.ColumnDefinitions>
+                                            <Path Stroke="{StaticResource Y}" StrokeThickness="1.5" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                  Data="M1 7 H12 V15 H1 Z M6.5 9 V12 M3 7 V4.5 A3.5 3.5 0 0 1 10 4.5 V7" />
+                                            <TextBlock Grid.Column="1" Style="{StaticResource Body}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                       Text="{Binding Name}" ToolTip="{Binding Name}" TextWrapping="Wrap" Margin="0,0,8,0" />
+                                            <TextBlock Grid.Column="2" Style="{StaticResource Mono}" VerticalAlignment="Center" Margin="0,0,8,0"
+                                                       Text="{Binding Version}" TextWrapping="Wrap" />
+                                            <Button Grid.Column="3" Style="{StaticResource SmallAccentButton}" Content="UNLOCK" MinHeight="30"
+                                                    AutomationProperties.Name="{Binding Name, StringFormat='Unlock {0}'}" CommandParameter="{Binding}"
+                                                    Command="{Binding DataContext.UnlockCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+            <DockPanel Margin="0,18,0,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding CloseCommand}" Content="DONE" MinWidth="100" />
+                <Button DockPanel.Dock="Right" Margin="8,0,16,0" Style="{StaticResource LinkButton}" Content="UNDO" Command="{Binding UndoCommand}"
+                        Visibility="{Binding Last, Converter={StaticResource NullToVis}}" />
+                <TextBlock Style="{StaticResource Meta}" TextWrapping="Wrap" Text="{Binding Message}" VerticalAlignment="Center" />
+            </DockPanel>
         </StackPanel>
     </DataTemplate>
 

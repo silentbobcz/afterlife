@@ -21,7 +21,7 @@ What you may see after an import:
 - **Another version is on** · switching on a second version of a mod offers to switch the other one off (**SWITCH THE OTHER OFF**), to **Keep both**, or to **Cancel** (the new one stays off; Escape does the same). Rows show **2 VERSIONS ON** while both are on.
 - **Old versions in the library** · an update leaves the old version in the library, so a profile can go back to it. The ones nothing uses are deleted in **Settings → Updates → DELETE OLD VERSIONS** ([Versions and profiles](the-window.md#versions-and-profiles)).
 - **Duplicate mods in the library** · copies with exactly the same files (made by older AFTERLIFE versions) are found after start; **MERGE** keeps one with its place in profiles, collections, categories and the load order.
-- **Already in the library** · the archive has exactly the same files as a mod you have; no second copy is made, the existing mod is used.
+- **Already in the library** · AFTERLIFE reuses the matching package. A matching archive can repair missing or damaged files. To check the entire library, use [Library Doctor](troubleshooting.md#library-doctor).
 - **Not accepted** · the archive is damaged, empty, or its layout is unknown. The message says why.
 
 **Mods added from files find their Nexus page** (full edition, needs a key). A mod you add from an archive on disk is linked to its page on Nexus Mods when Nexus confirms it, first by the checksum of the archive, then by its file name. From then on it shows its description, picture, requirements and updates like a mod that came through Mod Manager Download. A mod Nexus does not confirm is left as it is; AFTERLIFE never guesses from the name. **Link all unlinked mods…** in the mod details and in **Settings → Nexus Mods** does the same for every mod already in the library: one list of what Nexus confirmed, one question.
@@ -34,7 +34,7 @@ What you may see after an import:
 
 ## Scan manual mods
 
-The card on the left shows how many files in the mod folders AFTERLIFE does not manage, by folder (archive, redscript, tweaks, CET, RED4ext, REDmod, other). **Scan manual mods** opens the list:
+Open **TOOLS → SCAN MANUAL MODS** above **Settings** on the left. When AFTERLIFE finds manual mods, a count and a shortcut appear below **TOOLS**. The scan lists files in the game’s mod folders that AFTERLIFE does not manage.
 
 - mods installed by hand, grouped by name and folder, core mods marked,
 - **RESCAN** reads the folders again,

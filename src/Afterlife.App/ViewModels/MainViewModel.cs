@@ -45,9 +45,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     /// <summary>Core table in the header (installed and missing base mods).</summary>
     public ObservableList<CoreModVm> CoreMods { get; } = new();
 
-    /// <summary>Folders the scan looks at, with the number of files AFTERLIFE did not install.</summary>
-    [ObservableProperty] private IReadOnlyList<Controls.ScanFolder> _scanFolders = ScanFoldersOf([]);
-
     public static readonly (string Prefix, string Label, string Short)[] ScanBuckets =
     {
         ("archive/pc/mod/", "archive/pc/mod", "ARC"),
@@ -93,7 +90,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string? _gameVersion;
 
-    [ObservableProperty] private int _detectedCount;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasManualMods))] private int _detectedCount;
+    public bool HasManualMods => DetectedCount > 0;
 
     [ObservableProperty] private bool _isDragOver;
 
@@ -152,7 +150,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private string _launchHint = "";
 
-    [ObservableProperty] private int _inboxCount;
 
     [ObservableProperty] private bool _isModsOff;
 
@@ -444,8 +441,6 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 return new CoreModVm(c, row?.Overview.Update, row?.Overview.Update is null ? null : new AsyncRelayCommand(() => UpdateModAsync(row!.PackageId)));
             }));
             OrderIsCustom = o.OrderIsCustom;
-            InboxCount = o.Unmanaged.Count;
-            ScanFolders = ScanFoldersOf(o.Unmanaged.Select(u => u.Path));
             DetectedCount = o.Detected.Count(d => d.Removable);
             if (Overlay is InboxVm inbox) inbox.Update(o);
 

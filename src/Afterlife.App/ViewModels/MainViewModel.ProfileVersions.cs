@@ -89,9 +89,9 @@ public sealed partial class MainViewModel
             }
             if (_overview?.Status.Selected.IsLocked(p.ModId) == true)
             {
-                text = text is null ? "LOCKED" : "LOCKED · " + text;
-                tip = "This profile keeps its version. Click to manage VERSION LOCKS.";
-                r.SetVersions(text, tip, new AsyncRelayCommand(VersionLocksAsync), null);
+                text = "LOCKED";
+                tip = $"Unlock {p.ModName} in {SelectedProfileName}. The installed version stays in place.";
+                r.SetVersions(text, tip, new AsyncRelayCommand(() => SetVersionLockAsync(p, false)), null, locked: true);
                 continue;
             }
             r.SetVersions(text, tip, text is null ? null : new RelayCommand(() => OpenVersions(row)),

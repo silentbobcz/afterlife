@@ -4,10 +4,12 @@ All notable changes. Versions follow [semantic versioning](https://semver.org/);
 
 ## 1.0.0
 
+- Open **TOOLS** in the sidebar for Scan Manual Mods, Library Doctor, Restore Points, Version Locks, Crash Hunter and redscript error analysis. **COMPARE** sits next to **PROFILES**.
+- Choose **LOCK VERSION** in Mod Details. In **TOOLS → VERSION LOCKS**, each locked mod has an **UNLOCK** button. Unlocking leaves the installed version alone. **UNDO** restores the last lock while the dialog is open.
 - **Library Doctor** checks packages and repairs matching files from archives. Deployment checks source files before writing, remembers changes even when no file moves, protects an original modlist and keeps interrupted recovery available. Invalid scan paths no longer stop the scan.
 - **Version Locks** keep a mod at the chosen version per profile. Updates track exact files, selected profiles and skipped downloads. Collection revisions verify replacements before switching and preserve other profiles. Separate add-ons on the same page stay independent.
 - **Restore Points** protect working versions and show how much space they occupy. **Compare Profiles** previews selected differences in a new copy. Both leave the original profiles intact.
-- **Crash Hunter** tests groups of mods with their requirements in a separate profile. Interrupted library moves verify copied files before resuming or undoing. FIXER respects ownership and profile choices. Duplicate cleanup preserves rules and protected versions. Deleting a mod keeps unrelated version changes pending.
+- **Crash Hunter** tests groups of mods with their requirements in a separate profile. Interrupted library moves verify copied files before resuming or undoing. FIXER respects ownership and profile choices. Duplicate cleanup preserves rules and protected versions. Deleting a mod keeps unrelated version changes pending. Locked dependencies keep their dependents enabled when deletion is blocked. Changing a lock preserves restored archive order.
 
 ## 1.0.0-beta.13
 

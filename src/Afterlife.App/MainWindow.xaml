@@ -452,7 +452,11 @@
                 <c:CutBorder Style="{StaticResource Panel}">
                     <DockPanel LastChildFill="True">
                         <StackPanel DockPanel.Dock="Top">
-                            <TextBlock Style="{StaticResource PanelTitle}" Text="PROFILES" fx:Fx.Decode="True" />
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource SmallAccentButton}" Command="{Binding OpenCompareCommand}"
+                                        Content="⇄  COMPARE" ToolTip="Compare the selected profile with another profile" AutomationProperties.Name="Compare profiles" />
+                                <TextBlock Style="{StaticResource PanelTitle}" Text="PROFILES" fx:Fx.Decode="True" VerticalAlignment="Center" />
+                            </DockPanel>
                             <TextBlock Margin="0,4,0,14" Style="{StaticResource Meta}" Text="Choose what runs in the game" />
                         </StackPanel>
 
@@ -478,35 +482,7 @@
                                     </Grid>
                                 </c:CutBorder>
                             </Button>
-                            <!-- Scan manual mods with a folder sweep -->
-                            <Button Style="{StaticResource LinkButton}" Command="{Binding OpenInboxCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                    AutomationProperties.Name="Scan manual mods">
-                                <c:CutBorder Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" AccentBrush="{StaticResource C}" CutTopLeft="False" CutTopRight="True" Cut="8" Padding="12,9">
-                                    <Grid>
-                                        <Grid.RowDefinitions>
-                                            <RowDefinition Height="Auto" />
-                                            <RowDefinition Height="Auto" />
-                                        </Grid.RowDefinitions>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel>
-                                                <TextBlock Foreground="{StaticResource T}" FontSize="14" FontWeight="SemiBold" Text="Scan manual mods" />
-                                                <TextBlock Foreground="{StaticResource T2}" FontSize="12">
-                                                    <Run Text="{Binding DetectedCount, Mode=OneWay}" /><Run Text=" found · " /><Run Text="{Binding InboxCount, Mode=OneWay}" /><Run Text=" files" />
-                                                </TextBlock>
-                                            </StackPanel>
-                                            <Border Grid.Column="1" BorderBrush="{StaticResource O}" BorderThickness="1" Padding="7,1" MinWidth="24" VerticalAlignment="Center">
-                                                <TextBlock Style="{StaticResource Mono}" Foreground="{StaticResource O}" FontWeight="Bold" HorizontalAlignment="Center" Text="{Binding DetectedCount}" />
-                                            </Border>
-                                        </Grid>
-                                        <fx:FolderScan Grid.Row="1" Margin="0,8,0,0" Compact="True" Folders="{Binding ScanFolders}"
-                                                       Running="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Button}}" />
-                                    </Grid>
-                                </c:CutBorder>
-                            </Button>
+                            <ContentControl Template="{StaticResource ToolsMenu}" Focusable="False" IsTabStop="False" />
                             <!-- settings are a clear button, not a footer link -->
                             <Button Margin="0,10,0,0" Style="{StaticResource AccentButton}" MinHeight="40" HorizontalAlignment="Stretch" Command="{Binding OpenSettingsCommand}"
                                     AutomationProperties.Name="Settings: game folder, library, Nexus Mods key">
@@ -1010,7 +986,7 @@
                                 <Button Style="{StaticResource SmallAccentButton}" Command="{Binding UpdateAllCommand}" Content="{Binding UpdateAllLabel}"
                                         Visibility="{Binding CanUpdateAll, Converter={StaticResource BoolToVis}}" ToolTip="Put every newer version in the profile instead of the old one: Premium downloads directly, other accounts get the download pages one after another" />
                                 <!-- EXPORT LIST, EXPORT ORDER, IMPORT ORDER and RESET ORDER live in one menu (Views/ToolsMenu.xaml) -->
-                                <ContentControl Template="{StaticResource ToolsMenu}" Focusable="False" IsTabStop="False" />
+                                <ContentControl Template="{StaticResource ListMenu}" Focusable="False" IsTabStop="False" />
                                 </WrapPanel>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

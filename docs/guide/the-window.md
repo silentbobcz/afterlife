@@ -5,8 +5,8 @@
 | Area | What it shows |
 |---|---|
 | **Header, top right** | Game version and build, and the core mods table: version and source of each framework (AFTERLIFE, manual, in library, missing). **GET ›** opens the Nexus page of a missing one. |
-| **Profiles (left)** | Your profiles. The one in the game is marked **DEPLOYED**; if it has changes you have not applied yet it shows **PENDING**. |
-| **Download history, Scan manual mods, Settings (left)** | Cards that open their own windows. |
+| **PROFILES (left)** | **DEPLOYED** marks the profile in the game. **PENDING** means it has unapplied changes. Select one of your profiles and click [COMPARE](troubleshooting.md#compare-profiles) to choose a second one. |
+| **Download history, TOOLS, Settings (left)** | **TOOLS** is just above **Settings**. When the scan finds manual mods, a count and a shortcut appear below **TOOLS**. |
 | **JACK IN (left, bottom)** | Starts the game. Above it, a line tells you whether the game matches the selected profile. |
 | **Filters (between the profiles and the list)** | Filter the list by state, by what needs attention, by block and by tag. Open, collapsed to a strip, or hidden. |
 | **Mod library (middle)** | Every mod in the library, in blocks: **CORE MODS** (yellow), each **COLLECTION** (cyan) and **MODS** (grey). |
@@ -44,7 +44,11 @@ The list is split into blocks, each with its own icon in its colour: **CORE MODS
 
 Below the list: **REFRESH** (F5) reads the game folder and the library again, **CHECK UPDATES** asks Nexus now, **UPDATE ALL** (see [Updates](nexus-mods.md#updates)), the **LIST & ORDER** menu with **EXPORT LIST** ([Export the mod list](settings-and-data.md#export-the-mod-list)), **EXPORT ORDER**, **IMPORT ORDER** and **RESET ORDER**, then **PREVIEW** and **APPLY CHANGES**. The **GUIDE** tab next to CORE MODS explains columns, colours and marks; **SHOW EVERYTHING** opens the rest.
 
-**LIST & ORDER** also opens [Library Doctor, Restore Points, Crash Hunter and Compare Profiles](troubleshooting.md) and [Version Locks](nexus-mods.md#what-an-update-does). Click a **LOCKED** mark to change locks in this profile.
+### Tools
+
+**TOOLS** on the left opens [Scan manual mods](adding-mods.md#scan-manual-mods), [Library Doctor](troubleshooting.md#library-doctor), [Restore Points](troubleshooting.md#restore-points), [Version Locks](#version-locks), [Crash Hunter](troubleshooting.md#crash-hunter) and [Analyze redscript error](apply-and-play.md#script-mods-did-not-load-redscript-error).
+
+![Tools menu with six library and troubleshooting commands](../../site/screenshots/tools-360x356.png)
 
 ## Mod details
 
@@ -54,7 +58,7 @@ Below the list: **REFRESH** (F5) reads the game folder and the library again, **
 - **Files** · every file grouped by folder; click a folder to open it in the game (or in the library when the mod is not deployed).
 - **Requirements** · see the next section.
 - **Conflicts** · see [Conflicts and load order](conflicts-and-load-order.md#conflicts-and-load-order).
-- **View files** opens the library copy; **REMOVE FROM THIS PROFILE** takes the mod out of the selected profile only; **DELETE EVERYWHERE** switches the mod off in every profile, takes it out of the game and deletes it from the library with all its versions (it asks first and lists the versions and the mods that need it).
+- **View files** opens the library copy. **REMOVE FROM THIS PROFILE** affects only the selected profile. **DELETE EVERYWHERE** targets all versions across profiles, including those in the game. Review the affected versions and dependent mods before confirming. Packages protected by a restore point or an active Crash Hunter test stay in the library.
 
 ## Versions and profiles
 
@@ -64,7 +68,15 @@ The list has one row for each mod, with the version the selected profile uses. A
 
 **Remove a mod from one profile.** **REMOVE FROM THIS PROFILE** leaves the mod in the library and in your other profiles. If it is in the game, APPLY CHANGES takes it out. The mod moves to **NOT IN THIS PROFILE**, a folded section at the end of the list, which is there only while the profile has such mods. **ADD** brings the mod back, switched off. It stays out until you do that: switching on a block, importing an order or adding or updating a collection does not bring it back.
 
-**Old versions nobody uses.** They only take space. **Settings → Updates → OLD VERSIONS IN THE LIBRARY** shows how many there are and how much space they take; **DELETE OLD VERSIONS** lists them once and deletes them. A version that a profile, a collection or the game uses is never deleted.
+**Cleaning up old versions.** **Settings → Updates → OLD VERSIONS IN THE LIBRARY** shows the space taken by unused versions. **DELETE OLD VERSIONS** lets you review the list before confirming. Cleanup skips packages needed by profiles, the game, collections, restore points or an active Crash Hunter test.
+
+### Version locks
+
+Select a profile and open **MOD DETAILS** for a mod in it. Click **LOCK VERSION** beside the version to keep it during updates. The row now shows **LOCKED**. Other profiles can still update the same mod. Click **LOCKED** in the row or **UNLOCK** in the details to allow updates again.
+
+**TOOLS → VERSION LOCKS** lists only the locked mods in the selected profile. **UNLOCK** takes effect immediately. **UNDO** reverses the last unlock in this dialog.
+
+![Version Locks showing an Unlock button for each locked mod in a sample profile](../../site/screenshots/version-locks-594x358.png)
 
 ## Keyboard and mouse
 

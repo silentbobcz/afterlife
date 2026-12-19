@@ -14,30 +14,36 @@
 
 ---
 
-> **Wake up, choom.** Your mod folder's a flatlined mess and the game's one bad archive away from a crash at the loading screen.
-> AFTERLIFE keeps your chrome on ice in its own library and only jacks into Night City what you **load to the deck**.
-> Every write gets logged, every file gets checked, and if the power dies mid-install it finishes the job or rolls you back. No ripperdoc needed.
-> One profile for the street-kid run, one for the photo-mode tourist, one with nothing at all. Flip between them without reinstalling a single file.
-> No telemetry, no corpo strings attached. Free, open source, MIT. Preem.
+# AFTERLIFE 1.0.0
 
-## Status
+Keep one profile for your main playthrough and another for trying new mods. Each can use a different version of the same mod. AFTERLIFE stores the files in a library outside the game and shows what will change before you apply a profile.
 
-**Before changing a large setup**, back up your saves. Once you have played successfully, mark the applied profile as working in **LIST & ORDER → RESTORE POINTS**. [Recovery and troubleshooting](docs/guide/troubleshooting.md) explains what is protected.
-The executable is not code-signed yet, so Windows SmartScreen shows a warning the first time (*More info → Run anyway*). See [FAQ](docs/FAQ.md#windows-says-it-protected-my-pc).
+[Download the full edition on GitHub](https://github.com/silentbobcz/afterlife/releases) or [get AFTERLIFE Offline on Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/36204). Both editions include the five features below.
+
+## New in 1.0.0
+
+- **[Restore Points](docs/guide/troubleshooting.md#restore-points)** protect the versions, edits, conflict choices and order of a working profile. Restore into a copy before applying it.
+- **[Compare](docs/guide/troubleshooting.md#compare-profiles)** shows what differs between two profiles and lets you try selected changes in a new copy.
+- **[Version Locks](docs/guide/the-window.md#version-locks)** keep one profile on a known version while you update the others.
+- **[Library Doctor](docs/guide/troubleshooting.md#library-doctor)** checks stored files and can repair missing or damaged ones from a matching archive.
+- **[Crash Hunter](docs/guide/troubleshooting.md#crash-hunter)** helps you test groups of mods in a separate profile while keeping their requirements together.
+
+Back up your game saves before testing. A restore point depends on the files in your library. Keep an independent backup of that folder too.
+
+![AFTERLIFE 1.0.0 with a sample library, profiles, tools and version controls](site/screenshots/library-1-0-1664x1070.png)
 
 ## What it does
 
 | | |
 |---|---|
-| **Library outside the game** | Mods are imported into the AFTERLIFE library first (`.zip`, `.7z`, `.rar`, `.archive`, REDmod folders, FOMOD installers). Nothing touches the game folder until you apply. |
+| **Library outside the game** | Mods are imported into the AFTERLIFE library first (`.zip`, `.7z`, `.rar`, `.archive`, REDmod folders, FOMOD installers). Review a new profile before you apply it. |
 | **Load to deck** | *Apply changes* shows exactly what goes in and out, then writes with a crash-safe journal: temp file → hash check → intent record → rename → verify. A power cut can be finished or rolled back. |
-| **Profiles** | Any number of profiles plus a built-in **Mods off**. Switching a profile changes nothing until you apply it. |
+| **Profiles** | Choose a version for each profile or use the built-in **Mods off**. Selecting a profile leaves the game unchanged until you apply it. |
 | **Core mods** | CET, RED4ext, redscript, ArchiveXL, TweakXL, Codeware, Input Loader and friends are recognised, shown in their own block and tracked as requirements of the mods that need them. |
 | **Requirements** | Read from the mod files and from the Nexus Mods page. Missing ones are flagged in the list, with *Open page* to get them. Switching a mod on offers to switch on what it needs; switching it off offers to switch off what depends on it. |
 | **Conflicts and load order** | File conflicts are shown per mod; pick the winner for one file or the whole mod. Archive load order (`modlist.txt`) by dragging: any mod up or down inside MODS and its categories, whole blocks and categories, with the position number on every row. |
 | **Find and sort** | A filter panel next to the list (state, what needs attention, block, tags) and sorting by name, newest, state or size. Both change only what you see, never the load order. Built for libraries of several hundred mods. |
 | **Nexus Mods** *(full edition)* | *Mod Manager Download* links go straight into the library, and mods added from files are linked to their Nexus page when Nexus confirms them. Update checks at start and every hour that respect the request limit of Nexus Mods. *Update all*: Premium downloads directly, other accounts get the Nexus download pages one after another (one click on *Slow download* each). Choose which profiles change and lock versions you want to keep. |
-| **Recovery and testing** | **Library Doctor** checks and repairs damaged packages. Save a working setup, compare profiles and try selected differences in a copy. **Crash Hunter** helps isolate suspect mods in a test profile. |
 | **Collections** *(full edition)* | Add a Nexus collection: AFTERLIFE compares it with your library, downloads what is missing (Premium directly, free accounts page by page), keeps the curator's load order, and lets you switch the whole collection on or off. Core mods are never touched. |
 | **REDmod and FOMOD** | REDmods are deployed with `redMod.exe` before launch; FOMOD installers get a step-by-step wizard. Installers and scripts inside archives are never run. |
 | **Scan manual mods** | Finds mods you installed by hand, groups them by name and folder, and moves them into the library on request (always reversible). Settings, logs and caches that mods write themselves are not listed. |
@@ -53,9 +59,9 @@ Get the latest release from **[Releases](https://github.com/silentbobcz/afterlif
 | GitHub | `AFTERLIFE-<version>-win-x64.zip` | **The full edition, zip**: a folder `AFTERLIFE` with `AFTERLIFE.exe` and its libraries, .NET included. Unzip it anywhere. |
 | GitHub and Nexus Mods | `AFTERLIFE-Offline-<version>-win-x64.zip` | **AFTERLIFE Offline**: the same app without the connection to Nexus Mods, as a folder in a zip. |
 
-With your Nexus Mods key the **full edition** downloads, updates and adds collections (rows marked *full edition* above). **AFTERLIFE Offline** never reads an API key and never goes online; those features are visible with a lock. It is the only edition on Nexus Mods until Nexus Mods has registered AFTERLIFE as an application. Both editions use the same library and settings, so you can switch between them.
+With your Nexus Mods key the **full edition** downloads, updates and adds collections (rows marked *full edition* above). **AFTERLIFE Offline** does not use the Nexus API. Features that require it are marked with a lock. It is the only edition on Nexus Mods until Nexus Mods has registered AFTERLIFE as an application. Both editions use the same library and settings, so you can switch between them.
 
-Requirements: Windows 10 or 11 (64-bit), Cyberpunk 2077 2.x (Steam, GOG or Epic). No admin rights needed.
+You need 64-bit Windows 10 or 11 and Cyberpunk 2077 2.x from Steam, GOG or Epic. No admin rights are required. See the [FAQ](docs/FAQ.md#windows-says-it-protected-my-pc) if Windows warns you about the unsigned executable.
 
 ## Quick start
 
@@ -64,13 +70,13 @@ Requirements: Windows 10 or 11 (64-bit), Cyberpunk 2077 2.x (Steam, GOG or Epic)
 3. Optional, full edition: in **Settings → Nexus Mods**, paste your Nexus Mods personal API key and turn on *Open Mod Manager Download links in AFTERLIFE*.
 4. Drop archives into the window or use **+ ADD MOD** (in the full edition also *Mod Manager Download* on a Nexus mod page).
 5. Press **APPLY CHANGES**, check the list, **LOAD TO DECK**.
-6. **JACK IN** starts the game.
+6. **JACK IN** starts the game. After a successful session, close the game and select **TOOLS → RESTORE POINTS** to save that setup.
 
 Full walkthrough: **[User guide](docs/USER-GUIDE.md)**, also on the web at **[afterlife.silentbob.cz](https://afterlife.silentbob.cz/guide.html)**.
 
 ## Privacy in one paragraph
 
-AFTERLIFE has no telemetry, no analytics and no self-updater. It talks only to Nexus Mods, and only when you have saved a Nexus key: mod details, requirements, update checks, collections, the files you download and the pictures of your mods. The key is stored encrypted for your Windows user (DPAPI). AFTERLIFE Offline does not connect to anything at all. The logs it writes on your disk are filtered, so they hold no user name, computer name or personal folders. Details: **[PRIVACY.md](PRIVACY.md)**.
+AFTERLIFE has no telemetry, analytics or automatic installer for updates. The full edition uses your Nexus credentials for Nexus features and stores them encrypted for your Windows user. The optional GitHub release check is on by default in the full edition and off in Offline. Logs filter personal details before writing to disk. See [Privacy](PRIVACY.md) for what each request sends.
 
 ## Building from source
 

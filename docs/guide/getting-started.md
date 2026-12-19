@@ -4,7 +4,7 @@
 
 - Windows 10 or 11, 64-bit. Cyberpunk 2077 2.x from Steam, GOG or Epic.
 - Back up your save games before testing a different mod setup (`%USERPROFILE%\Saved Games\CD Projekt Red\Cyberpunk 2077`). A [restore point](troubleshooting.md#restore-points) preserves your mod choices only.
-- **Use one mod manager per install.** If Vortex or Mod Organizer 2 already manages the game, either keep using it or remove its mods first (its own *purge* or *disable all*). AFTERLIFE will then find any leftovers in *Scan manual mods*.
+- **Use one mod manager per install.** If Vortex or Mod Organizer 2 already manages the game, either keep using it or remove its mods first (its own *purge* or *disable all*). Check for leftovers in **TOOLS → SCAN MANUAL MODS**.
 - Close the game before you apply changes. AFTERLIFE refuses to write while the game is running.
 
 ### Two editions
@@ -14,7 +14,7 @@ AFTERLIFE comes in two editions built from the same code:
 - **The full edition** is on [GitHub Releases](https://github.com/silentbobcz/afterlife/releases), as an installer or a zip. With your Nexus Mods key it adds what needs Nexus Mods: Mod Manager Download, pictures and descriptions, requirements from the mod page, update checks and collections.
 - **AFTERLIFE Offline** is the edition on Nexus Mods (the same zip is also on GitHub). It never reads an API key and never connects to Nexus Mods. Everything that works with files on your disk is there: the library, profiles, apply, conflicts, load order, FOMOD, REDmod, scan of manual mods, export. It is the only edition on Nexus Mods until Nexus Mods has registered AFTERLIFE as an application.
 
-Both editions use the same library and the same settings, so you can switch from one to the other without losing anything.
+Both editions share the same library and settings. In 1.0.0, both can [verify local files, save working setups, compare profiles and troubleshoot crashes](troubleshooting.md). You can also [lock a version](the-window.md#version-locks) separately for each profile.
 
 In AFTERLIFE Offline the features of the full edition stay visible with a **lock**. A click on one opens *WAITING FOR NEXUS MODS*, which says what is waiting and what works now, with links to the pages of every core mod. In this guide, [Nexus Mods and collections](nexus-mods.md) and everything that mentions a Nexus key describe the full edition.
 
@@ -29,13 +29,13 @@ In AFTERLIFE Offline the features of the full edition stay visible with a **lock
 5. **Nexus Mods key** (full edition only; optional, you can add it later): see [Nexus Mods: key, downloads, updates](nexus-mods.md#nexus-mods-key-downloads-updates).
 6. **START AFTERLIFE**.
 
-If the game already contains mods installed by hand, the *Scan manual mods* card shows how many it found. They keep working; AFTERLIFE does not touch them until you ask (see [Scan manual mods](adding-mods.md#scan-manual-mods)).
+If AFTERLIFE finds mods installed by hand, a count and shortcut appear below **TOOLS** on the left. These mods stay in place until you choose to move them. See [Scan manual mods](adding-mods.md#scan-manual-mods).
 
 ### Updating AFTERLIFE
 
 A newer version reads the same settings and the same library, so your mods, profiles, load order, categories and Nexus key stay. AFTERLIFE has no self-updater: you get the new version yourself.
 
-**Knowing a new version is out**: when a newer AFTERLIFE is published on GitHub (betas count), a mark **NEW VERSION ‹version›** appears at the top of the window, next to the Nexus badge above the core mods; click it to open the release page, hover it to see your version. AFTERLIFE looks at most once a day at start; **Settings → 03 · Updates → AFTERLIFE itself** has the switch **Tell me when a new version of AFTERLIFE is out** and **CHECK NOW**, which looks at once and says the result there. The switch is on by default in the full edition and off in AFTERLIFE Offline. It only tells you: download and install the new version yourself as below. What the check sends is in [Privacy](../../PRIVACY.md#checking-for-a-new-afterlife).
+**Knowing a new version is out**: when a newer AFTERLIFE is published on GitHub, a mark **NEW VERSION ‹version›** appears at the top of the window, next to the Nexus badge above the core mods; click it to open the release page, hover it to see your version. AFTERLIFE looks at most once a day at start; **Settings → 03 · Updates → AFTERLIFE itself** has the switch **Tell me when a new version of AFTERLIFE is out** and **CHECK NOW**, which looks at once and says the result there. The switch is on by default in the full edition and off in AFTERLIFE Offline. It only tells you: download and install the new version yourself as below. What the check sends is in [Privacy](../../PRIVACY.md#checking-for-a-new-afterlife).
 
 **First look where your library is**: **Settings → 01 · Game & library** shows the folder, with **Open in Explorer**. With a copy from a zip it is usually the folder `AFTERLIFE Library` inside the AFTERLIFE folder itself.
 
@@ -46,8 +46,8 @@ A newer version reads the same settings and the same library, so your mods, prof
 - **From the zip to the installer**: run the installer. The installed AFTERLIFE keeps using the library where it is, also when that is inside the old zip folder, so keep that folder, or move the library out of it first (see below).
 - **Between AFTERLIFE Offline and the full edition**: nothing to do, both read the same settings and library.
 
-**Moving the library**: **Settings → 01 · Game & library → MOVE…** takes the whole library (mods, profiles, downloads, removed files) to another folder or drive. Choose an empty or new folder; if the folder you choose already holds something, the library goes into `AFTERLIFE Library` inside it. AFTERLIFE shows from where, to where and how much before it starts. The game folder is not touched and the mods in the game keep working. On the same drive the move takes a moment; to another drive every file is copied and checked first and the old folder is emptied only afterwards, so do not close AFTERLIFE meanwhile. If it is closed or the PC goes off half-way, nothing is lost: the next start asks whether to continue the move or keep the library where it was. Files in the old folder that AFTERLIFE did not put there stay.
+**Moving the library**: **Settings → 01 · Game & library → MOVE…** takes the whole library (mods, profiles, downloads, removed files) to another folder or drive. Choose an empty or new folder; if the folder you choose already holds something, the library goes into `AFTERLIFE Library` inside it. AFTERLIFE shows from where, to where and how much before it starts. The game folder is not touched and the mods in the game keep working. On the same drive the move takes a moment; to another drive every file is copied and checked first and the old folder is emptied only afterwards, so do not close AFTERLIFE meanwhile. If the move is interrupted, leave both folders in place. The next start offers to continue the move or keep the library where it was. Files in the old folder that AFTERLIFE did not put there stay.
 
-To be extra safe, save the load order of each profile with **EXPORT ORDER** before you update ([Conflicts and load order](conflicts-and-load-order.md#conflicts-and-load-order)).
+Before a major update, back up your library and game saves. [Export order](conflicts-and-load-order.md#save-and-load-the-order-export-order-import-order) saves a separate text list. [Restore points](troubleshooting.md#restore-points) protect the exact packages inside the current library.
 
 Next: [The window](the-window.md)

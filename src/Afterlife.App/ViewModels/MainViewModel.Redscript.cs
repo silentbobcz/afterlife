@@ -8,7 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Afterlife.App.ViewModels;
 
 /// <summary>
-/// The game could not compile redscript: ANALYZE REDSCRIPT ERROR (first line of the LIST &amp; ORDER menu), the window
+/// The game could not compile redscript: ANALYZE REDSCRIPT ERROR (TOOLS menu), the window
 /// that names the mods behind it, and the banner after returning from the game or at start. The automatic check reads
 /// only the log itself (no scan of the game folder) and stays quiet for a log the user has already seen.
 /// </summary>

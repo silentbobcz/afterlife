@@ -112,7 +112,7 @@ Keys, update checks, request limits, linking files to pages, `nxm://` links, dow
 
 ## Profiles and versions
 
-The five LIST & ORDER commands live in `MainViewModel.Hunter.cs`, with the other dialogs in the Doctor, RestorePoints and VersionLocks partials. `RestorePoints` stores checked profile snapshots and build metadata. `ProfileComparison` groups differences and transfers selected settings into a new profile. Restored archive order is preserved until the list changes. `CrashHunter` persists a test session, includes dependencies in trials and only accepts a result for the applied test. Its source packages and restore points are protected across cleanup. Editing the original during a hunt results in a separate return copy.
+`MainViewModel.ToolsMenu.cs` separates the sidebar TOOLS menu from LIST & ORDER. COMPARE sits beside PROFILES. `ProfileLocks` changes locks in the selected profile without reordering archives. The mod details and `VersionLocksVm` share the same lock operations. The dialog lists only locked mods and can undo the most recent unlock. `RestorePoints` stores checked profile snapshots and build metadata. `ProfileComparison` groups differences and transfers selected settings into a new profile. Restored archive order is preserved until the list changes. `CrashHunter` persists a test session, includes dependencies in trials and only accepts a result for the applied test. Its source packages and restore points are protected across cleanup. Editing the original during a hunt results in a separate return copy.
 
 Local verification uses temporary installs, the Windows release build, tests and WPF template checks. Live Nexus downloads, real game launches, physical power loss and a real cross-drive move remain unverified.
 

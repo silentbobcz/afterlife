@@ -1,5 +1,7 @@
 # FAQ
 
+These answers cover AFTERLIFE 1.0.0. Both editions include Restore Points, profile comparison, Version Locks, Library Doctor and Crash Hunter.
+
 - [Windows says it protected my PC](#windows-says-it-protected-my-pc)
 - [What is AFTERLIFE Offline and why do some buttons have a lock?](#what-is-afterlife-offline-and-why-do-some-buttons-have-a-lock)
 - [How do I update AFTERLIFE without losing my mods?](#how-do-i-update-afterlife-without-losing-my-mods)
@@ -10,6 +12,10 @@
 - [Is it free? What do I need Nexus Premium for?](#is-it-free-what-do-i-need-nexus-premium-for)
 - [Can I use it together with Vortex or Mod Organizer 2?](#can-i-use-it-together-with-vortex-or-mod-organizer-2)
 - [I already have mods installed by hand](#i-already-have-mods-installed-by-hand)
+- [Can I go back to a working setup?](#can-i-go-back-to-a-working-setup)
+- [How do I try a change from another profile?](#how-do-i-try-a-change-from-another-profile)
+- [How do I keep one mod on its current version?](#how-do-i-keep-one-mod-on-its-current-version)
+- [How do I repair a damaged mod?](#how-do-i-repair-a-damaged-mod)
 - [Does it change my game files?](#does-it-change-my-game-files)
 - [The game crashes after I applied a profile](#the-game-crashes-after-i-applied-a-profile)
 - [Script mods stopped working](#script-mods-stopped-working)
@@ -21,6 +27,7 @@
 - [A mod says a requirement is missing, but I have it](#a-mod-says-a-requirement-is-missing-but-i-have-it)
 - [My REDmods do nothing](#my-redmods-do-nothing)
 - [The library takes a lot of space](#the-library-takes-a-lot-of-space)
+- [Can I move the library to another drive?](#can-i-move-the-library-to-another-drive)
 - [Does it work on Steam Deck, Linux or macOS?](#does-it-work-on-steam-deck-linux-or-macos)
 - [Does it send anything about me anywhere?](#does-it-send-anything-about-me-anywhere)
 - [How do I report a bug?](#how-do-i-report-a-bug)
@@ -41,7 +48,7 @@ Your mods are in the library, and with a copy from a zip the library is usually 
 
 ## Why is the download a folder and not one exe?
 
-Until 1.0.0-alpha.8 AFTERLIFE shipped as one executable with the whole app packed inside. Nexus Mods sends self-extracting executables to manual review and held one upload back for it, although no antivirus found anything. Since 1.0.0-alpha.9 the zip holds a plain folder `AFTERLIFE` with `AFTERLIFE.exe` and its libraries side by side. Unzip the whole folder, keep the files together and run `AFTERLIFE.exe` from it. The full edition on GitHub also comes as a classic installer; Nexus Mods gets only the zip.
+The zip contains the whole `AFTERLIFE` folder, including `AFTERLIFE.exe`, its libraries and .NET. Extract the entire folder outside the game directory, keep the files together and run `AFTERLIFE.exe`. The full edition on GitHub also offers an installer.
 
 ## How do I load one mod before another?
 
@@ -68,11 +75,27 @@ Without any Nexus key AFTERLIFE still works with archives you drop into the wind
 
 Not on the same game install at the same time. Two managers writing to one game folder will fight over files. AFTERLIFE never overwrites or deletes files it did not install, so it will not break Vortex's files, but it also cannot manage them.
 
-To switch: in Vortex use *Purge* (or disable all mods and deploy), close it, then start AFTERLIFE. Files Vortex leaves behind show up in **Scan manual mods**. Import your mods again into AFTERLIFE from the archives (Vortex keeps them in its downloads folder).
+To switch: in Vortex use *Purge* (or disable all mods and deploy), close it, then start AFTERLIFE. Files Vortex leaves behind show up in **TOOLS → SCAN MANUAL MODS**. Import your mods again into AFTERLIFE from the archives (Vortex keeps them in its downloads folder).
 
 ## I already have mods installed by hand
 
-They keep working. AFTERLIFE shows them in **Scan manual mods** and in the core mods table (as *manual*), and counts manually installed frameworks as present when it checks requirements. If you want AFTERLIFE to manage them, remove them there (they are moved into the library, not deleted) and import their archives.
+They keep working. AFTERLIFE shows them in **TOOLS → SCAN MANUAL MODS** and in the core mods table (as *manual*), and counts manually installed frameworks as present when it checks requirements. If you want AFTERLIFE to manage them, remove them there (they are moved into the library, not deleted) and import their archives.
+
+## Can I go back to a working setup?
+
+After playing successfully, close the game and select the applied profile. Use **TOOLS → RESTORE POINTS → Save … as working**. That protects its exact mod versions in this library. When you need it again, select the saved point and preview a new copy. Keep separate backups of your library and game saves. [How restore points work](guide/troubleshooting.md#restore-points).
+
+## How do I try a change from another profile?
+
+Select the profile you want to copy and click **COMPARE** beside **PROFILES**. Choose the second profile and review the differences. **CHOOSE CHANGES** lets you bring over specific mods or settings. Preview the result, name the copy and check it before applying. [Compare profiles](guide/troubleshooting.md#compare-profiles).
+
+## How do I keep one mod on its current version?
+
+In the selected profile, click **LOCK VERSION** next to the version in **MOD DETAILS**. This affects only that mod in this profile. **TOOLS → VERSION LOCKS** shows the locks you have set. **UNLOCK** takes effect immediately and **UNDO** reverses the last unlock in the dialog. You can also unlock from the **LOCKED** mark in the mod list. [Version locks](guide/the-window.md#version-locks).
+
+## How do I repair a damaged mod?
+
+Run **TOOLS → LIBRARY DOCTOR**. Choose the damaged version and provide the matching archive with the same installer options. If you have the full edition and the exact Nexus file is linked and still available, you can get it from Nexus. [Repair a package](guide/troubleshooting.md#library-doctor).
 
 ## Does it change my game files?
 
@@ -80,18 +103,19 @@ Only what you apply, and only inside the mod folders (`archive/pc/mod`, `bin/x64
 
 ## The game crashes after I applied a profile
 
-1. Apply **Mods off** and start the game. If it still crashes, the problem is not in AFTERLIFE's mods: verify the game files in your launcher.
-2. If it runs, check the core mods table: after a game patch, CET, RED4ext and their plugins often need a new version.
-3. Look for **✕** (missing requirement) and **⚠** (conflict) marks in the list.
-4. Switch half of the mods off, apply, test, repeat. *Export list* helps you keep notes.
+1. Back up your saves. Check for missing requirements, unresolved conflicts and outdated core mods, especially after a game patch.
+2. With the affected profile applied and the game closed, open **TOOLS → CRASH HUNTER**. Apply the separate test profile and try the same steps on a copy of your save.
+3. Close the game and reopen the tool after each round to report the result. See [Crash Hunter](guide/troubleshooting.md#crash-hunter) for how to return to your original setup.
+
+If the problem persists with **Mods off** applied, check manually installed mods and verify game files through your launcher. **Mods off** removes only the mods AFTERLIFE manages.
 
 ## Script mods stopped working
 
-Usually redscript could not compile the scripts, often after a game update: then **no** script mod runs, not just the broken one. AFTERLIFE shows the banner **SCRIPT MODS DID NOT LOAD** when you come back from the game; otherwise open **LIST & ORDER → ANALYZE REDSCRIPT ERROR**. The window names the mods from the game's script log; switch the checked ones off, apply and start the game again. AFTERLIFE only switches them off, nothing is deleted. Not sure which mod to update? **COPY** the text under *Ask an AI* into an AI chat or a forum post (nothing is sent by AFTERLIFE). More in [Script mods did not load](guide/apply-and-play.md#script-mods-did-not-load-redscript-error) in the guide.
+Usually redscript could not compile the scripts, often after a game update: then **no** script mod runs, not just the broken one. AFTERLIFE shows the banner **SCRIPT MODS DID NOT LOAD** when you come back from the game; otherwise open **TOOLS → ANALYZE REDSCRIPT ERROR**. The window names the mods from the game's script log; switch the checked ones off, apply and start the game again. AFTERLIFE only switches them off, nothing is deleted. Not sure which mod to update? **COPY** the text under *Ask an AI* into an AI chat or a forum post (nothing is sent by AFTERLIFE). More in [Script mods did not load](guide/apply-and-play.md#script-mods-did-not-load-redscript-error) in the guide.
 
 ## The power went out while it was applying
 
-Start AFTERLIFE again. It reads its journal and offers **FINISH** (complete the apply) or **RETURN TO PREVIOUS** (put back the previous state). Files are only ever renamed into place after they were written and checked, so you will not end up with half-written files.
+Start AFTERLIFE again. **FINISH** completes the interrupted operation. **RETURN TO PREVIOUS** restores the prior state. If required source files are missing, follow the recovery message and use [Library Doctor](guide/troubleshooting.md#library-doctor) to check your library once recovery is complete.
 
 ## Mod Manager Download opens Vortex instead of AFTERLIFE
 
@@ -99,11 +123,11 @@ Turn on *Open Mod Manager Download links in AFTERLIFE* in **Settings → Nexus M
 
 ## UPDATE only opens a web page
 
-That is how it works on a free Nexus account: Nexus does not allow direct API downloads without Premium. Click *Slow download* on the page that opened; AFTERLIFE replaces the old version and applies when the profile is in the game; the old version stays in the library, so you can go back to it. See [Is it free?](#is-it-free-what-do-i-need-nexus-premium-for).
+On a free Nexus account, use *Slow download* on the page that opens. Wait for the requested file to arrive in AFTERLIFE. Review the selected profile and use **APPLY CHANGES** if it has pending changes. [Compare free and Premium downloads](guide/nexus-mods.md#with-nexus-mods-premium).
 
 ## Input Loader shows CHANGED OUTSIDE
 
-Fixed in 1.0.0-alpha.2. Input Loader ships `r6/cache/inputContexts.xml`, `inputUserMappings.xml` and `input_loader.ini` only as a starting copy and rewrites them every time the game runs. AFTERLIFE now knows these files: they are not reported as changed, they are removed with Input Loader and replaced when it is updated. The same applies to `user.ini` of Mod Settings.
+Input Loader ships `r6/cache/inputContexts.xml`, `inputUserMappings.xml` and `input_loader.ini` only as a starting copy and rewrites them every time the game runs. AFTERLIFE now knows these files: they are not reported as changed, they are removed with Input Loader and replaced when it is updated. The same applies to `user.ini` of Mod Settings.
 
 ## How do I report a problem?
 
@@ -121,7 +145,9 @@ REDmods need the free **REDmod** DLC of the game (Steam, GOG and Epic all have i
 
 ## The library takes a lot of space
 
-The library keeps every mod version you imported, the downloaded archives and the files it moved out of the game, so you can always go back. **Settings → Kept files** shows how much each part takes, opens its folder with **Show** and lets you delete it. Delete old mod versions you do not need with **DELETE EVERYWHERE**.
+**Settings → Kept files** shows how much space downloaded archives and files removed from the game take. Check each group before deleting anything. To clean up old mod versions, use **Settings → Updates → DELETE OLD VERSIONS** and review the list. **DELETE EVERYWHERE** affects a mod across profiles.
+
+[Restore points](guide/troubleshooting.md#restore-points) protect specific versions from cleanup. **TOOLS → RESTORE POINTS** shows their total size, counting shared packages once. Forget a point only when you no longer need to restore it.
 
 ## Can I move the library to another drive?
 
@@ -133,7 +159,7 @@ Not officially. AFTERLIFE is a Windows (WPF) app and is tested only on Windows 1
 
 ## Does it send anything about me anywhere?
 
-No telemetry, no analytics, no ads, no self-updater. It talks only to Nexus Mods, and only for things you use. See [PRIVACY.md](../PRIVACY.md).
+AFTERLIFE has no telemetry, analytics, ads or automatic installer for updates. The full edition uses Nexus Mods for features that require a Nexus account. Both editions can check GitHub for newer releases. The automatic check is off by default in Offline. See [Privacy](../PRIVACY.md).
 
 ## How do I report a bug?
 

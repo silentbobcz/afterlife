@@ -38,17 +38,17 @@ AFTERLIFE works with a free Nexus Mods account, and it is at its best with **Pre
 | **Collections** | the whole collection downloads by itself | one click on *Mod Manager Download* for each mod |
 | **Download speed** | uncapped | capped by Nexus |
 
-With a few hundred mods the difference is one click instead of a few hundred. Premium also supports the mod authors and the site that hosts their work. You can get it on [nexusmods.com](https://www.nexusmods.com/); AFTERLIFE itself stays free either way and locks nothing behind it.
+With a few hundred mods, direct downloads save a visit to the website for each file. Premium also supports the mod authors and the site that hosts their work. You can get it on [nexusmods.com](https://www.nexusmods.com/); AFTERLIFE itself stays free either way and locks nothing behind it.
 
 ### What an update does
 
-An update keeps the mod’s position, on/off state and conflict choices in the profiles that receive it. Locked profiles keep their version. If no profile changes, the new file can still be in the library. Recent versions stay available. Automatic cleanup only considers unused versions more than three releases behind the newest and skips protected packages.
+An update keeps the mod’s position, on/off state and conflict choices in the profiles that receive it. Each profile keeps the versions you locked in it. If no profile changes, the new file can still be in the library. Recent versions stay available. Automatic cleanup only considers unused versions more than three releases behind the newest and skips protected packages.
 
 A direct update can apply once at the end if it changed the selected, deployed profile and there are no unrelated pending edits. If you have other edits, review the confirmation. After website downloads, check the results and use **APPLY** yourself. A page is counted only for the requested mod and file. **SKIP** moves to the next page and **STOP** ends the queue.
 
 Turn on *Ask which profiles get the new version* in **Settings → Updates** to choose the profiles for a batch. Unticked profiles keep their versions and automatic cleanup is disabled. You can [change versions later](the-window.md#versions-and-profiles).
 
-To keep a specific version, select the profile, open **LIST & ORDER → VERSION LOCKS**, tick the mod and click **SAVE LOCKS**. Clear its tick here to allow a change. Check the target profiles before **UPDATE ALL**. A collection revision that would replace a locked version asks you to resolve the lock first.
+To skip a mod in this profile, use **LOCK VERSION** next to its version in **MOD DETAILS**. Check **TOOLS → VERSION LOCKS** before **UPDATE ALL**. A collection revision that would replace a locked version asks you to resolve the lock first. See [Version locks](the-window.md#version-locks) for how to unlock a mod or undo an unlock.
 
 ## Collections
 
@@ -71,13 +71,13 @@ In the library a collection is its own cyan block, with **Manage ›**, a count 
 - **switching it on** offers to also switch on mods outside the collection that its mods need,
 - **switching it off** offers to also switch off mods outside the collection (never core mods) that nothing else switched on needs any more.
 
-Mods you add later stay outside the collection; the collection always matches the curator's version on Nexus.
+Mods you add later stay outside the collection. Updating a collection can change which mods belong to it.
 
 **Manage collection**:
 
 - **Load order** is set by the collection and locked. **Unlock** lets you drag; **Reset to collection order** goes back.
 - **Check for new revision** compares with the latest revision and shows what was added, removed and updated before you update. The current revision stays active until its replacements are ready and verified. If an import fails or you cancel the choice of files, use **RESUME** to retry. Check the profile before applying.
-- **Remove** takes the collection out. Mods that another collection, another mod or your own profile still needs are kept; the window lists what goes and what stays and why.
+- **Remove** takes the collection out. Review what will go and what will stay. AFTERLIFE keeps versions still needed by another profile, another collection or a dependent mod.
 
 Core mods are never changed by a collection: if the collection lists a core mod you already have, your version is used.
 

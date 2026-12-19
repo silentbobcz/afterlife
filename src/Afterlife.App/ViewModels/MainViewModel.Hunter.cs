@@ -84,7 +84,7 @@ public sealed partial class MainViewModel
             HuntStage.Verify => "Check the last suspect with its requirements to rule out combinations.",
             _ => $"{state.Candidates.Length} suspects remain. Testing {state.Sample.Length} plus core mods, dependencies and edits."
         };
-        var tip = "APPLY the test profile, launch and test on a copy of your save. Close the game and return to LIST & ORDER → CRASH HUNTER.";
+        var tip = "APPLY the test profile, launch and test on a copy of your save. Close the game and return to TOOLS → CRASH HUNTER.";
         await AskAsync(new ConfirmVm($"CRASH HUNTER · ROUND {state.Round}", message + " " + tip,
             "GOT IT", lines: names, linesTitle: $"ENABLED IN THIS TEST · {names.Count}") { CancelLabel = "Close" });
         Say($"Crash Hunter · round {state.Round}. {tip}", Tone.Info);

@@ -1,15 +1,15 @@
-# A safe mod manager for Cyberpunk 2077
+# AFTERLIFE 1.0.0 for Cyberpunk 2077
 
-AFTERLIFE keeps your mods in its own library and puts into the game only what you apply. Every write is journaled and checked, so a crash or a power cut in the middle can be finished or rolled back. Free and open source (MIT), no telemetry.
+Manage mods on Windows, keep different versions for different playthroughs and return to a setup that worked. AFTERLIFE keeps your mods in a separate library and records each change it makes to the game so you can recover after an interrupted install. Free and open source (MIT), with no telemetry.
 
 <div class="editions">
 <div class="edition">
 <div class="kicker">ON GITHUB</div>
-<b>AFTERLIFE, the full edition.</b> With your Nexus Mods key it downloads mods, updates them and adds whole collections. An installer (recommended) or a zip.
+<b>AFTERLIFE, the full edition.</b> Use your Nexus Mods key for downloads, updates and collections. Premium downloads files directly. Free accounts use the Nexus website. Choose the installer or zip.
 </div>
 <div class="edition offline">
 <div class="kicker">ON NEXUS MODS</div>
-<b>AFTERLIFE Offline.</b> The same app, but it never connects to Nexus Mods: a program may use the Nexus Mods API only after Nexus Mods has registered it, and that is still open. <a href="faq.html#what-is-afterlife-offline-and-why-do-some-buttons-have-a-lock">More in the FAQ</a>.
+<b>AFTERLIFE Offline.</b> Install mods from local archives. All five tools below work without a Nexus account. This edition comes as a zip and never connects to Nexus Mods. <a href="faq.html#what-is-afterlife-offline-and-why-do-some-buttons-have-a-lock">Compare editions</a>.
 </div>
 </div>
 
@@ -20,17 +20,27 @@ AFTERLIFE keeps your mods in its own library and puts into the game only what yo
 </div>
 
 <figure class="shot shot-hero">
-<a href="screenshots/library-1664x1070.png"><img src="screenshots/library-1664x1070.png" alt="The AFTERLIFE window: profiles on the left, the mod library with core mods and deployed mods in the middle, details of the selected mod on the right" width="1664" height="1070"></a>
-<figcaption>Profiles, the mod library and the details of one mod in one window. Core mods are tracked on their own and always load first.</figcaption>
+<a href="screenshots/library-1-0-1664x1070.png"><img src="screenshots/library-1-0-1664x1070.png" alt="The AFTERLIFE window: profiles on the left, the mod library with core mods and deployed mods in the middle, details of the selected mod on the right" width="1664" height="1070"></a>
+<figcaption>AFTERLIFE 1.0.0 with a sample library. Compare profiles on the left or lock the selected mod’s version in Mod Details on the right.</figcaption>
 </figure>
 
-## What it does
+## Five ways to protect your setup in 1.0.0
+
+| When you want to… | Where to start |
+|---|---|
+| Keep a setup that worked | [Restore Points](guide-troubleshooting.html#restore-points) protect the exact mod versions you played with. Restore into a new profile and review the differences first. |
+| Try a change from another profile | [Compare](guide-troubleshooting.html#compare-profiles) shows the differences. Pick the changes to try in a copy. |
+| Skip an update for one playthrough | [Version Locks](guide-the-window.html#version-locks) keep a mod at its current version in one profile while the others can update. |
+| Repair missing or damaged files | [Library Doctor](guide-troubleshooting.html#library-doctor) checks the stored files and can repair them from the original archive. |
+| Find out why the game crashes | [Crash Hunter](guide-troubleshooting.html#crash-hunter) sets up a separate test profile and narrows down suspect mods using your results. |
+
+## Managing your library
 
 <div class="features">
 
-- **Library outside the game**<br>Mods are imported into the library first; nothing touches the game folder until you apply.
+- **Library outside the game**<br>Drop in archives and review the planned changes before you apply.
 - **Profiles**<br>Any number of profiles plus a built-in *Mods off*. Switching between them reinstalls nothing.
-- **Crash-safe apply**<br>Temp file, hash check, journal, rename, verify. Files AFTERLIFE did not put there are never overwritten or deleted.
+- **Crash-safe apply**<br>If an install is interrupted, finish the operation or return to the previous setup.
 - **Requirements and conflicts**<br>Core mods are recognised and tracked, missing requirements are flagged, and you pick the winner of every file conflict.
 - **Built for hundreds of mods**<br>Filters, sorting for viewing, categories, bulk actions.
 - **FOMOD, REDmod, manual mods**<br>Installer wizards, REDmod deployment before launch, and a scan that finds what you installed by hand.
@@ -65,11 +75,11 @@ AFTERLIFE works with a free Nexus Mods account, and it is at its best with **Pre
 | | Premium | Free account |
 |---|---|---|
 | **Update one mod** | downloads directly | one click on the download page |
-| **Update all** | one question, then everything updates by itself | one click for each mod |
+| **Update all** | review the profiles, then download eligible updates directly | one click for each mod |
 | **Collections** | the whole collection downloads by itself | one click for each mod |
 | **Download speed** | uncapped | capped by Nexus |
 
-With a few hundred mods that is one click instead of a few hundred. Premium also supports the mod authors and the site that hosts their work. Get it on [nexusmods.com](https://www.nexusmods.com/). AFTERLIFE itself stays free either way.
+With a few hundred mods, direct downloads save you a trip to the website for each file. Premium also supports the mod authors and the site that hosts their work. Get it on [nexusmods.com](https://www.nexusmods.com/). AFTERLIFE itself stays free either way.
 
 <p class="note">These features belong to the full edition from GitHub. In AFTERLIFE Offline from Nexus Mods they are visible with a lock.</p>
 
@@ -83,4 +93,4 @@ With a few hundred mods that is one click instead of a few hundred. Premium also
 
 </div>
 
-The [user guide](guide.html) walks through everything; the [FAQ](faq.html) answers the usual questions.
+Find the tools above **Settings** on the left. To compare profiles, select one of your profiles and click **COMPARE** beside **PROFILES**. The [user guide](guide.html) and [FAQ](faq.html) cover the details.

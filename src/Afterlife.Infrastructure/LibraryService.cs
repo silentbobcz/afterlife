@@ -325,7 +325,8 @@ public sealed class LibraryService
     /// (re-deploying exactly what is in the game now minus these packages, so other pending edits stay pending)
     /// And deletes them from the library.
     /// </summary>
-    public DeleteOutcome DeleteEverywhere(IReadOnlyCollection<string> packageIds, IProgress<DeployProgress>? progress = null)
+    public DeleteOutcome DeleteEverywhere(IReadOnlyCollection<string> packageIds, IProgress<DeployProgress>? progress = null,
+        IReadOnlyList<Dependent>? switchOff = null)
     {
         using var _ = InstallLock.Acquire(Library, GameRoot);
         _ctx.EnsureQuiet();
@@ -341,6 +342,9 @@ public sealed class LibraryService
             kept.Add((names[id], PackageLibrary.FolderInUse));
         }
         if (ids.Count == 0) return new DeleteOutcome([], kept, null);
+        var providers = switchOff is { Count: > 0 }
+            ? ids.Select(Store.GetPackage).OfType<PackageManifest>().Where(p => p.Provides.Count > 0).ToList() : [];
+        var originalProfiles = providers.Count == 0 ? [] : Store.GetProfiles().Where(p => !p.IsSystemModsOff).ToList();
         // Profiles lose the packages only once it is known that the game can let them go: a blocked plan must
         // leave every profile as it was, or the mods would stay in the game and the library but in no profile.
         List<ProfileState> before = [];
@@ -371,6 +375,8 @@ public sealed class LibraryService
                 : deployedProfile with
                 {
                     Entries = keep.Select(id => new ProfileEntry(id, true)).ToList(),
+                    Overrides = deployedSnap.Issues.Where(i => i.Kind == IssueKind.EnabledWithOverride && i.PackageId != null && i.Capability != null)
+                        .Select(i => new RequirementOverride(i.PackageId!, i.Capability!)).ToList(),
                     PathWinners = deployedSnap.Files.Where(f => !ids.Contains(f.OwnerPackageId))
                         .ToDictionary(f => GamePath.Parse(f.Path).Key, f => f.OwnerPackageId),
                     ArchiveOrder = deployedSnap.Modlist is { } order
@@ -380,6 +386,21 @@ public sealed class LibraryService
             _ctx.Hashes.Clear(); // a plan that is carried out is built from the disk, not from memory
             var scan = _ctx.Scanner.Scan();
             var preview = _ctx.Deployer.MakePreview(_ctx.Deployer.BuildSnapshot(target, scan), scan, null);
+            // Only a missing provider in this removal can justify dropping an otherwise retained package.
+            if (preview.Snapshot.ExcludedPackages.Count != 0)
+            {
+                var lost = ids.Where(deployedSnap.IncludedPackages.Contains).Select(Store.GetPackage).OfType<PackageManifest>()
+                    .SelectMany(p => p.Provides).ToHashSet();
+                var excluded = preview.Snapshot.ExcludedPackages.ToHashSet();
+                var missing = preview.Snapshot.Issues.Where(i => i.Kind == IssueKind.MissingRequirement && i.PackageId != null).ToList();
+                while (missing.FirstOrDefault(i => excluded.Contains(i.PackageId!) && i.Capability != null && lost.Contains(i.Capability)) is { } item)
+                {
+                    excluded.Remove(item.PackageId!);
+                    if (Store.GetPackage(item.PackageId!) is { } pkg) lost.UnionWith(pkg.Provides);
+                }
+                if (excluded.Count > 0)
+                    return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "review and apply the pending profile first to avoid removing unrelated mods"))).ToList(), null);
+            }
             // A mod being deleted changed its own files (settings, saves): keep the changed copies in Removed and go on.
             var changed = preview.Plan.Blockers.Where(b => b.Kind == IssueKind.ModifiedManagedFile && b.Path is not null && b.PackageId is not null && ids.Contains(b.PackageId)).ToList();
             if (!preview.CanApply && changed.Count > 0
@@ -416,7 +437,29 @@ public sealed class LibraryService
         PutEntriesBack(before, ids, inUse);
         var gone = ids.Where(id => Store.GetPackage(id) is null).ToList();
         var leftovers = _ctx.Scanner.MoveRuntimeLeftovers(gone, names);
-        return new DeleteOutcome(deleted, kept, exec) { Leftovers = leftovers.Sum(l => l.Moved) };
+        var off = new HashSet<string>();
+        if (switchOff is { Count: > 0 } && providers.Any(p => gone.Contains(p.PackageId)))
+        {
+            var remaining = Store.GetPackages();
+            Store.InTransaction(() =>
+            {
+                foreach (var old in originalProfiles)
+                {
+                    if (Store.GetProfile(old.Id) is not { } current) continue;
+                    var lost = providers.Where(p => gone.Contains(p.PackageId) && old.IsEnabled(p.PackageId)).SelectMany(p => p.Provides).ToHashSet();
+                    if (lost.Count == 0) continue;
+                    lost.ExceptWith(remaining.Where(p => current.IsEnabled(p.PackageId)).SelectMany(p => p.Provides));
+                    var updated = current;
+                    foreach (var d in switchOff.Where(d => current.IsEnabled(d.PackageId) && d.Needs.Any(lost.Contains)))
+                    {
+                        updated = updated.WithEntry(d.PackageId, false);
+                        off.Add(d.PackageId);
+                    }
+                    if (updated != current) Store.SaveProfile(updated);
+                }
+            });
+        }
+        return new DeleteOutcome(deleted, kept, exec) { Leftovers = leftovers.Sum(l => l.Moved), SwitchedOff = off.Count };
     }
 
     /// <summary>Managed mods that need one of these capabilities and are wanted somewhere or in the game.</summary>

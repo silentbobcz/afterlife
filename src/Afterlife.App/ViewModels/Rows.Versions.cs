@@ -14,14 +14,17 @@ public sealed partial class ModRowVm
 
     /// <summary>"2 VERSIONS": the library has more versions and this profile uses the one shown; null otherwise.</summary>
     public string? VersionsText { get; private set; }
+    public bool IsVersionLocked { get; private set; }
     public string? VersionsTip { get; private set; }
     /// <summary>Selects the mod and opens the choice of version in MOD DETAILS.</summary>
     public ICommand? VersionsCommand { get; private set; }
     /// <summary>Only for a removed mod: back into the profile, switched off; null while the profile cannot be edited.</summary>
     public ICommand? AddCommand { get; private set; }
 
-    public void SetVersions(string? text, string? tip, ICommand? open, ICommand? add)
+    public void SetVersions(string? text, string? tip, ICommand? open, ICommand? add, bool locked = false)
     {
+        IsVersionLocked = locked;
+        OnPropertyChanged(nameof(IsVersionLocked));
         VersionsText = text;
         VersionsTip = tip;
         VersionsCommand = open;
@@ -48,6 +51,11 @@ public sealed partial class DetailsVm
     [ObservableProperty] private bool _versionsOpen;
 
     public string VersionLabel => $"v{Overview.Package.Version} ▾";
+    public string PlainVersion => $"v{Overview.Package.Version}";
+    public string LockLabel { get; private set; } = "";
+    public string LockTip { get; private set; } = "";
+    public bool CanLockVersion { get; private set; }
+    public ICommand ChangeLockCommand { get; private set; } = null!;
     /// <summary>The line under the name without the version, which is on the button.</summary>
     public string SubtitleRest => Subtitle[$"v{Overview.Package.Version} · ".Length..];
     public string VersionsFoot { get; private set; } = "";
@@ -65,7 +73,13 @@ public sealed partial class DetailsVm
     private void InitVersions(MainViewModel main)
     {
         var p = Overview.Package;
-        Versions = main.VersionItemsOf(Overview, () => VersionsOpen = false);
+        var locked = main.VersionLocked(p.ModId);
+        CanLockVersion = main.CanEditProfile && !IsRemoved && p.LayerOfModId is null;
+        LockLabel = locked ? "UNLOCK" : "LOCK VERSION";
+        LockTip = locked ? $"Allow updates in {main.SelectedProfileName}. This does not install an update."
+            : $"Keep this mod at its current version in {main.SelectedProfileName}.";
+        ChangeLockCommand = new AsyncRelayCommand(() => main.SetVersionLockAsync(p, !locked));
+        Versions = locked ? [] : main.VersionItemsOf(Overview, () => VersionsOpen = false);
         VersionsFoot = $"Your choice changes only {main.SelectedProfileName}. No version is deleted.";
         OnlyVersionTip = main.HasOnlyVersion(Overview)
             ? $"The library has only this version. After the next update the old one stays in the library (the last {Afterlife.Infrastructure.OldVersions.KeptBack} versions; every version with Settings → 03 Updates → “Ask which profiles get the new version”), and you choose here which one this profile uses."
