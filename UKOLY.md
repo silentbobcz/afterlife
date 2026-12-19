@@ -1,7 +1,9 @@
 # AFTERLIFE: what waits for you
 
 Last change: 17 December 2026. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
-Next free numbers: A52 B17 C16 D8 · packages S7 O52 F16
+Next free numbers: A53 B17 C16 D8 · packages S7 O52 F20
+
+Reserved 19 December 2026 • A52 integrated test, F16–F19 1.0.
 
 **State (17 December):** **1.0.0-beta.13** is released on GitHub (an update asks which profiles get the new version, A51). Nexus Mods still has 1.0.0-beta.10: beta.12 was never uploaded there. Na Nexus nahraj Offline zip podle `file-upload.txt`, changelog z `changelog-nexus.txt` a na fórum pošli `forum-reply.txt`; vše je v `F:/_AI/code/afterlife/AFTERLIFE-1.0.0-beta.13-Nexus` (texty popisují změny beta.12 i beta.13). The test build `F:/_AI/code/afterlife/sestaveni/AFTERLIFE` is **beta.13**. The Nexus login button stays hidden until the Client ID arrives (D7).
 
