@@ -2,6 +2,13 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.0
+
+- **Library Doctor** checks packages and repairs matching files from archives. Deployment checks source files before writing, remembers changes even when no file moves, protects an original modlist and keeps interrupted recovery available. Invalid scan paths no longer stop the scan.
+- **Version Locks** keep a mod at the chosen version per profile. Updates track exact files, selected profiles and skipped downloads. Collection revisions verify replacements before switching and preserve other profiles. Separate add-ons on the same page stay independent.
+- **Restore Points** protect working versions and show how much space they occupy. **Compare Profiles** previews selected differences in a new copy. Both leave the original profiles intact.
+- **Crash Hunter** tests groups of mods with their requirements in a separate profile. Interrupted library moves verify copied files before resuming or undoing. FIXER respects ownership and profile choices. Duplicate cleanup preserves rules and protected versions. Deleting a mod keeps unrelated version changes pending.
+
 ## 1.0.0-beta.13
 
 - **An update asks which profiles get it**: with *Ask which profiles get the new version* (Settings › 03 Updates, before: *Change it only in the selected profile*) an update of a mod that other profiles use too asks WHICH PROFILES GET THE UPDATE? Only the selected profile is ticked; the profiles left unticked keep the old version. UPDATE ALL and several dropped files ask once for all their mods.

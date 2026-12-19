@@ -3,7 +3,7 @@
 ## Before you start
 
 - Windows 10 or 11, 64-bit. Cyberpunk 2077 2.x from Steam, GOG or Epic.
-- AFTERLIFE is a beta of 1.0. It is careful with your files, but it is still new: if you have a heavily modded install you care about, copy your save games first (`%USERPROFILE%\Saved Games\CD Projekt Red\Cyberpunk 2077`).
+- Back up your save games before testing a different mod setup (`%USERPROFILE%\Saved Games\CD Projekt Red\Cyberpunk 2077`). A [restore point](troubleshooting.md#restore-points) preserves your mod choices only.
 - **Use one mod manager per install.** If Vortex or Mod Organizer 2 already manages the game, either keep using it or remove its mods first (its own *purge* or *disable all*). AFTERLIFE will then find any leftovers in *Scan manual mods*.
 - Close the game before you apply changes. AFTERLIFE refuses to write while the game is running.
 

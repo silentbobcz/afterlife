@@ -157,8 +157,7 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
                 var meta = fs.GetMeta(target)!;
                 store.InTransaction(() =>
                 {
-                    store.UpsertLedger(new LedgerEntry(gp.Value, step.Artifact, step.Owner ?? "afterlife", step.NewHash!, meta.Size, meta.MTimeTicks));
-                    if (step.Baseline == BaselineAction.Clear) store.ClearBaseline(step.Path);
+                    RecordWrite(step, meta);
                     store.SetStepState(opId, step.Index, StepState.Applied);
                 });
                 break;
@@ -208,6 +207,19 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
                 break;
             }
         }
+    }
+
+    private void RecordWrite(PlanStep step, FileMeta meta)
+    {
+        if (step.Baseline == BaselineAction.Clear)
+        {
+            // The restored modlist belongs to its original owner again.
+            store.DeleteLedger(step.Path);
+            store.ClearBaseline(step.Path);
+            return;
+        }
+        store.UpsertLedger(new LedgerEntry(GamePath.Parse(step.Path).Value, step.Artifact, step.Owner ?? "afterlife",
+            step.NewHash!, meta.Size, meta.MTimeTicks));
     }
 
     private void Fail(string opId, PlanStep step, string message)
@@ -285,7 +297,7 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
     /// Brings the ledger in line with the disk for an unfinished operation, using the durable intent records.
     /// Never deletes or adopts content it cannot prove it wrote.
     /// </summary>
-    public RecoveryOutcome Recover(string operationId)
+    public RecoveryOutcome Recover(string operationId, bool awaitFollowup = false)
     {
         var steps = store.GetSteps(operationId);
         var report = new List<RecoveredStep>();
@@ -306,13 +318,12 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
                 case RecoveryVerdict.Applied:
                     store.InTransaction(() =>
                     {
-                        if (s.Kind == StepKind.Remove) store.DeleteLedger(s.Path);
-                        else
+                        if (s.Kind == StepKind.Remove)
                         {
-                            var meta = fs.GetMeta(target)!;
-                            store.UpsertLedger(new LedgerEntry(GamePath.Parse(s.Path).Value, s.Artifact, s.Owner ?? "afterlife", s.NewHash!, meta.Size, meta.MTimeTicks));
+                            store.DeleteLedger(s.Path);
+                            if (s.Baseline == BaselineAction.Clear) store.ClearBaseline(s.Path);
                         }
-                        if (s.Baseline == BaselineAction.Clear) store.ClearBaseline(s.Path);
+                        else RecordWrite(s, fs.GetMeta(target)!);
                         store.SetStepState(operationId, s.Index, StepState.Applied);
                     });
                     break;
@@ -331,7 +342,8 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
             }
         }
         SweepEmptyManagedDirs();
-        store.SetOperationStatus(operationId, OperationStatus.Recovered, unknown.Count > 0 ? $"{Plural.Of(unknown.Count, "path")} with unknown content" : null);
+        store.SetOperationStatus(operationId, awaitFollowup ? OperationStatus.RecoveryRequired : OperationStatus.Recovered,
+            unknown.Count > 0 ? $"{Plural.Of(unknown.Count, "path")} with unknown content" : null);
         return new RecoveryOutcome(operationId, report, unknown);
     }
 }

@@ -87,6 +87,13 @@ public sealed partial class MainViewModel
                 var list = Enumerable.Reverse(versions).Select(v => $"{v.Version} ({UsersOf(v, markSelected: false)})").ToList();
                 tip = $"The library has {list.Count} versions of this mod: {string.Join(", ", list.Take(list.Count - 1))} and {list[^1]}.{(CanEditProfile ? " Click to choose the version for this profile." : "")}";
             }
+            if (_overview?.Status.Selected.IsLocked(p.ModId) == true)
+            {
+                text = text is null ? "LOCKED" : "LOCKED · " + text;
+                tip = "This profile keeps its version. Click to manage VERSION LOCKS.";
+                r.SetVersions(text, tip, new AsyncRelayCommand(VersionLocksAsync), null);
+                continue;
+            }
             r.SetVersions(text, tip, text is null ? null : new RelayCommand(() => OpenVersions(row)),
                 r.IsRemoved && CanEditProfile ? new AsyncRelayCommand(() => AddToThisProfileAsync(p.PackageId)) : null);
         }

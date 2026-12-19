@@ -163,8 +163,11 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:UpdateProfileVm}">
                             <DockPanel Margin="0,0,0,8">
-                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Note}" VerticalAlignment="Center" Margin="12,0,6,0" />
-                                <CheckBox Style="{StaticResource PlainCheck}" IsChecked="{Binding IsChecked}" Content="{Binding Name}" AutomationProperties.Name="{Binding AccessibleName}" />
+                                <TextBlock DockPanel.Dock="Right" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Note}" VerticalAlignment="Center" Margin="12,0,6,0"
+                                           MaxWidth="130" TextTrimming="CharacterEllipsis" ToolTip="{Binding Note}" />
+                                <CheckBox Style="{StaticResource PlainCheck}" IsChecked="{Binding IsChecked}" AutomationProperties.Name="{Binding AccessibleName}" ToolTip="{Binding AccessibleName}">
+                                    <TextBlock MaxWidth="258" Text="{Binding Name}" TextWrapping="Wrap" />
+                                </CheckBox>
                             </DockPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

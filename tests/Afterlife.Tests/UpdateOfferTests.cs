@@ -48,6 +48,20 @@ public class UpdateOfferTests
     }
 
     [Fact]
+    public void A_lock_hides_the_offer_only_for_its_profile_and_unlocking_restores_it()
+    {
+        using var t = new TestEnv();
+        var (v1, street, photo) = TwoProfiles(t);
+        NexusUpdates.Save(t.C.Store, v1.PackageId, new NexusUpdate(Page, "20", "2.0", "Mod", true, DateTimeOffset.UtcNow), DateTimeOffset.UtcNow);
+        var before = t.C.Store.GetProfile(street)!;
+        t.C.Store.SaveProfile(before with { LockedModIds = [v1.ModId] });
+        Assert.Null(Badge(t, street, v1));
+        Assert.Equal("20", Badge(t, photo, v1)?.FileId);
+        t.C.Store.SaveProfile(before);
+        Assert.Equal("20", Badge(t, street, v1)?.FileId);
+    }
+
+    [Fact]
     public void After_an_update_in_one_profile_only_the_other_profile_shows_the_update()
     {
         using var t = new TestEnv();

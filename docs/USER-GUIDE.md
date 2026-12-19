@@ -38,6 +38,9 @@ This guide covers everything in AFTERLIFE (`AFTERLIFE.exe`), from the first run 
    - [Where AFTERLIFE keeps its data](guide/settings-and-data.md#where-afterlife-keeps-its-data)
    - [Removing AFTERLIFE](guide/settings-and-data.md#removing-afterlife)
 8. **[Troubleshooting](guide/troubleshooting.md)**\
-   What to do after a game update and when something goes wrong.
+   - [Restore points](guide/troubleshooting.md#restore-points)
+   - [Compare profiles](guide/troubleshooting.md#compare-profiles)
+   - [Library Doctor](guide/troubleshooting.md#library-doctor)
+   - [Crash Hunter](guide/troubleshooting.md#crash-hunter)
    - [After a game update](guide/troubleshooting.md#after-a-game-update)
    - [If something goes wrong](guide/troubleshooting.md#if-something-goes-wrong)

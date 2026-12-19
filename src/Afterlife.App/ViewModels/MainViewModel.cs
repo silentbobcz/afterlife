@@ -451,8 +451,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
             var blocking = o.Preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking).Concat(o.Preview.Plan.Blockers).ToList();
             var profileSwitch = !o.IsDeployedProfile;
-            HasChanges = o.PendingChanges > 0 || profileSwitch;
-            ChangesSummary = o.PendingChanges > 0 ? o.ChangesSummary : (profileSwitch ? $"Switch the game to {st.Selected.Name}" : o.ChangesSummary);
+            HasChanges = o.PendingChanges > 0 || profileSwitch || o.MembershipChanged;
+            ChangesSummary = o.PendingChanges > 0 ? o.ChangesSummary : profileSwitch ? $"Switch the game to {st.Selected.Name}"
+                : o.MembershipChanged ? "Update the deployed mod list · no file changes" : o.ChangesSummary;
             // changed files are decided in a dialog when APPLY runs (keep / discard); everything else blocks the button
             var decidable = blocking.All(b => b.Kind == IssueKind.ModifiedManagedFile);
             CanApply = HasChanges && decidable && !IsOperating;

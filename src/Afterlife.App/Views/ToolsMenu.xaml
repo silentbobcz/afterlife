@@ -85,13 +85,45 @@
     <ControlTemplate x:Key="ToolsMenu" TargetType="ContentControl">
         <Grid VerticalAlignment="Center">
             <ToggleButton x:Name="Toggle" Style="{StaticResource SmallMenuToggle}" IsChecked="{Binding ToolsMenuOpen, Mode=TwoWay}" Content="LIST &amp; ORDER ▾"
-                          ToolTip="Export the mod list, save or load the load order, reset the order"
+                          ToolTip="Repair the library, manage profiles and versions, diagnose crashes or transfer the load order"
                           AutomationProperties.Name="List and order tools" />
             <!-- opens upwards, over the end of the list; every line closes it and runs its tool (RunToolCommand) -->
             <Popup PlacementTarget="{Binding ElementName=Toggle}" Placement="Top" VerticalOffset="-4" StaysOpen="False" AllowsTransparency="True"
                    IsOpen="{Binding ToolsMenuOpen, Mode=TwoWay}">
                 <Border Width="380" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1" Padding="0,4">
+                    <ScrollViewer MaxHeight="498" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel>
+                        <Button Style="{StaticResource ToolsMenuItem}" Command="{Binding RunToolCommand}" CommandParameter="{Binding OpenDoctorCommand}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource ToolsMenuName}" Foreground="{StaticResource C}" Text="LIBRARY DOCTOR" />
+                                <TextBlock Style="{StaticResource Meta}" Text="Verify files and repair damaged packages" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolsMenuItem}" Command="{Binding RunToolCommand}" CommandParameter="{Binding OpenRestorePointsCommand}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource ToolsMenuName}" Foreground="{StaticResource C}" Text="RESTORE POINTS" />
+                                <TextBlock Style="{StaticResource Meta}" Text="Save or restore a working setup" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolsMenuItem}" Command="{Binding RunToolCommand}" CommandParameter="{Binding OpenHunterCommand}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource ToolsMenuName}" Foreground="{StaticResource C}" Text="CRASH HUNTER" />
+                                <TextBlock Style="{StaticResource Meta}" Text="Test groups of mods in a separate profile" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolsMenuItem}" Command="{Binding RunToolCommand}" CommandParameter="{Binding OpenCompareCommand}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource ToolsMenuName}" Foreground="{StaticResource C}" Text="COMPARE PROFILES" />
+                                <TextBlock Style="{StaticResource Meta}" Text="Compare versions, order and decisions" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolsMenuItem}" Command="{Binding RunToolCommand}" CommandParameter="{Binding OpenLocksCommand}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource ToolsMenuName}" Foreground="{StaticResource C}" Text="VERSION LOCKS" />
+                                <TextBlock Style="{StaticResource Meta}" Text="Keep selected versions in this profile" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+                        <Border Height="1" Margin="0,4" Background="{StaticResource Line2}" />
                         <!-- reads the game's redscript log and names the mods behind a failed compilation (MainViewModel.Redscript.cs) -->
                         <Button Style="{StaticResource ToolsMenuItem}" Command="{Binding RunToolCommand}" CommandParameter="{Binding AnalyzeRedscriptLogCommand}">
                             <StackPanel>
@@ -131,6 +163,7 @@
                             </StackPanel>
                         </Button>
                     </StackPanel>
+                    </ScrollViewer>
                 </Border>
             </Popup>
         </Grid>

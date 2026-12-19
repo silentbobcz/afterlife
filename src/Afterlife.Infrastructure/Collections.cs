@@ -141,6 +141,7 @@ public static class CollectionStore
 
     public static void Delete(AfterlifeStore store, string slug)
     {
+        CollectionRevision.Clear(store, slug);
         store.SetMeta(Key(slug), "");
         store.SetMeta(Index, Json.Serialize(List(store).Select(x => x.Slug).Where(s => s != slug).ToList()));
     }
@@ -220,7 +221,11 @@ public static class CollectionLogic
             var m = o.Mods.FirstOrDefault(x => x.Package.PackageId == pid);
             if (m is null) continue;
             var other = all.FirstOrDefault(c => c.Slug != r.Slug && c.PackageOf.Values.Contains(pid));
-            string? why = other is not null ? $"also in collection {other.Name}"
+            var holders = o.ProfileStates.Where(profile => !profile.IsSystemModsOff &&
+                (profile.Id != r.ProfileId || profile.IsLocked(m.Package.ModId)) && ProfileUpdates.Has(profile, pid))
+                .Select(profile => profile.Name).ToList();
+            string? why = holders.Count > 0 ? $"kept by profile: {string.Join(", ", holders)}"
+                : other is not null ? $"also in collection {other.Name}"
                 : r.PreExisting.Contains(pid) ? "added by you before the collection"
                 : null;
             if (why is null) leaving.Add(pid); else keep.Add(new RemovalGroup(pid, m.Package.ModName, why));
@@ -250,13 +255,22 @@ public static class CollectionLogic
 
     public static RevisionDiff Diff(CollectionRevisionInfo oldRev, CollectionRevisionInfo newRev)
     {
-        string Mod(CollectionItem i) => i.ModId is not null ? "mod:" + i.ModId : i.Key;
-        var oldBy = oldRev.Items.GroupBy(Mod).ToDictionary(g => g.Key, g => g.First());
-        var newBy = newRev.Items.GroupBy(Mod).ToDictionary(g => g.Key, g => g.First());
-        var added = newBy.Where(kv => !oldBy.ContainsKey(kv.Key)).Select(kv => kv.Value).ToList();
-        var removed = oldBy.Where(kv => !newBy.ContainsKey(kv.Key)).Select(kv => kv.Value).ToList();
-        var updated = newBy.Where(kv => oldBy.TryGetValue(kv.Key, out var o) && o.Key != kv.Value.Key).Select(kv => (oldBy[kv.Key], kv.Value)).ToList();
-        var unchanged = newBy.Count(kv => oldBy.TryGetValue(kv.Key, out var o) && o.Key == kv.Value.Key);
+        // Match unchanged files first. A page may ship a main mod and several independent add-ons.
+        var oldKeys = oldRev.Items.Select(i => i.Key).ToHashSet();
+        var newKeys = newRev.Items.Select(i => i.Key).ToHashSet();
+        var removed = oldRev.Items.Where(i => !newKeys.Contains(i.Key)).ToList();
+        var added = newRev.Items.Where(i => !oldKeys.Contains(i.Key)).ToList();
+        var updated = new List<(CollectionItem Old, CollectionItem New)>();
+        foreach (var group in removed.Where(i => i.ModId is not null).GroupBy(i => i.ModId).ToList())
+        {
+            var next = added.Where(i => i.ModId == group.Key).ToList();
+            if (group.Count() != 1 || next.Count != 1) continue;
+            var old = group.Single();
+            updated.Add((old, next[0]));
+            removed.Remove(old);
+            added.Remove(next[0]);
+        }
+        var unchanged = newRev.Items.Count(i => oldKeys.Contains(i.Key));
         return new RevisionDiff(added, updated, removed, unchanged);
     }
 

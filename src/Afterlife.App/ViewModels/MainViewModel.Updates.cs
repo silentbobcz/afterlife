@@ -245,160 +245,6 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task CheckUpdatesFull() => LockedOffline("Checking for updates") ? Task.CompletedTask : RunUiAsync(() => CheckUpdatesAsync(UpdateRun.Full));
 
-    /// <summary>Premium downloads the newer file directly; free accounts open its page (Mod Manager Download comes back here).</summary>
-    public Task UpdateModAsync(string packageId) => RunUiAsync(async () =>
-    {
-        if (LockedOffline("Updating from Nexus Mods")) return;
-        var m = _overview?.Mods.FirstOrDefault(x => x.Package.PackageId == packageId);
-        if (m?.Update is not { } u) return;
-        // another profile was updated first: the new version is in the library already, nothing to download
-        if (await UpdateFromLibraryAsync(m.Package.PackageId, u, quiet: false) is not null) return;
-        ExpectUpdate(m.Package.PackageId, u);
-        var key = NexusKeyStore.Load();
-        // the account check may not have finished yet; without it a Premium account was sent to the website
-        if (key is not null && _nexusAccount is null) await CheckNexusAsync(null);
-        if (key is null || _nexusAccount is not { IsPremium: true })
-        {
-            // straight to the mod-manager download page; one click there and the file lands in AFTERLIFE.
-            var viaManager = SafeNxmRegistered();
-            AppLinks.Open(viaManager ? u.Url : u.FilesUrl);
-            Say(viaManager
-                ? $"The download page of {u.Name ?? "the new version"} opened in your browser. Click Slow download there (Nexus lets free accounts download only on the website); the file comes into AFTERLIFE, replaces the old version and goes into the game."
-                : "Nexus lets free accounts download only on the website. Turn on Mod Manager Download links in Settings, or drop the downloaded file into this window: AFTERLIFE recognizes it as the update.", Tone.Info);
-            return;
-        }
-        await UpdateOneAsync(u, quiet: false);
-    });
-
-    private async Task<bool> UpdateOneAsync(NexusUpdate u, bool quiet)
-    {
-        var key = NexusKeyStore.Load();
-        if (key is null) return false;
-        var link = new NxmLink(NxmLink.Cyberpunk, u.ModId, u.FileId, null, null);
-        var got = await DownloadNexusFileAsync(link, key);
-        if (got is null) return false;
-        var done = await ImportDownloadedAsync(link, got.Value.Dest, got.Value.Info, quiet: quiet);
-        return done.Count > 0;
-    }
-
-    /// <summary>Offered to every account; Premium downloads directly, others page by page through Mod Manager Download.</summary>
-    public bool CanUpdateAll => UpdateCount > 1 || _updateQueue is not null;
-
-    public string UpdateAllLabel => _updateQueue is { } q ? $"UPDATES · {q.Count + (_updateWaiting is null ? 0 : 1)} LEFT" : $"UPDATE ALL ({UpdateCount})";
-
-    /// <summary>Pages still to open (free accounts); <see cref="_updateWaiting"/> is the update whose file is awaited.</summary>
-    private Queue<(string Name, NexusUpdate Update)>? _updateQueue;
-
-    private (string Name, NexusUpdate Update)? _updateWaiting;
-
-    private int _updateQueueTotal;
-
-    [RelayCommand]
-    private Task UpdateAll() => RunUiAsync(async () =>
-    {
-        if (_overview is null || LockedOffline("Updating from Nexus Mods")) return;
-        if (_updateQueue is not null) { await UpdateQueueMenuAsync(); return; }
-        if (NexusKeyStore.Load() is not null && _nexusAccount is null) await CheckNexusAsync(null);
-        if (_nexusAccount is not { IsPremium: true }) { await UpdateAllViaWebsiteAsync(); return; }
-        var list = OfferedUpdates();
-        if (list.Count == 0) return;
-        var ok = await AskAsync(new ConfirmVm("UPDATE ALL?",
-            $"AFTERLIFE downloads {list.Count} newer {Plural.Word(list.Count, "version")} from Nexus Mods, puts {Plural.Word(list.Count, "it", "them")} in place of the old {Plural.Word(list.Count, "one", "ones")} (profiles, collections, categories), updates the game and deletes the old versions from the library.{UpdateScopeNote}",
-            "UPDATE ALL", false, list.Select(x => $"{x.ModName}   → {x.Update.Version ?? x.Update.Name}").ToList()));
-        if (!ok || !await AskRunProfilesAsync(list.Select(x => x.PackageId).ToList())) return;
-        var failed = new List<string>();
-        var notHere = new List<string>();
-        _updateBatch = true;
-        try
-        {
-            var i = 0;
-            foreach (var (name, u, id) in list)
-            {
-                Say($"Updating {name} ({++i}/{list.Count})…", Tone.Info);
-                // a version already in the library (another profile was updated first) is not downloaded again;
-                // false = the old version belongs to another profile, nothing to do here and no failure
-                var fromLibrary = await UpdateFromLibraryAsync(id, u, quiet: true);
-                if (fromLibrary == false) notHere.Add(name);
-                if (fromLibrary is not null) continue;
-                // right before its download: two versions in the list can wait for the same file
-                ExpectUpdate(id, u);
-                if (!await UpdateOneAsync(u, quiet: true)) failed.Add(name);
-            }
-        }
-        finally { _updateBatch = false; }
-        await FinishUpdatesAsync(quiet: false);
-        SayNotInProfile(notHere, alone: notHere.Count == list.Count);
-        if (failed.Count > 0) SayLines([.. NoticeLines, $"Not updated ({failed.Count}):", .. failed.Select(f => "  · " + f)], Tone.Warn);
-    });
-
-    /// <summary>Free account: one download page after another; the next opens when the previous file has arrived.</summary>
-    private async Task UpdateAllViaWebsiteAsync()
-    {
-        if (_overview is null) return;
-        var list = OfferedUpdates();
-        if (list.Count == 0) return;
-        if (!SafeNxmRegistered())
-        {
-            Say("Nexus lets free accounts download only on the website. Turn on Mod Manager Download links in Settings first; then UPDATE ALL opens the download pages one after another and the files come straight into AFTERLIFE.", Tone.Warn);
-            return;
-        }
-        var ok = await AskAsync(new ConfirmVm("UPDATE ALL · THROUGH THE WEBSITE",
-            $"Nexus lets free accounts download only on the website. AFTERLIFE opens the download page of each of the {list.Count} mods one after another: click Slow download there and the file comes into AFTERLIFE, replaces the old version and goes into the game; the old version stays in the library. The next page opens as soon as the previous file has arrived.{UpdateScopeNote}",
-            "OPEN THE FIRST PAGE", false, list.Select(x => $"{x.ModName}   → {x.Update.Version ?? x.Update.Name}").ToList()));
-        if (!ok || !await AskRunProfilesAsync(list.Select(x => x.PackageId).ToList())) return;
-        list = await UpdateFromLibraryFirstAsync(list);
-        if (list.Count == 0) return;
-        foreach (var x in list) ExpectUpdate(x.PackageId, x.Update);
-        _collectionUpdateChoice = null;
-        _updateQueue = new Queue<(string, NexusUpdate)>(list.Select(x => (x.ModName, x.Update)));
-        _updateQueueTotal = list.Count;
-        OpenNextUpdatePage();
-    }
-
-    private void OpenNextUpdatePage()
-    {
-        if (_updateQueue is null) return;
-        if (_updateQueue.Count == 0)
-        {
-            _updateQueue = null;
-            _updateWaiting = null;
-            OnPropertyChanged(nameof(CanUpdateAll));
-            OnPropertyChanged(nameof(UpdateAllLabel));
-            Say($"All {Plural.Of(_updateQueueTotal, "update")} arrived · apply to put them in the game.", Tone.Ok);
-            return;
-        }
-        var next = _updateQueue.Dequeue();
-        _updateWaiting = next;
-        OnPropertyChanged(nameof(CanUpdateAll));
-        OnPropertyChanged(nameof(UpdateAllLabel));
-        AppLinks.Open(next.Update.Url);
-        var i = _updateQueueTotal - _updateQueue.Count;
-        Say($"Update {i}/{_updateQueueTotal}: {next.Name} → {next.Update.Version ?? next.Update.Name}. Click Slow download on the page that just opened; the next page follows when the file has arrived. (UPDATES in the header: skip or stop.)", Tone.Info);
-    }
-
-    /// <summary>Called when a Nexus file arrived through nxm://: if it is the update being waited for, go on with the next page.</summary>
-    private void UpdateQueueArrived(NxmLink link)
-    {
-        if (_updateQueue is null || _updateWaiting is not { } w) return;
-        if (w.Update.ModId != link.ModId) return;
-        OpenNextUpdatePage();
-    }
-
-    private async Task UpdateQueueMenuAsync()
-    {
-        if (_updateQueue is null) return;
-        var left = _updateQueue.Count + (_updateWaiting is null ? 0 : 1);
-        var skip = await AskAsync(new ConfirmVm("UPDATES THROUGH THE WEBSITE",
-            $"Waiting for {_updateWaiting?.Name ?? "the current download"}; {Plural.Of(left, "update")} left. Skip it and open the next page, or stop here (what already arrived stays).",
-            "SKIP · NEXT PAGE", false) { CancelLabel = "Stop" });
-        if (skip) { OpenNextUpdatePage(); return; }
-        _updateQueue = null;
-        _updateWaiting = null;
-        OnPropertyChanged(nameof(CanUpdateAll));
-        OnPropertyChanged(nameof(UpdateAllLabel));
-        Say("Updates through the website stopped. What already arrived is in the library.", Tone.Neutral);
-    }
-
     /// <summary>
     /// The package of this Nexus mod in the library a file coming in is the next version of (another file than the
     /// one coming in): the one the selected profile uses before one it does not, then the newest.
@@ -411,90 +257,6 @@ public sealed partial class MainViewModel
             .Where(p => p.LayerOfModId is null && NexusInfo.IdOf(p).Id == nexusModId && (fileId is null || p.NexusFileId != fileId))
             .OrderByDescending(p => ProfileUpdates.Uses(o.Status.Selected, p.PackageId, packages))
             .ThenByDescending(p => p.ImportedAt).FirstOrDefault();
-    }
-
-    /// <summary>
-    /// An update replaces the old version: the new one takes its place in every profile (or only in the profiles
-    /// chosen for it, <see cref="UpdateTargetsAsync"/>), collection and category, the game is updated at once (when the profile is
-    /// the one in the game). The old version stays in the library; only versions further back are deleted (<see cref="SurplusVersionsAsync"/>).
-    /// In a batch (<see cref="_updateBatch"/>) the apply and the clean-up run once at the end.
-    /// </summary>
-    private async Task ReplaceOlderAsync(PackageManifest older, PackageManifest newer, bool quiet)
-    {
-        if (_overview is null) return;
-        var targets = await UpdateTargetsAsync(older, newer);
-        if (_overview is not { } o) return;
-        var where = UpdatedWhere(targets, older);
-        var here = targets is null || targets.Contains(o.Status.Selected.Id);
-        await _host.RunAsync(c =>
-        {
-            if (targets is null) c.ReplaceVersion(older.PackageId, newer.PackageId);
-            else if (targets.Count > 0) c.ReplaceVersionIn(older.PackageId, newer.PackageId, targets);
-            return KeepOrEndOffer(c, older, newer);
-        });
-        if (targets is { Count: 0 })
-        {
-            // the question was cancelled: the new version waits in the library, where every profile can choose it
-            await RefreshAsync();
-            if (!quiet) Say($"{newer.ModName} {newer.Version} is in the library, but no profile changed. To use it, click the VERSIONS mark in the row of the mod or the version in MOD DETAILS.", Tone.Info);
-            return;
-        }
-        // the new version gets the category of the old one, or its place in NEW (a place it already has stays)
-        var layout = _layout.IsNew(older.PackageId) ? _layout.AddNew([newer.PackageId]) : _layout;
-        if (layout.CategoryIdOf(older.PackageId) is { } cat && layout.CategoryIdOf(newer.PackageId) is null) layout = layout.Assign([newer.PackageId], cat);
-        if (!ReferenceEquals(layout, _layout)) await SaveLayoutAsync(layout);
-        _replacedOld.Add((older.PackageId, $"{older.ModName} {older.Version} → {newer.Version}{where}", $"{older.ModName} {older.Version}", here));
-        await RefreshAsync();
-        if (_updateBatch) return;
-        await FinishUpdatesAsync(quiet);
-    }
-
-    /// <summary>Old versions replaced since the last <see cref="FinishUpdatesAsync"/>; Here: the selected profile was one of those that changed.</summary>
-    private readonly List<(string OldId, string Line, string OldLabel, bool Here)> _replacedOld = [];
-
-    /// <summary>True while Update all / Replace all runs: apply and clean-up wait for the end.</summary>
-    private bool _updateBatch;
-
-    /// <summary>Puts the updates in the game (no extra question) and deletes the versions the library no longer keeps.</summary>
-    private async Task FinishUpdatesAsync(bool quiet)
-    {
-        if (_replacedOld.Count == 0 || _overview is null) return;
-        var replaced = _replacedOld.ToList();
-        _replacedOld.Clear();
-        var lines = new List<string>();
-        var deployed = _overview.Profiles.FirstOrDefault(p => p.IsSelected) is { IsDeployed: true } && !IsModsOff;
-        if (deployed && _overview.PendingChanges > 0)
-        {
-            await ApplyCoreAsync(PlanDecisions.None);
-            await RefreshAsync();
-        }
-        var stillInGame = _overview?.Mods.Where(m => m.InGame).Select(m => m.Package.PackageId).ToHashSet() ?? [];
-        // an old version another profile still uses is that profile's mod: it stays, in the library and in the game
-        var oldIds = replaced.Select(r => r.OldId).Distinct().ToList();
-        var holders = await _host.RunAsync(c => oldIds.ToDictionary(id => id, id => c.ProfilesUsing(id), StringComparer.Ordinal));
-        // the old version stays as well, so a profile can go back to it; only versions further back leave the library
-        var drop = await SurplusVersionsAsync(oldIds, stillInGame);
-        if (drop.Count > 0)
-        {
-            var r = await _host.RunAsync(c => c.DeleteFromLibrary(drop));
-            await RefreshAsync();
-            if (r.Deleted.Count > 0)
-                lines.Add($"  · {Plural.Of(r.Deleted.Count, "version")} more than {OldVersions.KeptBack} versions back deleted from the library");
-            if (r.Kept.Count > 0) lines.AddRange(r.Kept.Select(k => $"  · {k.Name}: old version kept ({k.Reason})"));
-        }
-        var stays = replaced.Where(r => holders[r.OldId].Count > 0).DistinctBy(r => r.OldId).ToList();
-        var waiting = replaced.Count(r => stillInGame.Contains(r.OldId) && holders[r.OldId].Count == 0);
-        if (quiet) return;
-        // a profile that went far back can update from a version that is itself past the ones the library keeps
-        var left = oldIds.Count(id => !drop.Contains(id));
-        var kept = left == 0 ? "" : $"; the old {Plural.Word(left, "version stays", "versions stay")} in the library";
-        var head = !replaced.Any(r => r.Here) ? $"Updated in the other profiles{kept}; {SelectedProfileName} keeps its version:"
-            : waiting == 0
-            ? (deployed ? $"Updated and in the game{kept}:" : $"Updated in the profile{kept} (apply to put the profile in the game):")
-            : "Updated in the profile, but the game could not be changed now (see above). Apply again:";
-        lines.InsertRange(0, [head, .. replaced.Select(r => "  · " + r.Line)]);
-        lines.AddRange(stays.Select(r => $"  · {r.OldLabel} stays in {ProfileNames(holders[r.OldId])}"));
-        SayLines(lines, waiting == 0 ? Tone.Ok : Tone.Warn);
     }
 
     /// <summary>
@@ -521,39 +283,30 @@ public sealed partial class MainViewModel
         {
             var (file, older, nexusId, version) = updates[0];
             replaceAll = await AskAsync(new ConfirmVm("NEWER VERSION OF A MOD YOU HAVE?",
-                $"{Path.GetFileName(file)} is a download of {older.ModName} (Nexus mod {nexusId}). Put it in place of {older.ModName} {older.Version}? The game is updated and the old version stays in the library, so you can go back to it.{UpdateScopeNote}",
+                $"{Path.GetFileName(file)} is a download of {older.ModName} (Nexus mod {nexusId}). Put it in place of {older.ModName} {older.Version}? The old version stays in the library, so you can go back to it.{UpdateScopeNote}",
                 "REPLACE OLD VERSION", false, [$"{older.ModName} {older.Version}   → {version ?? "new file"}"]) { CancelLabel = "Add as a separate mod" });
         }
         else
         {
             replaceAll = await AskAsync(new ConfirmVm($"NEWER VERSIONS OF {updates.Count} MODS YOU HAVE?",
-                $"{updates.Count} of the {files.Count} files are downloads of mods already in the library. Put each in place of the old version? The game is updated and the old versions stay in the library, so you can go back to them.{UpdateScopeNote} The other {Plural.Of(plain.Count, "file")} {Plural.Word(plain.Count, "is", "are")} imported as new {Plural.Word(plain.Count, "mod", "mods")} either way.",
+                $"{updates.Count} of the {files.Count} files are downloads of mods already in the library. Put each in place of the old version? The old versions stay in the library, so you can go back to them.{UpdateScopeNote} The other {Plural.Of(plain.Count, "file")} {Plural.Word(plain.Count, "is", "are")} imported as new {Plural.Word(plain.Count, "mod", "mods")} either way.",
                 $"REPLACE ALL ({updates.Count})", false,
                 updates.Select(u => $"{u.Older.ModName} {u.Older.Version}   → {u.Version ?? "new file"}   ({Path.GetFileName(u.File)})").ToList(),
                 linesTitle: "Replaced") { CancelLabel = "Add all as separate mods" });
         }
         if (!replaceAll) { plain.AddRange(updates.Select(u => u.File)); return plain; }
         // cancelled: these files are not imported at all, the rest comes in as new mods
-        if (!await AskRunProfilesAsync(updates.Select(u => u.Older.PackageId).Distinct().ToList()))
+        var batch = await ChooseBatchAsync(updates.Select(u => u.Older.PackageId).Distinct().ToList());
+        if (batch is null) { Say("Update cancelled. No newer versions imported.", Tone.Info); return plain; }
+        foreach (var (file, older, nexusId, version) in updates)
         {
-            Say($"Cancelled: {Plural.Of(updates.Count, "newer version")} not imported.", Tone.Info);
-            return plain;
+            var imported = await ImportFilesCoreAsync([file], new NexusSource(nexusId, null, older.ModName, version, older.ModId),
+                older.FomodChoices, enable: false, quiet: true);
+            if (imported.Count == 1 && imported[0].PackageId != older.PackageId)
+                await ReplaceOlderAsync(older, imported[0], batch);
+            else batch.Notes.Add($"{Path.GetFileName(file)}: no replacement imported.");
         }
-
-        // all replacements first, then one apply and one clean-up
-        _updateBatch = true;
-        try
-        {
-            foreach (var (file, older, nexusId, version) in updates)
-            {
-                var imported = await ImportFilesCoreAsync([file], new NexusSource(nexusId, null, older.ModName, version, older.ModId), older.FomodChoices,
-                    enable: SwitchOnArrival(older, asked: false), quiet: updates.Count > 1);
-                if (imported.Count == 1 && imported[0].PackageId != older.PackageId)
-                    await ReplaceOlderAsync(older, imported[0], quiet: true);
-            }
-        }
-        finally { _updateBatch = false; }
-        await FinishUpdatesAsync(quiet: false);
+        await FinishUpdatesAsync(batch);
         return plain;
     }
 }

@@ -22,7 +22,7 @@
 
 ## Status
 
-**Beta.** The features for 1.0 are together and are being tuned on real installs with hundreds of mods. Keep a way back: your launcher's *verify files* option repairs the game, and AFTERLIFE never deletes files it did not put there itself.
+**Before changing a large setup**, back up your saves. Once you have played successfully, mark the applied profile as working in **LIST & ORDER → RESTORE POINTS**. [Recovery and troubleshooting](docs/guide/troubleshooting.md) explains what is protected.
 The executable is not code-signed yet, so Windows SmartScreen shows a warning the first time (*More info → Run anyway*). See [FAQ](docs/FAQ.md#windows-says-it-protected-my-pc).
 
 ## What it does
@@ -36,7 +36,8 @@ The executable is not code-signed yet, so Windows SmartScreen shows a warning th
 | **Requirements** | Read from the mod files and from the Nexus Mods page. Missing ones are flagged in the list, with *Open page* to get them. Switching a mod on offers to switch on what it needs; switching it off offers to switch off what depends on it. |
 | **Conflicts and load order** | File conflicts are shown per mod; pick the winner for one file or the whole mod. Archive load order (`modlist.txt`) by dragging: any mod up or down inside MODS and its categories, whole blocks and categories, with the position number on every row. |
 | **Find and sort** | A filter panel next to the list (state, what needs attention, block, tags) and sorting by name, newest, state or size. Both change only what you see, never the load order. Built for libraries of several hundred mods. |
-| **Nexus Mods** *(full edition)* | *Mod Manager Download* links go straight into the library, and mods added from files are linked to their Nexus page when Nexus confirms them. Update checks at start and every hour that respect the request limit of Nexus Mods. *Update all*: Premium downloads directly, other accounts get the Nexus download pages one after another (one click on *Slow download* each). An update replaces the old version everywhere, applies and deletes the old one. |
+| **Nexus Mods** *(full edition)* | *Mod Manager Download* links go straight into the library, and mods added from files are linked to their Nexus page when Nexus confirms them. Update checks at start and every hour that respect the request limit of Nexus Mods. *Update all*: Premium downloads directly, other accounts get the Nexus download pages one after another (one click on *Slow download* each). Choose which profiles change and lock versions you want to keep. |
+| **Recovery and testing** | **Library Doctor** checks and repairs damaged packages. Save a working setup, compare profiles and try selected differences in a copy. **Crash Hunter** helps isolate suspect mods in a test profile. |
 | **Collections** *(full edition)* | Add a Nexus collection: AFTERLIFE compares it with your library, downloads what is missing (Premium directly, free accounts page by page), keeps the curator's load order, and lets you switch the whole collection on or off. Core mods are never touched. |
 | **REDmod and FOMOD** | REDmods are deployed with `redMod.exe` before launch; FOMOD installers get a step-by-step wizard. Installers and scripts inside archives are never run. |
 | **Scan manual mods** | Finds mods you installed by hand, groups them by name and folder, and moves them into the library on request (always reversible). Settings, logs and caches that mods write themselves are not listed. |

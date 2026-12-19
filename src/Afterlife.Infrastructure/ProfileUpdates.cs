@@ -69,7 +69,8 @@ public static class ProfileUpdates
 
     /// <summary>Some profile (Mods off aside) uses the package (<see cref="Uses"/>): it must stay in the library.</summary>
     public static bool InUse(IEnumerable<ProfileState> profiles, string packageId, IReadOnlyDictionary<string, PackageManifest> packages) =>
-        profiles.Any(p => !p.IsSystemModsOff && Uses(p, packageId, packages));
+        profiles.Any(p => !p.IsSystemModsOff && (Uses(p, packageId, packages)
+            || (Has(p, packageId) && packages.TryGetValue(packageId, out var pkg) && p.IsLocked(pkg.ModId))));
 
     /// <summary>The mod was taken out of this profile (<see cref="ProfileState.RemovedMods"/>) and is not listed in it.</summary>
     public static bool IsRemoved(ProfileState profile, PackageManifest package) =>

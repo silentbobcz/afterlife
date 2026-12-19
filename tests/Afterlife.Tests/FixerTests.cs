@@ -127,6 +127,41 @@ public class FixerTests
     }
 
     [Fact]
+    public void Identical_files_do_not_give_fixer_ownership_of_a_manual_mod()
+    {
+        using var t = Open();
+        var a = t.ImportZip("Manual", ("archive/pc/mod/q.archive", "a"));
+        t.C.SetEnabled(a.PackageId, true);
+        var photo = t.C.CreateProfile("Photo", t.C.SelectedProfile.Id);
+        Drop(t, "q-1", ("fixer.json", Manifest("q")), ("archive/pc/mod/q.archive", "a"));
+        var quest = Assert.Single(t.C.Fixer.Process());
+        Assert.Equal(FixerResult.Imported, quest.Status);
+        Assert.NotEqual(a.PackageId, quest.PackageId);
+        Assert.Empty(t.C.DuplicateGroups());
+        DropRemoval(t, "remove-q", "q");
+        t.C.Fixer.Process();
+        Assert.True(t.C.SelectedProfile.IsEnabled(a.PackageId));
+        Assert.True(t.C.Store.GetProfile(photo.Id)!.IsEnabled(a.PackageId));
+        Assert.False(t.C.SelectedProfile.IsEnabled(quest.PackageId!));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Rebuild_keeps_the_users_off_or_removed_choice(bool removed)
+    {
+        using var t = Open();
+        Drop(t, "q-1", ("fixer.json", Manifest("q")), ("archive/pc/mod/q.archive", "a"));
+        var first = Assert.Single(t.C.Fixer.Process()).PackageId!;
+        if (removed) t.C.RemoveFromProfile(t.C.SelectedProfile.Id, [first]);
+        else t.C.SetEnabled(first, false);
+        Drop(t, "q-2", ("fixer.json", Manifest("q", "2")), ("archive/pc/mod/q.archive", "b"));
+        var second = Assert.Single(t.C.Fixer.Process()).PackageId!;
+        Assert.False(t.C.SelectedProfile.IsEnabled(second));
+        Assert.Equal(removed, t.C.SelectedProfile.IsRemoved("fixer-q"));
+    }
+
+    [Fact]
     public void A_new_build_takes_the_place_of_the_old_one()
     {
         using var t = Open();

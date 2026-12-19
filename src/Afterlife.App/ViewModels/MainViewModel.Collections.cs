@@ -69,15 +69,6 @@ public sealed partial class MainViewModel
             CollectionSwitch.SwitchOn(c, profileId, matched.Values.ToList());
         });
 
-        // mods that came inside the collection
-        var bundle = BundlePath(rev);
-        foreach (var item in record.Missing.Where(i => i.Source == CollectionSource.Bundle))
-        {
-            var file = File.Exists(bundle) ? await _host.RunAsync(c => c.ExtractBundled(bundle, item)) : null;
-            if (file is null) continue;
-            var imported = await ImportFilesCoreAsync([file], null, item.Choices, enable: false, quiet: true);
-            if (imported.Count == 1) await AttachAsync(rev.Slug, item, imported[0], file);
-        }
         await RefreshAsync();
         await ContinueCollectionAsync(rev.Slug);
     }
@@ -161,7 +152,7 @@ public sealed partial class MainViewModel
         if (_collectionProgress is not { } p) return;
         p.PauseRequested = true;
         // free account: stop opening further pages; a page already open may still hand its file over
-        if (_nexusAccount is not { IsPremium: true }) { p.IsPaused = true; p.IsRunning = false; _collectionWaiting = null; p.StatusText = "Paused. Resume opens the next page."; }
+        if (_nexusAccount is not { IsPremium: true }) { p.IsPaused = true; p.IsRunning = false; p.StatusText = "Paused. Resume opens the next page."; }
         else p.StatusText = "Pausing after the file in progress…";
     }
 
@@ -180,13 +171,37 @@ public sealed partial class MainViewModel
     /// <summary>Downloads what is still missing: Premium directly, otherwise page by page through Mod Manager Download.</summary>
     public Task ContinueCollectionAsync(string slug) => RunUiAsync(async () =>
     {
-        var r = await _host.RunAsync(c => CollectionStore.Load(c.Store, slug));
+        var r = await _host.RunAsync(c => CollectionRevision.Download(c.Store, slug));
         if (r is null) return;
         var progress = ProgressFor(r);
+        progress.Failed = 0;
+        if (r.Missing.Any(i => i.Source == CollectionSource.Bundle))
+        {
+            var bundle = BundlePath(r.Revision);
+            foreach (var item in r.Missing.Where(i => i.Source == CollectionSource.Bundle))
+            {
+                var file = File.Exists(bundle) ? await _host.RunAsync(c => c.ExtractBundled(bundle, item)) : null;
+                if (file is null || !await ImportCollectionItemAsync(slug, item, file))
+                {
+                    StopFailedImport(progress, item);
+                    return;
+                }
+            }
+            r = await _host.RunAsync(c => CollectionRevision.Download(c.Store, slug));
+            if (r is null) return;
+            ProgressFor(r);
+        }
         KeepCollectionWindow(slug, r);
         var missing = r.Missing.Where(i => i.Source == CollectionSource.Nexus && i.ModId is not null && i.FileId is not null).ToList();
         if (missing.Count == 0)
         {
+            progress.IsRunning = false;
+            if (!await _host.RunAsync(c => CollectionRevision.Complete(c, slug)))
+            {
+                progress.StatusText = "Unresolved files. The previous revision is still active. Add missing files and check for the revision again.";
+                Say(progress.StatusText, Tone.Warn);
+                return;
+            }
             await ApplyCollectionOrderAsync(slug, false);
             var outside = r.Missing.Count;
             progress.IsRunning = false;
@@ -221,17 +236,27 @@ public sealed partial class MainViewModel
                 progress.CurrentPercent = 0;
                 progress.StatusText = $"Downloading {item.Name}…";
                 var link = new NxmLink(NxmLink.Cyberpunk, item.ModId!, item.FileId!, null, null);
-                var got = await DownloadNexusFileAsync(link, key, pct => progress.CurrentPercent = pct);
-                if (got is null)
+                var file = RetryFile(slug, item);
+                if (file is null)
                 {
-                    if (row is not null) { row.Status = "failed"; row.Tone = Tone.Block; }
-                    progress.Failed++;
-                    continue;
+                    var got = await DownloadNexusFileAsync(link, key, pct => progress.CurrentPercent = pct);
+                    if (got is null)
+                    {
+                        if (row is not null) { row.Status = "failed"; row.Tone = Tone.Block; }
+                        progress.Failed++;
+                        continue;
+                    }
+                    file = got.Value.Dest;
                 }
                 if (row is not null) { row.Status = "installing"; row.Tone = Tone.Info; }
                 progress.CurrentPercent = 100;
-                await ImportCollectionItemAsync(slug, item, got.Value.Dest);
-                var now = await _host.RunAsync(c => CollectionStore.Load(c.Store, slug));
+                if (!await ImportCollectionItemAsync(slug, item, file))
+                {
+                    PhaseIdle();
+                    StopFailedImport(progress, item);
+                    return;
+                }
+                var now = await _host.RunAsync(c => CollectionRevision.Download(c.Store, slug));
                 if (now is not null) { ProgressFor(now); KeepCollectionWindow(slug, now); }
             }
             PhaseIdle();
@@ -258,39 +283,41 @@ public sealed partial class MainViewModel
         }
         // free account: the website hands each file over with a key
         _collectionDownloading = slug;
-        var waitingFor = missing.ToList();
+        var waitingFor = missing.Take(1).ToList();
         _collectionWaiting = (link, dest, info) =>
         {
             var item = waitingFor.FirstOrDefault(i => i.FileId == link.FileId && i.ModId == link.ModId);
             if (item is null) return false;
             waitingFor.Remove(item);
             if (progress.Item(item.Key) is { } row) { row.Status = "installing"; row.Tone = Tone.Info; }
-            _ = TakeCollectionDownloadAsync(slug, item, dest);
+            _ = RunUiAsync(() => TakeCollectionDownloadAsync(slug, item, dest));
             return true;
         };
         var first = missing[0];
+        if (RetryFile(slug, first) is { } retry)
+        {
+            await TakeCollectionDownloadAsync(slug, first, retry);
+            return;
+        }
         OpenFilePage(progress, first.Key, first.Name, first.PageUrl!);
         Say($"Collection {r.Name}: click Mod Manager Download on the page ({r.Wanted.Count() - missing.Count + 1}/{r.Wanted.Count()}: {first.Name}). AFTERLIFE opens the next one by itself.", Tone.Info);
     });
 
     private async Task TakeCollectionDownloadAsync(string slug, CollectionItem item, string dest)
     {
-        await ImportCollectionItemAsync(slug, item, dest);
+        if (!await ImportCollectionItemAsync(slug, item, dest))
+        {
+            if (_collectionProgress is { } progress && progress.Slug == slug) StopFailedImport(progress, item);
+            return;
+        }
         if (_collectionProgress is { Slug: var s, PauseRequested: true } p && s == slug)
         {
-            if (await _host.RunAsync(c => CollectionStore.Load(c.Store, slug)) is { } now) ProgressFor(now);
+            if (await _host.RunAsync(c => CollectionRevision.Download(c.Store, slug)) is { } now) ProgressFor(now);
             p.IsPaused = true;
             p.IsRunning = false;
             return;
         }
         await ContinueCollectionAsync(slug);
-    }
-
-    /// <summary>Imports one downloaded file of a collection with the curator's installer choices and links it to the item.</summary>
-    private async Task ImportCollectionItemAsync(string slug, CollectionItem item, string file)
-    {
-        var imported = await ImportFilesCoreAsync([file], new NexusSource(item.ModId!, item.FileId!, item.Name, item.Version), item.Choices, enable: false, quiet: true);
-        if (imported.Count == 1) await AttachAsync(slug, item, imported[0], file);
     }
 
     private async Task AttachAsync(string slug, CollectionItem item, PackageManifest p, string file)
@@ -299,18 +326,20 @@ public sealed partial class MainViewModel
         var warn = item.Md5 is not null && p.SourceMd5 is not null && !string.Equals(item.Md5, p.SourceMd5, StringComparison.OrdinalIgnoreCase);
         await _host.RunAsync(c =>
         {
-            var r = CollectionStore.Load(c.Store, slug);
-            if (r is null) return;
+            var staged = CollectionRevision.Pending(c.Store, slug);
+            var r = staged ?? CollectionStore.Load(c.Store, slug);
+            if (r is null || !r.Wanted.Any(i => i.Key == item.Key))
+                throw new InvalidOperationException("The collection changed during the download.");
+            if (warn && staged is not null)
+                throw new InvalidOperationException("The new archive differs from the curator's copy. The previous revision remains active.");
             var map = new Dictionary<string, string>(r.PackageOf) { [item.Key] = p.PackageId };
             var rev = order.Count > 0 ? r.Revision with { ArchiveOrder = order } : r.Revision;
-            CollectionStore.Save(c.Store, r with { PackageOf = map, Revision = rev });
-            if (r.ProfileId is { } pid && c.Store.GetProfile(pid) is { } prof && !ProfileUpdates.IsRemoved(prof, p)) // removed by the user: stays out
+            var next = r with { PackageOf = map, Revision = rev };
+            if (staged is not null) CollectionRevision.Save(c.Store, next);
+            else
             {
-                // another version of the same mod in this profile goes off; the collection's version wins
-                var others = c.Store.GetPackages().Where(x => x.PackageId != p.PackageId && x.NexusModId is not null && x.NexusModId == p.NexusModId && prof.IsEnabled(x.PackageId))
-                    .Select(x => x.PackageId).ToList();
-                if (others.Count > 0) c.SetEnabledMany(pid, others, false);
-                c.SetEnabledMany(pid, [p.PackageId], true);
+                CollectionStore.Save(c.Store, next);
+                if (r.ProfileId is { } pid) CollectionSwitch.SwitchOn(c, pid, [p.PackageId]);
             }
         });
         if (warn) Say($"{item.Name}: the downloaded file differs from the one the curator used (checksum). It was added anyway.", Tone.Warn);
@@ -357,7 +386,8 @@ public sealed partial class MainViewModel
         var name = chapter[CollectionChapterPrefix.Length..];
         _ = RunUiAsync(async () =>
         {
-            var r = await _host.RunAsync(c => c.Collections().FirstOrDefault(x => x.Name == name));
+            var r = await _host.RunAsync(c => c.Collections().FirstOrDefault(x => x.Name == name) is { } live
+                ? CollectionRevision.Download(c.Store, live.Slug) : null);
             if (r is null) return;
             var states = CollectionLogic.States(r.Revision, _overview.Mods.Select(m => m.Package).ToList());
             ShowCollectionWindow(r, states);
@@ -383,12 +413,26 @@ public sealed partial class MainViewModel
         var report = new List<string>();
         if (!vm.OptionChecked && remove.Count > 0)
         {
-            var outcome = await _host.RunAsync(c => c.DeleteEverywhere(remove.Select(x => x.PackageId).ToList()));
+            var outcome = await _host.RunAsync(c =>
+            {
+                var latest = c.Collections();
+                var current = latest.SingleOrDefault(x => x.Slug == slug);
+                const string changed = "Collection or profile usage changed. Open Remove again to review the new list.";
+                if (current is null || current.Revision.Revision != r.Revision.Revision)
+                    throw new InvalidOperationException(changed);
+                var confirmed = remove.Select(x => x.PackageId).ToHashSet();
+                var refreshed = CollectionLogic.RemovalPlan(current, latest, OverviewBuilder.Build(c));
+                if (!confirmed.SetEquals(refreshed.Remove.Select(x => x.PackageId)))
+                    throw new InvalidOperationException(changed);
+                return c.DeleteEverywhere(confirmed);
+            });
             report.AddRange(outcome.Deleted.Select(d => "  · removed " + d));
             report.AddRange(outcome.Kept.Select(k => $"  · kept {k.Name}: {k.Reason}"));
         }
         await _host.RunAsync(c => CollectionStore.Delete(c.Store, slug));
         if (_collectionDownloading == slug) { _collectionDownloading = null; _collectionWaiting = null; }
+        if (_collectionProgress?.Slug == slug) _collectionProgress = null;
+        foreach (var key in _retryFiles.Keys.Where(k => k.Slug == slug).ToList()) _retryFiles.Remove(key);
         await RefreshAsync();
         SayLines([$"Collection {r.Name} removed."], Tone.Ok);
         if (report.Count > 0) SayLines([$"Collection {r.Name} removed:", .. report], Tone.Ok);
@@ -411,28 +455,17 @@ public sealed partial class MainViewModel
             .Concat(diff.Updated.Select(u => $"~ {u.New.Name} {u.Old.Version} → {u.New.Version}"))
             .Concat(diff.Removed.Select(i => $"− {i.Name}")).ToList();
         if (!await AskAsync(new ConfirmVm($"UPDATE TO REVISION {rev.Revision}?",
-                $"{diff.Added.Count} added · {diff.Updated.Count} updated · {diff.Removed.Count} removed · {diff.Unchanged} unchanged. Old versions stay in the library while something else uses them.",
+                $"{diff.Added.Count} added · {diff.Updated.Count} updated · {diff.Removed.Count} removed · {diff.Unchanged} unchanged. Old files stay in the library. Your profile changes only after the new revision is complete.",
                 "UPDATE", lines: lines, linesTitle: "CHANGES"))) return;
         Overlay = null;
-        var keepKeys = rev.Items.Select(i => i.Key).ToHashSet();
-        var map = r.PackageOf.Where(kv => keepKeys.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
-        // packages only the dropped/updated items used follow the removal rules
-        var dropped = r with { PackageOf = r.PackageOf.Where(kv => !keepKeys.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value) };
-        var (remove, _) = CollectionLogic.RemovalPlan(dropped, all.Where(x => x.Slug != slug).Append(r with { PackageOf = map }).ToList(), _overview);
-        if (remove.Count > 0) await _host.RunAsync(c => c.DeleteEverywhere(remove.Select(x => x.PackageId).ToList()));
-        var packages = await _host.RunAsync(c => c.Store.GetPackages());
-        foreach (var item in rev.Items.Where(x => !map.ContainsKey(x.Key) && (!x.Optional || r.ChosenOptional.Contains(x.Key))))
-        {
-            var found = CollectionLogic.Match(item, packages);
-            if (found is not null) map[item.Key] = found;
-        }
-        var updated = r with { Revision = rev, PackageOf = map };
         await _host.RunAsync(c =>
         {
-            CollectionStore.Save(c.Store, updated);
-            if (updated.ProfileId is { } pid) CollectionSwitch.SwitchOn(c, pid, map.Values.ToList(), held: r.PackageOf.Values.ToHashSet(StringComparer.Ordinal));
+            var latest = CollectionStore.Load(c.Store, slug);
+            if (latest is null || latest.Revision.Revision != r.Revision.Revision)
+                throw new InvalidOperationException("The collection changed. Check for the revision again.");
+            CollectionRevision.Stage(c, latest, rev);
         });
-        await RefreshAsync();
+        _collectionProgress = null;
         await ContinueCollectionAsync(slug);
     });
 }

@@ -48,29 +48,8 @@ public sealed partial class MainViewModel
         _overview is null || IsModsOff ? []
             : TwinsOn(_overview).Values.Select(g => $"! {g[0].Package.ModName}: {g.Count} versions on ({string.Join(", ", g.Select(m => m.Package.Version))})");
 
-    private int? _collectionUpdateChoice; // "for all" during Update all
-
     private IReadOnlyList<string> CollectionsOf(string packageId) =>
         _collections.Where(r => r.PackageOf.Values.Contains(packageId)).Select(r => r.Name).ToList();
-
-    /// <summary>
-    /// The old version is in a collection: 0 = new one into the collection, old one switched off;
-    /// 1 = new one into the collection, old one deleted; 2 = new one stays outside the collection. Null = cancelled.
-    /// </summary>
-    private async Task<int?> AskCollectionUpdateAsync(PackageManifest older, PackageManifest newer, IReadOnlyList<string> collections, bool batch)
-    {
-        if (batch && _collectionUpdateChoice is { } remembered) return remembered;
-        var vm = new ChoiceVm("NEW VERSION OF A COLLECTION MOD",
-            $"{older.ModName} {older.Version} is part of {string.Join(", ", collections)}. What should {newer.Version} do?",
-            [
-                "Put it into the collection, switch the old version off (the old one stays in the library)",
-                "Replace: put it into the collection and delete the old version from the library",
-                "Keep it outside the collection (in MODS); the collection keeps the old version",
-            ], "CONTINUE", batch ? "Use this for the other collection mods of this update" : null);
-        var pick = await AskAsync(vm, v => ((ChoiceVm)v).Result);
-        if (batch && pick is not null && vm.OptionChecked) _collectionUpdateChoice = pick;
-        return pick;
-    }
 
     /// <summary>
     /// What an update takes out of the library. Nothing while updates change only the selected profile: every
@@ -83,8 +62,8 @@ public sealed partial class MainViewModel
         var packages = o.Mods.Select(m => m.Package).ToList();
         var mods = packages.Where(p => replacedIds.Contains(p.PackageId)).Select(p => p.ModId).ToHashSet(StringComparer.Ordinal);
         if (mods.Count == 0) return [];
-        var (profiles, stored) = await _host.RunAsync(c => (c.Profiles, c.Store.GetMeta(OldVersions.KeptKey)));
-        return OldVersions.Surplus(packages, profiles, inGame, id => CollectionsOf(id).Count > 0, OldVersions.Read(stored), mods)
+        var (profiles, stored, saved) = await _host.RunAsync(c => (c.Profiles, c.Store.GetMeta(OldVersions.KeptKey), RestorePoints.ProtectedIds(c.Store)));
+        return OldVersions.Surplus(packages, profiles, inGame, id => saved.Contains(id) || CollectionsOf(id).Count > 0, OldVersions.Read(stored), mods)
             .Select(p => p.PackageId).ToList();
     }
 
@@ -95,9 +74,9 @@ public sealed partial class MainViewModel
     private async Task<List<(PackageManifest Old, PackageManifest Newest)>> UnusedOldVersionsAsync()
     {
         if (_overview is not { } o || !_host.IsOpen) return [];
-        var profiles = await _host.RunAsync(c => c.Profiles);
+        var (profiles, saved) = await _host.RunAsync(c => (c.Profiles, RestorePoints.ProtectedIds(c.Store)));
         var inGame = o.Mods.Where(m => m.InGame).Select(m => m.Package.PackageId).ToHashSet(StringComparer.Ordinal);
-        return OldVersions.Unused(o.Mods.Select(m => m.Package).ToList(), profiles, inGame, id => CollectionsOf(id).Count > 0, new HashSet<string>());
+        return OldVersions.Unused(o.Mods.Select(m => m.Package).ToList(), profiles, inGame, id => saved.Contains(id) || CollectionsOf(id).Count > 0, new HashSet<string>());
     }
 
     private async Task LoadOldVersionsAsync(SettingsVm vm)

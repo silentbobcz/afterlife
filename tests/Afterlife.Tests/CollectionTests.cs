@@ -88,7 +88,7 @@ public class CollectionTests
         var mine = t.ImportZip("My Lua", ("bin/x64/plugins/cyber_engine_tweaks/mods/Lua/init.lua", "x"));
         foreach (var p in new[] { cet, onlyHere, shared, mine }) t.C.SetEnabled(p.PackageId, true);
         var api = Api();
-        var r1 = new CollectionRecord(api, null, new Dictionary<string, string> { ["file:11"] = onlyHere.PackageId, ["file:22"] = shared.PackageId, ["file:99"] = cet.PackageId }, [], [], true, DateTimeOffset.UtcNow);
+        var r1 = new CollectionRecord(api, t.C.SelectedProfile.Id, new Dictionary<string, string> { ["file:11"] = onlyHere.PackageId, ["file:22"] = shared.PackageId, ["file:99"] = cet.PackageId }, [], [], true, DateTimeOffset.UtcNow);
         var r2 = new CollectionRecord(api with { Slug = "other", Name = "Other" }, null, new Dictionary<string, string> { ["file:22"] = shared.PackageId }, [], [], true, DateTimeOffset.UtcNow);
         var o = OverviewBuilder.Build(t.C);
         var (remove, keep) = CollectionLogic.RemovalPlan(r1, [r1, r2], o);

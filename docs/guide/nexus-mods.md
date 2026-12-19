@@ -24,7 +24,7 @@ With a key, AFTERLIFE looks for newer versions when it starts and then every hou
 
 A mod with a newer version shows **UPDATE vX** in the list and an UPDATE line in its details.
 
-- **Premium accounts**: **UPDATE** downloads the new file directly. **UPDATE ALL (n)** does it for every mod with an update, after one question.
+- **Premium accounts**: **UPDATE** downloads the new file directly. **UPDATE ALL (n)** shows which profiles will change before downloading eligible updates.
 - **Free accounts**: Nexus allows downloads only through the website. **UPDATE** opens the mod-manager download page of the new file; click *Slow download* there and the file comes straight into AFTERLIFE (needs *Mod Manager Download* links on, see above; without them the files page opens and you can drop the downloaded file into the window). **UPDATE ALL (n)** opens these pages one after another: the next one opens when the previous file has arrived. The button then shows **UPDATES · n LEFT**; click it to skip one or stop.
 
 ### With Nexus Mods Premium
@@ -34,7 +34,7 @@ AFTERLIFE works with a free Nexus Mods account, and it is at its best with **Pre
 | | Premium | Free account |
 |---|---|---|
 | **UPDATE** | downloads the new file directly | opens the download page; one click on *Slow download* |
-| **UPDATE ALL** | one question, then every update downloads and installs by itself | opens the pages one after another; one click for each mod |
+| **UPDATE ALL** | review the profiles and download eligible updates | one page per file, then review and apply |
 | **Collections** | the whole collection downloads by itself | one click on *Mod Manager Download* for each mod |
 | **Download speed** | uncapped | capped by Nexus |
 
@@ -42,9 +42,13 @@ With a few hundred mods the difference is one click instead of a few hundred. Pr
 
 ### What an update does
 
-An update replaces the old version completely: the new one takes its place in every profile (same position, on or off as before), in its collections and category and as the winner of its file conflicts. When the profile is the one in the game, AFTERLIFE applies right away. UPDATE ALL and REPLACE ALL apply once at the end. The old version stays in the library, so a profile can go back to it: an update keeps the last 3 versions before the newest one and deletes only what is further back and what nothing uses.
+An update keeps the mod’s position, on/off state and conflict choices in the profiles that receive it. Locked profiles keep their version. If no profile changes, the new file can still be in the library. Recent versions stay available. Automatic cleanup only considers unused versions more than three releases behind the newest and skips protected packages.
 
-With *Ask which profiles get the new version* in **Settings → Updates** an update changes only the selected profile. When other profiles use the old version too, AFTERLIFE asks first: **WHICH PROFILES GET THE UPDATE?** lists them with the version each has, only the selected one is ticked, and the profiles you leave unticked keep the old version. UPDATE ALL and REPLACE ALL ask once for all their mods. An update then deletes no old version at all, and you can [choose the version for each profile](the-window.md#versions-and-profiles) later.
+A direct update can apply once at the end if it changed the selected, deployed profile and there are no unrelated pending edits. If you have other edits, review the confirmation. After website downloads, check the results and use **APPLY** yourself. A page is counted only for the requested mod and file. **SKIP** moves to the next page and **STOP** ends the queue.
+
+Turn on *Ask which profiles get the new version* in **Settings → Updates** to choose the profiles for a batch. Unticked profiles keep their versions and automatic cleanup is disabled. You can [change versions later](the-window.md#versions-and-profiles).
+
+To keep a specific version, select the profile, open **LIST & ORDER → VERSION LOCKS**, tick the mod and click **SAVE LOCKS**. Clear its tick here to allow a change. Check the target profiles before **UPDATE ALL**. A collection revision that would replace a locked version asks you to resolve the lock first.
 
 ## Collections
 
@@ -72,7 +76,7 @@ Mods you add later stay outside the collection; the collection always matches th
 **Manage collection**:
 
 - **Load order** is set by the collection and locked. **Unlock** lets you drag; **Reset to collection order** goes back.
-- **Check for new revision** compares with the latest revision and shows what was added, removed and updated before you update.
+- **Check for new revision** compares with the latest revision and shows what was added, removed and updated before you update. The current revision stays active until its replacements are ready and verified. If an import fails or you cancel the choice of files, use **RESUME** to retry. Check the profile before applying.
 - **Remove** takes the collection out. Mods that another collection, another mod or your own profile still needs are kept; the window lists what goes and what stays and why.
 
 Core mods are never changed by a collection: if the collection lists a core mod you already have, your version is used.

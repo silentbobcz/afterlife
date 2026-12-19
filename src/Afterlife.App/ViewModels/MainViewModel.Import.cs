@@ -167,6 +167,7 @@ public sealed partial class MainViewModel
             AppLinks.Open(link.ModPage);
             return;
         }
+        if (await ReceiveUpdateAsync(link, key)) return;
         var got = await DownloadNexusFileAsync(link, key);
         if (got is null) return;
         var (dest, info) = got.Value;
@@ -221,18 +222,26 @@ public sealed partial class MainViewModel
     private async Task<List<PackageManifest>> ImportDownloadedAsync(NxmLink link, string dest, NexusFileInfo info,
         IReadOnlyList<FomodChoice>? presetChoices = null, bool enable = true, bool quiet = false, bool intoNew = false)
     {
-        // a file a collection is waiting for goes to that collection
-        if (_collectionWaiting is { } waiting && waiting(link, dest, info)) return [];
-        // a file the load list queue waits for comes in switched off, as with Premium
-        var forList = ListQueueWants(link);
+        if (intoNew && _collectionWaiting is { } waiting && waiting(link, dest, info)) return [];
+        var forList = intoNew && ListQueueWants(link);
         if (forList) { enable = false; quiet = true; }
-        // another file of a page already in the library replaces a package only when it is its next version
         var arrival = await ArrivalOfAsync(link, info, quiet);
         var older = arrival.Replaces;
+        // A load list fetches files only. It never replaces versions in the active profile.
+        var replace = enable && older is not null;
+        var batch = replace ? await ChooseBatchAsync([older!.PackageId]) : null;
         var imported = await ImportFilesCoreAsync([dest], new NexusSource(link.ModId, link.FileId, older?.ModName ?? arrival.Name ?? info.ModName, info.Version ?? info.ModVersion, older?.ModId),
-            presetChoices ?? older?.FomodChoices, enable && SwitchOnArrival(older, arrival.Asked), quiet, intoNew && older is null && !forList); // an update keeps the place of the old version
-        if (older is not null && imported.Count == 1 && imported[0].PackageId != older.PackageId) await ReplaceOlderAsync(older, imported[0], quiet);
-        if (imported.Count > 0) UpdateQueueArrived(link);
+            presetChoices ?? older?.FomodChoices, enable && (!replace || (batch is not null && SwitchOnArrival(older, false))),
+            quiet || replace, intoNew && older is null && !forList);
+        if (replace)
+        {
+            if (batch is not null && imported.Count == 1 && imported[0].PackageId != older!.PackageId)
+            {
+                await ReplaceOlderAsync(older, imported[0], batch);
+                await FinishUpdatesAsync(batch);
+            }
+            else Say(imported.Count == 0 ? "No replacement imported." : "File in library. No version replaced.", Tone.Info);
+        }
         if (forList) ListFileArrived(link, imported.Count > 0);
         return imported;
     }
@@ -284,7 +293,8 @@ public sealed partial class MainViewModel
                 if (r.Succeeded)
                 {
                     var p = r.Package!;
-                    imported.Add(r.AlreadyInLibrary ? $"{p.ModName} (already in the library, no second copy)" : p.ModName);
+                    imported.Add(r.RepairedFiles > 0 ? $"{p.ModName} (repaired {Plural.Of(r.RepairedFiles, "file")})"
+                        : r.AlreadyInLibrary ? $"{p.ModName} (already in the library, no second copy)" : p.ModName);
                     packages.Add(p);
                     if (!IsModsOff && enable) await _host.RunAsync(c => c.SetEnabled(p.PackageId, true));
                     if (intoNew && !r.AlreadyInLibrary) await PutIntoNewAsync([p.PackageId]);

@@ -259,6 +259,10 @@ public class LibraryLeftoversTests
     }
 }
 
+// Even tests outside this collection write to the same static log during imports and deployments.
+[CollectionDefinition("activity log", DisableParallelization = true)]
+public sealed class ActivityLogCollection { }
+
 [Collection("activity log")] // switches the one static log
 public class LibraryLeftoversLogTests
 {

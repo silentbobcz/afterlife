@@ -130,6 +130,8 @@ public sealed record InstallOverview(
     string ChangesSummary)
 {
     public int PendingChanges => Preview.Plan.Steps.Count;
+    /// <summary>The selected deployed profile gained or lost packages, even if they own no files.</summary>
+    public bool MembershipChanged { get; init; }
     public IReadOnlyList<DetectedMod> Detected => Preview.Scan.Detected;
     public IReadOnlyList<RemovedBatch> RemovedBatches { get; init; } = [];
     public IReadOnlyList<CoreModStatus> CoreMods { get; init; } = [];
@@ -333,6 +335,8 @@ public static partial class OverviewBuilder
             List<Issue> pathBlockers = blockersByPath.Count == 0 ? [] : p.Files.Select(f => GamePath.Parse(f.Target).Key).Concat(lookup.OwnedPaths(p.PackageId)).Distinct()
                 .SelectMany(k => blockersByPath.TryGetValue(k, out var l) ? l : []).ToList();
             issues.AddRange(pathBlockers);
+            if (c.ScanService.DamagedPackages.TryGetValue(p.PackageId, out var damaged))
+                issues.Add(new Issue(IssueKind.MissingPackage, Severity.Warning, damaged, p.PackageId));
             stepsByOwner.TryGetValue(p.PackageId, out var mySteps);
             mySteps ??= [];
             var hasOverride = profile.Overrides.Any(o => o.PackageId == p.PackageId);
@@ -352,7 +356,7 @@ public static partial class OverviewBuilder
                 NexusId = nexusId,
                 NexusConfirmed = nexusConfirmed,
                 Nexus = page,
-                Update = lookup.UpdateOf(p.PackageId),
+                Update = profile.IsLocked(p.ModId) ? null : lookup.UpdateOf(p.PackageId),
                 Collections = lookup.CollectionNames(p.PackageId),
                 CollectionOptional = lookup.IsCollectionOptional(p.PackageId),
                 OrderLocked = lookup.IsOrderLocked(p.PackageId),
@@ -366,10 +370,13 @@ public static partial class OverviewBuilder
             .Where(g => string.Equals(g.ParentValue, "archive/pc/mod", StringComparison.OrdinalIgnoreCase) && g.Extension == ".archive")
             .Select(g => g.FileName).ToList();
 
-        var (canLaunch, hint) = LaunchState(status, preview);
+        var membershipChanged = status.Unfinished is null && status.LastGeneration?.ProfileId == profile.Id
+            && !lastIncluded.SetEquals(included);
+        var (canLaunch, hint) = LaunchState(status, preview, membershipChanged);
         return new InstallOverview(status, profiles, WithVersions(mods, profile, c.Profiles, byId), preview, frameworks, preview.Scan.Unmanaged, archiveNames, canLaunch, hint, Summary(preview.Plan, preview.Snapshot))
         {
             RemovedBatches = c.Removed.List(),
+            MembershipChanged = membershipChanged,
             CoreMods = CoreMods(byId, external, ledgerOwners, preview.Scan.ExternalVersions, profile),
             OrderIsCustom = custom,
             ProfileStates = c.Profiles,
@@ -380,6 +387,8 @@ public static partial class OverviewBuilder
         List<Issue> issues, List<PlanStep> steps, bool modsOff, bool ownsNothing, string? noOwnFiles)
     {
         // Priority: safety blockers → outside change awaiting decision → pending operation → normal state.
+        if (issues.FirstOrDefault(i => i.Kind == IssueKind.MissingPackage && i.PackageId == p.PackageId) is { } damaged)
+            return (ModState.HeldBack, "× LIBRARY DAMAGED", Tone.Block, damaged.Message);
         if (wanted && issues.Any(i => i.Kind == IssueKind.MissingRequirement && i.Severity == Severity.Blocking))
             return (ModState.MissingRequirement, "× MISSING REQUIREMENT", Tone.Block, "Wanted in this profile, but held back until its requirement is available.");
         var foreign = issues.Where(i => i.Kind == IssueKind.ForeignFileAtTarget && i.Path is not null).Select(i => i.Path!).Distinct().ToList();
@@ -526,13 +535,13 @@ public static partial class OverviewBuilder
         _ => Capabilities.DisplayName(capability),
     };
 
-    private static (bool, string) LaunchState(StatusReport status, PreviewResult preview)
+    private static (bool, string) LaunchState(StatusReport status, PreviewResult preview, bool membershipChanged)
     {
         if (status.Unfinished is not null) return (false, "finish recovery first");
         if (preview.EnvironmentIssues.Any(i => i.Kind == IssueKind.GameRunning)) return (false, "the game is already running");
         if (status.Fingerprint is null) return (false, "game executable not found");
         if (status.LastGeneration?.ProfileId != status.Selected.Id) return (false, "apply this profile first");
-        if (!preview.Plan.IsNoop) return (false, "apply pending changes first");
+        if (!preview.Plan.IsNoop || membershipChanged) return (false, "apply pending changes first");
         if (status.BuildChanged) return (false, "game updated · review before modded launch");
         return (true, status.Selected.IsSystemModsOff ? "vanilla game, no managed mods" : $"{status.Selected.Name} is in the game");
     }

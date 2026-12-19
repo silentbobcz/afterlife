@@ -44,8 +44,12 @@ public sealed class LibraryService
         if (r.Package is not { } p) return r;
         var same = Store.GetPackages()
             .Where(x => x.PackageId != p.PackageId && x.LayerOfModId is null && x.ManifestDigest == p.ManifestDigest)
+            .Where(x => x.ModId == p.ModId || (!x.ModId.StartsWith("fixer-", StringComparison.OrdinalIgnoreCase)
+                && !p.ModId.StartsWith("fixer-", StringComparison.OrdinalIgnoreCase)))
             .OrderBy(x => x.ImportedAt ?? DateTimeOffset.MinValue).FirstOrDefault();
         if (same is null) return r;
+        var repaired = LibraryDoctor.RestoreFiles(Library, same, p, Path.Combine(Library.PackageRoot(p.PackageId), "files"));
+        _ctx.Scanner.DamagedPackages.Remove(same.PackageId);
         try { Packages.Delete(p.PackageId); }
         catch (IOException)
         {
@@ -54,16 +58,27 @@ public sealed class LibraryService
             ActivityLog.Write("import", $"{p.ModName} [{p.PackageId}] has the same files as [{same.PackageId}], but its folder is in use; kept as a second copy");
             return r;
         }
-        return r with { Package = same, AlreadyInLibrary = true };
+        return r with { Package = same, AlreadyInLibrary = true, RepairedFiles = repaired };
     }
 
     /// <summary>Groups of packages with exactly the same files (duplicates made before 0.5.3).</summary>
-    public IReadOnlyList<IReadOnlyList<PackageManifest>> DuplicateGroups() =>
-        Store.GetPackages().Where(p => p.LayerOfModId is null && p.Files.Count > 0)
-            .GroupBy(p => p.ManifestDigest)
-            .Where(g => g.Count() > 1)
+    public IReadOnlyList<IReadOnlyList<PackageManifest>> DuplicateGroups()
+    {
+        var protectedIds = ProtectedFromMerge();
+        return Store.GetPackages().Where(p => p.LayerOfModId is null && p.Files.Count > 0)
+            .GroupBy(p => (p.ManifestDigest, Owner: p.ModId.StartsWith("fixer-", StringComparison.Ordinal) ? p.ModId : null))
+            .Where(g => g.Count() > 1 && !g.Any(p => protectedIds.Contains(p.PackageId)))
             .Select(g => (IReadOnlyList<PackageManifest>)g.OrderBy(p => p.ImportedAt ?? DateTimeOffset.MinValue).ToList())
             .ToList();
+    }
+
+    private HashSet<string> ProtectedFromMerge()
+    {
+        var locked = Store.GetProfiles().SelectMany(p => p.LockedModIds).ToHashSet();
+        var ids = RestorePoints.ProtectedIds(Store).ToHashSet();
+        ids.UnionWith(Store.GetPackages().Where(p => locked.Contains(p.ModId)).Select(p => p.PackageId));
+        return ids;
+    }
 
     /// <summary>
     /// The kept package takes the place of its duplicates: in every profile (on when any copy was on,
@@ -72,6 +87,8 @@ public sealed class LibraryService
     public void AdoptDuplicates(string keepId, IReadOnlyCollection<string> others)
     {
         var all = others.Append(keepId).ToHashSet(StringComparer.Ordinal);
+        if (all.Overlaps(ProtectedFromMerge()))
+            throw new InvalidOperationException("These copies are protected by a version lock, a restore point or Crash Hunter.");
         var keepMod = Store.GetPackage(keepId) is { LayerOfModId: null } keep ? keep.ModId : null;
         Store.InTransaction(() =>
         {
@@ -83,7 +100,13 @@ public sealed class LibraryService
                 var on = entries.Any(e => all.Contains(e.PackageId) && e.Enabled);
                 entries.RemoveAll(e => all.Contains(e.PackageId));
                 entries.Insert(Math.Min(first, entries.Count), new ProfileEntry(keepId, on));
-                var q = p with { Entries = entries };
+                var q = p with
+                {
+                    Entries = entries,
+                    PathWinners = p.PathWinners.ToDictionary(x => x.Key, x => all.Contains(x.Value) ? keepId : x.Value),
+                    Overrides = p.Overrides.Select(o => all.Contains(o.PackageId) ? o with { PackageId = keepId } : o).Distinct().ToList(),
+                    Revision = p.Revision + 1,
+                };
                 // the kept copy is listed now, so its mod is not removed from this profile any more
                 Store.SaveProfile(keepMod is null ? q : q.WithoutRemoval(keepMod));
             }
@@ -115,15 +138,16 @@ public sealed class LibraryService
     private void Replace(string oldId, string newId, IReadOnlyCollection<string>? profileIds)
     {
         if (Store.GetPackage(newId) is null) throw new InvalidOperationException($"unknown package {newId}");
+        var modId = Store.GetPackage(oldId)?.ModId;
         var only = profileIds?.Select(id => Store.GetProfile(id) ?? throw new InvalidOperationException($"unknown profile {id}")).ToList();
         ActivityLog.Write("update", $"{Store.GetPackage(oldId)?.ModName ?? oldId} [{oldId}] → [{newId}] "
             + (only is null ? "in every profile and collection" : $"only in the {Plural.Word(only.Count, "profile")} {string.Join(", ", only.Select(p => p.Name))}"));
         Store.InTransaction(() =>
         {
-            foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && (only is null || only.Any(x => x.Id == p.Id))))
+            foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && (modId is null || !p.IsLocked(modId)) && (only is null || only.Any(x => x.Id == p.Id))))
                 if (ProfileUpdates.Replace(p, oldId, newId) is { } q) Store.SaveProfile(q);
             // a collection is shared by the profiles: it takes the new version when the last profile has let the old one go
-            IReadOnlyList<string> still = only is null ? [] : ProfilesUsing(oldId);
+            var still = ProfilesUsing(oldId);
             if (still.Count == 0) ReplaceInCollections(oldId, newId);
             else ActivityLog.Write("update", $"[{oldId}] stays in the library, still in: {string.Join(", ", still)}");
         });
@@ -156,6 +180,7 @@ public sealed class LibraryService
     /// </summary>
     public void RemoveFromLibrary(string packageId)
     {
+        if (RestorePoints.Protects(Store, packageId)) throw new InvalidOperationException(RestorePoints.KeptReason);
         var wanted = Store.GetProfiles().Where(p => p.IsEnabled(packageId)).Select(p => p.Name).ToList();
         if (wanted.Count > 0) throw new InvalidOperationException($"switch it off first in: {string.Join(", ", wanted)}");
         string[] ids = [packageId];
@@ -253,6 +278,7 @@ public sealed class LibraryService
     public (IReadOnlyList<string> Deleted, IReadOnlyList<(string Name, string Reason)> Kept) DeleteFromLibrary(IReadOnlyCollection<string> packageIds)
     {
         var ids = packageIds.ToHashSet();
+        var kept = KeepSavedPackages(ids);
         var before = ProfilesHolding(ids);
         foreach (var p in before)
         {
@@ -261,7 +287,6 @@ public sealed class LibraryService
             Store.SaveProfile(q);
         }
         var deleted = new List<string>();
-        var kept = new List<(string, string)>();
         var inUse = new List<string>();
         foreach (var id in ids)
         {
@@ -278,6 +303,23 @@ public sealed class LibraryService
         return (deleted, kept);
     }
 
+    // Filter before touching profiles or the game, including manual deletion of old versions.
+    private List<(string, string)> KeepSavedPackages(HashSet<string> ids)
+    {
+        var saved = RestorePoints.ProtectedIds(Store);
+        var kept = ids.Where(saved.Contains)
+            .Select(id => (Store.GetPackage(id)?.ModName ?? id, RestorePoints.KeptReason)).ToList();
+        ids.ExceptWith(saved);
+        foreach (var profile in Store.GetProfiles().Where(p => p.LockedModIds.Count != 0))
+            foreach (var entry in profile.Entries.Where(e => ids.Contains(e.PackageId)))
+            {
+                if (Store.GetPackage(entry.PackageId) is not { } p || !profile.IsLocked(p.ModId)) continue;
+                ids.Remove(entry.PackageId);
+                kept.Add((p.ModName, $"locked in {profile.Name}. Unlock it in VERSION LOCKS before deleting it."));
+            }
+        return kept;
+    }
+
     /// <summary>
     /// One confirmed action. Switches the packages off in every profile, takes their files out of the game
     /// (re-deploying exactly what is in the game now minus these packages, so other pending edits stay pending)
@@ -288,11 +330,11 @@ public sealed class LibraryService
         using var _ = InstallLock.Acquire(Library, GameRoot);
         _ctx.EnsureQuiet();
         var ids = packageIds.ToHashSet();
+        var kept = KeepSavedPackages(ids);
         var names = ids.ToDictionary(id => id, id => Store.GetPackage(id)?.ModName ?? id);
         ActivityLog.Write("delete", $"delete everywhere: {string.Join(", ", names.Values)}");
         // A folder another program holds would refuse the delete at the very end, after the game and the profiles
         // had already let the mod go. Such a mod is left out before anything changes; the others still go.
-        var kept = new List<(string, string)>();
         foreach (var id in ids.Where(x => !Packages.FolderIsFree(x)).ToList())
         {
             ids.Remove(id);
@@ -320,12 +362,20 @@ public sealed class LibraryService
         if (inGame && last is not null && deployedSnap is not null)
         {
             var deployedProfile = Store.GetProfile(last.ProfileId);
-            var keep = deployedSnap.IncludedPackages.Where(id => !ids.Contains(id)).ToHashSet();
+            // The profile can already point at tomorrow's versions. Remove only from the last verified selection.
+            var keep = deployedSnap.IncludedPackages.Where(id => !ids.Contains(id)).ToList();
+            if (keep.Count > 0 && (deployedProfile is null || deployedProfile.IsSystemModsOff))
+                return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "apply a profile before deleting from this deployment"))).ToList(), null);
             var target = deployedProfile is null || deployedProfile.IsSystemModsOff
                 ? ProfileState.CreateModsOff()
                 : deployedProfile with
                 {
-                    Entries = deployedProfile.Entries.Where(e => keep.Contains(e.PackageId)).Select(e => e with { Enabled = true }).ToList(),
+                    Entries = keep.Select(id => new ProfileEntry(id, true)).ToList(),
+                    PathWinners = deployedSnap.Files.Where(f => !ids.Contains(f.OwnerPackageId))
+                        .ToDictionary(f => GamePath.Parse(f.Path).Key, f => f.OwnerPackageId),
+                    ArchiveOrder = deployedSnap.Modlist is { } order
+                        ? new ArchiveOrderSettings(true, order.ArchiveNames, true, deployedSnap.ModlistAllowTakeover)
+                        : ArchiveOrderSettings.Default,
                 };
             _ctx.Hashes.Clear(); // a plan that is carried out is built from the disk, not from memory
             var scan = _ctx.Scanner.Scan();
@@ -346,15 +396,12 @@ public sealed class LibraryService
             if (!preview.CanApply)
                 return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "could not be taken out of the game: " +
                     string.Join("; ", preview.Plan.Blockers.Concat(preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking)).Select(i => i.Message))))).ToList(), null);
-            DropFromProfiles();
-            if (!preview.Plan.IsNoop)
-            {
-                exec = _ctx.Deployer.Run(preview.Snapshot, preview.Plan, progress);
-                if (exec.Status != OperationStatus.Verified)
-                    return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "taking it out of the game did not finish; run recovery"))).ToList(), exec);
-            }
+            // Even a mod whose every file lost a conflict must leave the recorded deployment.
+            exec = _ctx.Deployer.Run(preview.Snapshot, preview.Plan, progress);
+            if (exec.Status != OperationStatus.Verified)
+                return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "taking it out of the game did not finish; run recovery"))).ToList(), exec);
         }
-        else DropFromProfiles();
+        DropFromProfiles();
 
         var deleted = new List<string>();
         var inUse = new List<string>();

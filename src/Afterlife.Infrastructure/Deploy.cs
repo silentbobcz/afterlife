@@ -22,15 +22,18 @@ public sealed class DeployService
         var profile = profileId is null ? SelectedProfile : Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
         var scan = rescan ? _ctx.Scanner.Scan() : _ctx.Scanner.CachedScan();
         var snapshot = BuildSnapshot(profile, scan);
-        return MakePreview(snapshot, scan, decisions);
+        return MakePreview(snapshot, scan, decisions, verifyContents: false);
     }
 
-    internal PreviewResult MakePreview(DeploymentSnapshot snapshot, ScanResult scan, PlanDecisions? decisions)
+    internal PreviewResult MakePreview(DeploymentSnapshot snapshot, ScanResult scan, PlanDecisions? decisions,
+        bool verifyContents = true, string? recoveringId = null)
     {
         var ledger = Store.GetLedger();
         var observer = new GameStateObserver(GameRoot, _fs, _ctx.Hashes, _ctx.Scanner.SeenFiles());
         var plan = Planner.Create(snapshot, ledger, observer, Store.GetBaseline(ModlistFormat.RelativePath), decisions);
-        return new PreviewResult(snapshot, plan, scan, EnvironmentIssues());
+        var damaged = LibraryDoctor.CheckSources(Library, Store, plan, verifyContents ? null : _ctx.Scanner.SeenSources);
+        if (damaged.Count > 0) plan = plan with { Blockers = [.. plan.Blockers, .. damaged] };
+        return new PreviewResult(snapshot, plan, scan, EnvironmentIssues(recoveringId));
     }
 
     internal DeploymentSnapshot BuildSnapshot(ProfileState profile, ScanResult scan)
@@ -42,12 +45,15 @@ public sealed class DeployService
             "snap-" + Guid.NewGuid().ToString("N")[..12]);
     }
 
-    public List<Issue> EnvironmentIssues()
+    public List<Issue> EnvironmentIssues() => EnvironmentIssues(null);
+
+    private List<Issue> EnvironmentIssues(string? recoveringId)
     {
         var list = new List<Issue>();
         if (_env.IsGameRunning()) list.Add(new Issue(IssueKind.GameRunning, Severity.Blocking, "Cyberpunk 2077 is running; close it before changing mods"));
         var unfinished = Store.GetUnfinishedOperation();
-        if (unfinished is not null) list.Add(new Issue(IssueKind.RecoveryRequired, Severity.Blocking, $"an operation did not finish ({unfinished.Status}); run recovery first"));
+        if (unfinished is not null && unfinished.Id != recoveringId)
+            list.Add(new Issue(IssueKind.RecoveryRequired, Severity.Blocking, $"an operation did not finish ({unfinished.Status}); run recovery first"));
         if (BuildChanged(out var fp)) list.Add(new Issue(IssueKind.BuildChanged, Severity.Warning, $"game updated to {fp?.Display ?? "unknown"}; review before modded launch"));
         return list;
     }
@@ -71,7 +77,9 @@ public sealed class DeployService
         using var _ = InstallLock.Acquire(Library, GameRoot);
         progress?.Report(new DeployProgress(DeployPhase.Preparing, 0, 0));
         _ctx.Hashes.Clear(); // a plan that is carried out is built from the disk, not from memory
-        var preview = Preview(profileId, decisions);
+        var profile = profileId is null ? SelectedProfile : Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
+        var scan = _ctx.Scanner.Scan();
+        var preview = MakePreview(BuildSnapshot(profile, scan), scan, decisions);
         ActivityLog.Plan($"apply profile {preview.Snapshot.ProfileId} ({Plural.Of(preview.Snapshot.IncludedPackages.Count, "mod")} included, {preview.Snapshot.ExcludedPackages.Count} held back)", preview.Plan);
         if (!preview.CanApply)
         {
@@ -79,14 +87,15 @@ public sealed class DeployService
             ActivityLog.Write("apply", reason);
             return new ApplyResult(preview, null, reason);
         }
-        if (preview.Plan.IsNoop && preview.Snapshot.ProfileId == Store.GetLastGeneration()?.ProfileId)
+        if (preview.Plan.IsNoop && Store.GetLastGeneration() is { } last && preview.Snapshot.ProfileId == last.ProfileId
+            && preview.Snapshot.IncludedPackages.ToHashSet().SetEquals(Json.Deserialize<DeploymentSnapshot>(last.SnapshotJson).IncludedPackages))
             return new ApplyResult(preview, null, "already deployed");
         var exec = Run(preview.Snapshot, preview.Plan, progress);
         ActivityLog.Write("apply", $"{exec.Status} after {Plural.Of(exec.StepsApplied, "step")}{(exec.Error is null ? "" : ": " + exec.Error)}");
         return new ApplyResult(preview, exec, exec.Status == OperationStatus.Verified ? "deployed" : exec.Error ?? exec.Status.ToString());
     }
 
-    internal ExecutionResult Run(DeploymentSnapshot snapshot, Plan plan, IProgress<DeployProgress>? progress = null)
+    internal ExecutionResult Run(DeploymentSnapshot snapshot, Plan plan, IProgress<DeployProgress>? progress = null, string? recoveringId = null)
     {
         SaveAside(plan);
         var opId = "op-" + Guid.NewGuid().ToString("N");
@@ -94,8 +103,13 @@ public sealed class DeployService
         var steps = plan.Steps.Select(s => new StepRecord(opId, s,
             s.Kind is StepKind.Add or StepKind.Replace ? DeploymentExecutor.TempPathFor(GamePath.Parse(s.Path).ToOsPath(GameRoot), opId, s.Index) : null,
             StepState.Planned, null)).ToList();
-        Store.CreateOperation(new OperationRecord(opId, DateTimeOffset.UtcNow, OperationStatus.Planned, snapshot.ProfileId, snapshot.ProfileRevision,
-            Json.Serialize(snapshot), Store.GetLastGeneration()?.Id, fpBefore is null ? null : Json.Serialize(fpBefore), null), steps);
+        // Never retire the previous journal without a durable successor to retry after an interruption.
+        Store.InTransaction(() =>
+        {
+            Store.CreateOperation(new OperationRecord(opId, DateTimeOffset.UtcNow, OperationStatus.Planned, snapshot.ProfileId, snapshot.ProfileRevision,
+                Json.Serialize(snapshot), Store.GetLastGeneration()?.Id, fpBefore is null ? null : Json.Serialize(fpBefore), null), steps);
+            if (recoveringId is not null) Store.SetOperationStatus(recoveringId, OperationStatus.Recovered);
+        });
         // Asked before every step, answered at most four times a second: listing the processes of the machine and
         // reading the version of the executable for each of thousands of files costs more than writing them.
         var clock = Stopwatch.StartNew();
@@ -137,8 +151,10 @@ public sealed class DeployService
     {
         using var _ = InstallLock.Acquire(Library, GameRoot);
         var op = Store.GetUnfinishedOperation() ?? throw new InvalidOperationException("nothing to recover");
+        if (_env.IsGameRunning())
+            return (new RecoveryOutcome(op.Id, [], []), new ApplyResult(null, null, "Close Cyberpunk 2077 and try recovery again."));
         var executor = new DeploymentExecutor(Store, Library, GameRoot, _fs);
-        var outcome = executor.Recover(op.Id);
+        var outcome = executor.Recover(op.Id, awaitFollowup: true);
         _ctx.Hashes.Clear();
 
         DeploymentSnapshot target;
@@ -152,11 +168,16 @@ public sealed class DeployService
                 : Json.Deserialize<DeploymentSnapshot>(prev.SnapshotJson);
         }
         var scan = _ctx.Scanner.Scan();
-        var preview = MakePreview(target with { Id = "snap-" + Guid.NewGuid().ToString("N")[..12] }, scan, null);
+        var preview = MakePreview(target with { Id = "snap-" + Guid.NewGuid().ToString("N")[..12] }, scan, null, recoveringId: op.Id);
         if (!preview.CanApply)
-            return (outcome, new ApplyResult(preview, null, "the record of what is in the game was repaired, but the game could not be brought back yet: " +
-                string.Join("; ", preview.Plan.Blockers.Concat(preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking)).Select(i => i.Message))));
-        var exec = Run(preview.Snapshot, preview.Plan, progress);
+        {
+            var reasons = preview.Plan.Blockers.Concat(preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking)).ToList();
+            var alternative = choice == RecoveryChoice.Finish ? "RETURN TO PREVIOUS" : "FINISH";
+            return (outcome, new ApplyResult(preview, null,
+                $"Recovery is still pending. Fix the problem and retry, or try {alternative}. " +
+                string.Join(" · ", reasons.Take(3).Select(i => i.Message)) + (reasons.Count > 3 ? $" (+{reasons.Count - 3} more)" : "")));
+        }
+        var exec = Run(preview.Snapshot, preview.Plan, progress, recoveringId: op.Id);
         return (outcome, new ApplyResult(preview, exec, exec.Status == OperationStatus.Verified ? "recovered" : exec.Error ?? exec.Status.ToString()));
     }
 

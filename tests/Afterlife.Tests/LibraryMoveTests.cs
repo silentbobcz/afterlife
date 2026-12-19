@@ -161,6 +161,30 @@ public class LibraryMoveTests
     }
 
     [Fact]
+    public void Resume_rejects_a_different_copy_of_the_same_length_and_undo_preserves_user_files()
+    {
+        using var s = new Setup();
+        var copied = 0;
+        var mover = s.Mover(rename: false, beforeCopy: _ => { if (++copied == 2) throw new SimulatedCrashException("copy"); });
+        Assert.Throws<SimulatedCrashException>(() => mover.Move(s.Plan(mover)));
+        var file = Directory.GetFiles(s.Target, "*", SearchOption.AllDirectories).Single();
+        var source = Path.Combine(s.Env.LibraryRoot, Path.GetRelativePath(s.Target, file));
+        var original = File.ReadAllBytes(source);
+        var modified = original.Select(b => (byte)(b ^ 1)).ToArray();
+        File.SetAttributes(file, FileAttributes.Normal);
+        File.WriteAllBytes(file, modified);
+        var note = Path.Combine(s.Target, "mine.txt");
+        File.WriteAllText(note, "keep me");
+        var next = s.Mover(rename: false);
+        Assert.Throws<IOException>(() => next.Continue());
+        Assert.Null(s.Saved);
+        next.Undo();
+        Assert.Equal(original, File.ReadAllBytes(source));
+        Assert.Equal(modified, File.ReadAllBytes(file));
+        Assert.Equal("keep me", File.ReadAllText(note));
+    }
+
+    [Fact]
     public void A_copy_cut_off_half_way_can_be_undone()
     {
         using var s = new Setup();

@@ -43,7 +43,7 @@ The requirements of a package are derived from its scripts once per `FrameworkCa
 
 ## Moving the library
 
-`LibraryMover` (`LibraryMove.cs`) moves the whole library folder while no coordinator has it open (`CoordinatorHost.MoveLibraryAsync` closes it, moves, opens it where it is afterwards). Nothing in the game depends on where the library is (deployed files are copies, the ledger holds game paths), so mods may be deployed during a move. Same drive: one rename. Another drive: copy under a temporary name, size check, hash check of the database, then `settings.json` switches and only then the old files go (exactly those found in the new folder). `%APPDATA%AFTERLIFEibrary-move.json` records the move; at start `RecoverLibraryMoveAsync` (`MainViewModel.LibraryMove.cs`) finishes a move that only missed its last step and asks about a copy cut off half-way (continue or undo). `FolderRules.Overlap` is the one check that the game and the library do not lie in each other.
+The coordinator closes the library before `LibraryMover` runs. Same-volume moves first try a rename. Cross-volume copies verify content including existing targets on resume. The move state and its .files sidecar record progress and SHA-256 receipts. Undo removes only recorded, unchanged copies with a matching original. After switching settings, cleanup checks content again before removing each source. `RecoverLibraryMoveAsync` continues, finishes or undoes a move.
 
 ## The FIXER drop box
 
@@ -88,6 +88,8 @@ Before anything is written, the plan is checked against reality:
 
 ## Apply (the journal)
 
+`LibraryDoctor` verifies packages against the manifest and repairs from verified archive contents. Preview checks source availability and size. Deployment verifies required sources before writing. A verified generation records membership-only changes. Returning a foreign modlist relinquishes ownership. Recovery excludes its own operation from the unfinished-operation check and retains a recoverable record across failures. Delete Everywhere rebuilds from the deployed selection, preserving an unrelated pending version change.
+
 `DeploymentExecutor` uses a write-ahead protocol. For every step:
 
 1. copy the library file to a temporary file next to the target,
@@ -110,12 +112,17 @@ Keys, update checks, request limits, linking files to pages, `nxm://` links, dow
 
 ## Profiles and versions
 
+The five LIST & ORDER commands live in `MainViewModel.Hunter.cs`, with the other dialogs in the Doctor, RestorePoints and VersionLocks partials. `RestorePoints` stores checked profile snapshots and build metadata. `ProfileComparison` groups differences and transfers selected settings into a new profile. Restored archive order is preserved until the list changes. `CrashHunter` persists a test session, includes dependencies in trials and only accepts a result for the applied test. Its source packages and restore points are protected across cleanup. Editing the original during a hunt results in a separate return copy.
+
+Local verification uses temporary installs, the Windows release build, tests and WPF template checks. Live Nexus downloads, real game launches, physical power loss and a real cross-drive move remain unverified.
+
 - `ProfileUpdates` (Infrastructure, pure) holds the rules. `Uses` is the one rule for "the profile uses this version": a version that is on, or one that is off while no other version of the same `ModId` is on (all off: every listed one). `ProfilesUsing`, `Waits`, the clean-up after an update and `CheckOldVersionsAsync` read it, so it decides whether a version may leave the library; `Has` only means "lists".
 - `ProfileService.UseVersion` puts another version in the place of the profile's one through `ProfileUpdates.Replace` (shared with `LibraryService.ReplaceVersion`) and never deletes. `RemoveFromProfile` and `AddToProfile` keep removals in `ProfileState.RemovedMods` (by `ModId`; `ModOverview.RemovedFromProfile`).
 - `ModRows` (Infrastructure, pure) decides which packages are rows (one per mod, the version the profile uses), which are numbered and what a switch for many mods may touch; `InstallOverview.Mods` still holds every package. `OverviewVersions.cs` writes the state of a row whose other version is in the game. Window part: `MainViewModel.ProfileVersions.cs`, `Rows.Versions.cs`, `Views/ModVersions.xaml`. `CollectionSwitch` keeps removed mods and chosen versions when a collection is added or updated.
 - `VersionChoice` orders two versions by age for `KeepOrEndOffer`; `OldVersions` picks the unused ones: `Surplus` is what an update deletes (`FinishUpdatesAsync` → `SurplusVersionsAsync`: unused versions more than `KeptBack` = 3 back from the newest, nothing at all while `UpdateOnlyActiveProfile` is on), `Unused` is what DELETE OLD VERSIONS in Settings › 03 Updates offers (`MainViewModel.Versions.cs`). No question at start any more; meta key `versions.kept` of older releases is only read, and an update never deletes those versions.
 - `Reorder` lists only `ProfileUpdates.Reorderable`: no other version of a mod the profile has, no removed mod. `SyncSortedOrderAsync` compares the same list, or it would reorder on every refresh. Switching off a row the profile does not list adds no entry for another version.
-- Updating some profiles only (`AppSettings.UpdateOnlyActiveProfile`, Settings › 03 Updates, `SettingsVm.Updates.cs`): `ReplaceOlderAsync` asks `UpdateTargetsAsync` (`MainViewModel.UpdateProfiles.cs`), which shows `UpdateProfilesVm` when `ProfileUpdates.UpdateChoices` finds another profile on the old version (a run of updates asks once, `AskRunProfilesAsync`); `ReplaceVersionIn(old, new, profileIds)` changes the ticked profiles; no old version is deleted, collections follow after the last profile that used the old one, and UPDATE in the other profile takes the new version from the library (`MainViewModel.ProfileUpdates.cs`).
+- `MainViewModel.UpdateProfiles.cs` captures the selected revision, pending state and chosen targets in `UpdateBatch`. `UpdateQueue` groups requests by Nexus mod and file. `UpdateFinish` rechecks eligibility, reports outcomes and only auto-applies direct updates to a changed, deployed profile without unrelated edits. Website batches require manual apply. A delayed skipped page offers download only in the current session.
+- `CollectionRevision` keeps downloads in collection.pending metadata until verification and transactional switch. `CollectionImports` tracks interrupted archive choices. Auto-sorting omits staged additions. `ProfileState.LockedModIds` is per profile, absent on older saves. Locked packages are protected against replacement, deletion and duplicate merging.
 - After a replace `KeepOrEndOffer` stores what `ProfileUpdates.Offers` decides for every version of the mod: a version still in use is offered the newest one in the library (`Newest`: Nexus file id, then import time). `Lookup.UpdateOf` hides the update of a version the selected profile does not use; `SwitchOnArrival` decides whether an arriving file is switched on.
 - A mod that is on but has no step and no file of its own in the game is `ModState.NoOwnFiles` (`OverviewBuilder.NoOwnFilesText` names the mods its files come from); it never counts as pending.
 

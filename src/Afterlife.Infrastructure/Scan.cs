@@ -15,6 +15,10 @@ public sealed class ScanService
 
     internal ScanService(InstallContext ctx) => _ctx = ctx;
 
+    // Informational results of the last complete manual library check. Deployment always checks its own sources.
+    internal Dictionary<string, string> DamagedPackages { get; } = new();
+    internal HashSet<(string PackageId, string StoredPath)> SeenSources { get; } = [];
+
     public static readonly string[] ScannedFolders = { "archive/pc/mod", "r6/scripts", "r6/tweaks", "r6/input", "red4ext", "bin/x64/plugins", "mods" };
 
     /// <summary>
@@ -25,6 +29,7 @@ public sealed class ScanService
     public ScanResult Scan()
     {
         var raw = ScanFiles();
+        SeenSources.Clear();
         _scanCache = (Store.ScanVersion, GameRoot, raw, new Dictionary<string, Observation>(StringComparer.Ordinal));
         return Finish(raw, SelectedProfile);
     }
@@ -52,6 +57,7 @@ public sealed class ScanService
 
     private sealed record RawScan(
         List<(string Path, long Size)> Unmanaged,
+        List<(string Path, long Size)> Unsupported,
         Dictionary<string, List<string>> InTheWay,
         Dictionary<string, List<string>> Same,
         Dictionary<string, List<string>> SamePackages,
@@ -64,6 +70,7 @@ public sealed class ScanService
     {
         var ledger = Store.GetLedger();
         var unmanaged = new List<(string, long)>();
+        var unsupported = new List<(string, long)>();
         var rootFull = Path.GetFullPath(GameRoot);
         foreach (var folder in ScannedFolders)
         {
@@ -71,7 +78,7 @@ public sealed class ScanService
             foreach (var file in _fs.EnumerateFiles(dir))
             {
                 var rel = Path.GetRelativePath(rootFull, file).Replace(Path.DirectorySeparatorChar, '/');
-                if (!GamePath.TryCreate(rel, out var gp, out _)) { unmanaged.Add((rel, 0)); continue; }
+                if (!GamePath.TryCreate(rel, out var gp, out _)) { unsupported.Add((rel, _fs.GetMeta(file)?.Size ?? 0)); continue; }
                 if (ledger.ContainsKey(gp.Key)) continue;
                 if (gp.FileName.Contains(".afl-", StringComparison.Ordinal) && gp.FileName.EndsWith(".tmp", StringComparison.Ordinal)) continue;
                 if (UnmanagedGrouping.IsGameData(gp.Value)) continue;
@@ -156,7 +163,7 @@ public sealed class ScanService
             .Where(p => string.Equals(p.ParentValue, "archive/pc/mod", StringComparison.OrdinalIgnoreCase) && p.Extension == ".archive")
             .Select(p => p.FileName)
             .ToList();
-        return new RawScan(unmanaged, inTheWay, same, samePackages, runtime, external, versions, archives);
+        return new RawScan(unmanaged, unsupported, inTheWay, same, samePackages, runtime, external, versions, archives);
     }
 
     /// <summary>The profile-dependent part of a scan: identical copies of a mod that is on are hidden from the manual mods.</summary>
@@ -169,11 +176,15 @@ public sealed class ScanService
         // leftovers of mods that are gone (a lock file in an empty CET folder) are not listed anywhere
         var groups = UnmanagedGrouping.Group(raw.Unmanaged);
         var listed = groups.SelectMany(g => g.Files).Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var detected = UnmanagedGrouping.WithBlockers(groups, blockers,
+            raw.Same.ToDictionary(k => k.Key, k => (IReadOnlyList<string>)k.Value, StringComparer.OrdinalIgnoreCase), hidden);
+        if (raw.Unsupported.Count > 0)
+            detected = [.. detected, new DetectedMod("unsupported-paths", "Unsupported paths", DetectedKind.Other,
+                raw.Unsupported, false, $"Skipped and left untouched. Check the names and the {GamePath.MaxLength}-character limit relative to the game folder.")];
         return new ScanResult(raw.Unmanaged.Where(u => listed.Contains(u.Path)).ToList(), raw.External, raw.Archives)
         {
             ExternalVersions = raw.Versions,
-            Detected = UnmanagedGrouping.WithBlockers(groups, blockers,
-                raw.Same.ToDictionary(k => k.Key, k => (IReadOnlyList<string>)k.Value, StringComparer.OrdinalIgnoreCase), hidden),
+            Detected = detected,
             InTheWay = blockers,
             RuntimeFiles = raw.Runtime,
         };

@@ -33,16 +33,20 @@ public sealed partial class UpdateProfilesVm : OverlayVm
         CloseCommand = CancelCommand;
     }
 
-    public override string Title => "WHICH PROFILES GET THE UPDATE?";
+    public string Heading { get; init; } = "WHICH PROFILES GET THE UPDATE?";
+    public override string Title => Heading;
     public string Message { get; }
     public IReadOnlyList<UpdateProfileVm> Profiles { get; }
-    public string Foot => "You can change it later for each profile: click the VERSIONS mark in the row of the mod, or the version under its name in MOD DETAILS.";
-    public string ConfirmLabel => $"UPDATE IN {Plural.Of(Profiles.Count(p => p.IsChecked), "PROFILE")}";
+    public string Hint { get; init; } = "You can change it later for each profile: click the VERSIONS mark in the row of the mod, or the version under its name in MOD DETAILS.";
+    public string Foot => Hint;
+    public string? ActionLabel { get; init; }
+    public bool AllowEmpty { get; init; }
+    public string ConfirmLabel => ActionLabel ?? $"UPDATE IN {Plural.Of(Profiles.Count(p => p.IsChecked), "PROFILE")}";
     public Task<IReadOnlyList<string>?> Result => _tcs.Task;
 
     [RelayCommand(CanExecute = nameof(CanConfirm))]
     private void Confirm() => _tcs.TrySetResult(Profiles.Where(p => p.IsChecked).Select(p => p.Id).ToList());
-    private bool CanConfirm() => Profiles.Any(p => p.IsChecked);
+    private bool CanConfirm() => AllowEmpty || Profiles.Any(p => p.IsChecked);
 
     [RelayCommand] private void Cancel() => _tcs.TrySetResult(null);
 

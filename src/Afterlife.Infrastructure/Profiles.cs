@@ -75,6 +75,7 @@ public sealed class ProfileService
     /// </summary>
     private static ProfileState Switch(ProfileState p, PackageManifest pkg, bool enabled, IReadOnlyList<PackageManifest> packages)
     {
+        if (enabled && p.IsLocked(pkg.ModId) && !ProfileUpdates.Has(p, pkg.PackageId)) return p;
         if (pkg.LayerOfModId is not null) return p.WithEntry(pkg.PackageId, enabled);
         if (!enabled && !ProfileUpdates.Has(p, pkg.PackageId) && (p.IsRemoved(pkg.ModId) || ListsAnotherVersion(p, pkg, packages))) return p;
         return p.WithEntry(pkg.PackageId, enabled).WithoutRemoval(pkg.ModId);
@@ -195,6 +196,7 @@ public sealed class ProfileService
             Entries = p.Entries.Where(e => !gone.Contains(e.PackageId)).ToList(),
             PathWinners = p.PathWinners.Where(kv => !gone.Contains(kv.Value)).ToDictionary(kv => kv.Key, kv => kv.Value),
             Overrides = p.Overrides.Where(o => !gone.Contains(o.PackageId)).ToList(),
+            LockedModIds = p.LockedModIds.Except(mods).ToList(),
             RemovedMods = p.RemovedMods.Concat(mods).Distinct().ToList(),
             Revision = p.Revision + 1,
         };
@@ -241,6 +243,7 @@ public sealed class ProfileService
         if (!packages.TryGetValue(packageId, out var pkg)) throw new InvalidOperationException($"unknown package {packageId}");
         if (pkg.LayerOfModId is not null) throw new InvalidOperationException("captured edits are not a version of a mod");
         if (p.IsEnabled(packageId)) return p;
+        if (p.IsLocked(pkg.ModId)) throw new InvalidOperationException($"Unlock {pkg.ModName} in VERSION LOCKS before changing its version.");
         var others = ProfileUpdates.UsedVersions(p, pkg.ModId, packages).Where(id => id != packageId).ToList();
         var q = p;
         if (others.Count == 0)

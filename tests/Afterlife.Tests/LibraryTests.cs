@@ -73,6 +73,41 @@ public class DeleteTests
     }
 
     [Fact]
+    public void Delete_everywhere_keeps_the_deployed_version_while_its_replacement_is_pending()
+    {
+        using var t = new TestEnv();
+        const string file = "archive/pc/mod/a.archive";
+        var old = t.ImportZip("A", (file, "old"));
+        var other = t.ImportZip("B", ("archive/pc/mod/b.archive", "b"));
+        t.C.SetEnabledMany("street", [old.PackageId, other.PackageId], true);
+        t.ApplyOk();
+        var next = t.C.Import(new ImportRequest(t.Zip("A2", (file, "new")), "A", "2", ExistingModId: old.ModId)).Package!;
+        t.C.UseVersion("street", next.PackageId);
+        Assert.Single(t.C.DeleteEverywhere([other.PackageId]).Deleted);
+        Assert.Equal("old", t.Read(file));
+        Assert.True(t.C.SelectedProfile.IsEnabled(next.PackageId));
+        t.ApplyOk();
+        Assert.Equal("new", t.Read(file));
+    }
+
+    [Fact]
+    public void Delete_everywhere_records_the_removal_even_when_no_files_change()
+    {
+        using var t = new TestEnv();
+        const string file = "archive/pc/mod/a.archive";
+        var a = t.ImportZip("A", (file, "a"));
+        var b = t.ImportZip("B", (file, "b"));
+        t.C.SetEnabledMany("street", [a.PackageId, b.PackageId], true);
+        t.C.UpdateSelected(p => p.WithWinner(GamePath.Parse(file).Key, a.PackageId));
+        t.ApplyOk();
+        var result = t.C.DeleteEverywhere([b.PackageId]);
+        Assert.Single(result.Deleted);
+        Assert.Equal(0, result.Execution!.StepsApplied);
+        Assert.Equal("a", t.Read(file));
+        Assert.DoesNotContain(b.PackageId, Json.Deserialize<DeploymentSnapshot>(t.C.Store.GetLastGeneration()!.SnapshotJson).IncludedPackages);
+    }
+
+    [Fact]
     public void Packages_only_in_older_generations_can_be_deleted()
     {
         using var t = new TestEnv();
@@ -245,6 +280,19 @@ public class DuplicateTests
     }
 
     [Fact]
+    public void A_locked_copy_cannot_be_merged_away()
+    {
+        using var t = new TestEnv();
+        var p = t.ImportZip("Mod", ("archive/pc/mod/test.archive", "same"));
+        var duplicate = p with { PackageId = "pkg-test-copy", ModId = "other-mod" };
+        t.C.Store.AddPackage(duplicate);
+        t.C.UpdateSelected(x => x.WithEntry(p.PackageId, true) with { LockedModIds = [p.ModId] });
+        Assert.Empty(t.C.DuplicateGroups());
+        Assert.Throws<InvalidOperationException>(() => t.C.AdoptDuplicates(duplicate.PackageId, [p.PackageId]));
+        Assert.True(t.C.SelectedProfile.IsEnabled(p.PackageId));
+    }
+
+    [Fact]
     public void Duplicates_are_merged_into_one_package()
     {
         using var t = new TestEnv();
@@ -253,6 +301,7 @@ public class DuplicateTests
         var dup = a with { PackageId = "pkg-duplicate01", ImportedAt = DateTimeOffset.UtcNow.AddMinutes(1) };
         t.C.Store.AddPackage(dup);
         t.C.SetEnabled(dup.PackageId, true);
+        t.C.UpdateSelected(p => p.WithWinner("ARCHIVE/PC/MOD/A.ARCHIVE", dup.PackageId).WithOverride(dup.PackageId, "framework:test"));
         var rec = new CollectionRecord(CollectionTests.Api(), null, new Dictionary<string, string> { ["file:11"] = dup.PackageId }, [], [], true, DateTimeOffset.UtcNow);
         CollectionStore.Save(t.C.Store, rec);
 
@@ -263,6 +312,9 @@ public class DuplicateTests
         Assert.DoesNotContain(t.C.SelectedProfile.Entries, e => e.PackageId == dup.PackageId);
         Assert.Equal(a.PackageId, t.C.Collections().Single().PackageOf["file:11"]);
         t.C.DeleteEverywhere([dup.PackageId]);
+        Assert.Equal(a.PackageId, t.C.SelectedProfile.PathWinners["ARCHIVE/PC/MOD/A.ARCHIVE"]);
+        Assert.Equal(a.PackageId, Assert.Single(t.C.SelectedProfile.Overrides).PackageId);
+        Assert.Equal(a.PackageId, Assert.Single(t.C.Preview().Snapshot.Files).OwnerPackageId);
         Assert.Empty(t.C.DuplicateGroups());
     }
 }

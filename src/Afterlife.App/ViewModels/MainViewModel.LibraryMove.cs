@@ -127,7 +127,7 @@ public sealed partial class MainViewModel
                 case LibraryMovePending.Interrupted when mover.Pending() is { } state:
                     var ask = new ConfirmVm("THE LIBRARY MOVE DID NOT FINISH",
                         "AFTERLIFE was closed while it was copying the library to a new folder. The library in the old folder is complete, nothing is lost. "
-                        + "Continue the move, or keep the library where it is? Keeping it deletes the unfinished copy in the new folder.",
+                        + "Continue the move, or keep the library where it is? Only verified copies will be cleaned up. Other files stay in the new folder.",
                         "CONTINUE THE MOVE", lines: [$"Old folder: {state.From}", $"New folder: {state.To}"])
                     { CancelLabel = "Keep it where it is" };
                     if (await AskAsync(ask))
@@ -145,7 +145,7 @@ public sealed partial class MainViewModel
                     else
                     {
                         await Task.Run(() => mover.Undo());
-                        Say("The library stays where it was. The unfinished copy was deleted.", Tone.Info);
+                        Say("The library stays where it was. Check the destination for any files kept there.", Tone.Info);
                     }
                     break;
             }

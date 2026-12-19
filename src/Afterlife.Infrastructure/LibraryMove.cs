@@ -99,6 +99,10 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
     public void Move(LibraryMovePlan plan, IProgress<LibraryMoveProgress>? progress = null, CancellationToken ct = default)
     {
         EnsureNotInUse(plan.From);
+        if (Pending() is not null) throw new InvalidOperationException("Finish the previous library move first.");
+        if (Directory.Exists(plan.To) && Directory.EnumerateFileSystemEntries(plan.To).Any())
+            throw new InvalidOperationException("The destination is no longer empty. Choose another folder.");
+        if (File.Exists(CopyLog)) File.Delete(CopyLog);
         WriteState(new LibraryMoveState(plan.From, plan.To, LibraryMoveStage.Copying));
         if (plan.SameVolume && RenameInto(plan.From, plan.To))
         {
@@ -140,6 +144,8 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
     public string FinishPending()
     {
         var s = Pending() ?? throw new InvalidOperationException("no library move to finish");
+        if (Inspect() != LibraryMovePending.Finish) throw new InvalidOperationException("The copy is incomplete.");
+        if (AppSettings.IsInitialized(s.From)) VerifyCopies(s.From, s.To);
         Switch(s.From, s.To);
         return s.To;
     }
@@ -148,6 +154,8 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
     public void Continue(IProgress<LibraryMoveProgress>? progress = null, CancellationToken ct = default)
     {
         var s = Pending() ?? throw new InvalidOperationException("no library move to continue");
+        if (s.Stage != LibraryMoveStage.Copying || FolderRules.Overlap(s.From, s.To))
+            throw new InvalidOperationException("Cannot resume this move.");
         EnsureNotInUse(s.From);
         CopyAll(s.From, s.To, progress, ct);
         Switch(s.From, s.To);
@@ -162,8 +170,19 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
         if (Pending() is not { } s) return;
         if (s.Stage == LibraryMoveStage.Copying && AppSettings.IsInitialized(s.From) && Directory.Exists(s.To))
         {
-            try { Directory.Delete(s.To, recursive: true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* leftovers of the copy stay; the library is untouched */ }
+            if (FolderRules.Overlap(s.From, s.To)) throw new InvalidOperationException("The move folders overlap.");
+            // Only our completed copies are disposable. A new, changed or unrecorded file belongs to the user.
+            var receipts = ReadCopies();
+            foreach (var file in FilesOf(s.To))
+            {
+                var name = Path.GetRelativePath(s.To, file);
+                var original = Path.Combine(s.From, name);
+                if (!receipts.TryGetValue(name, out var digest) || !File.Exists(original)) continue;
+                if (Digest(file) != digest || Digest(original) != digest) continue;
+                File.SetAttributes(file, FileAttributes.Normal);
+                File.Delete(file);
+            }
+            RemoveEmptyFolders(s.To);
         }
         ClearState();
     }
@@ -204,23 +223,71 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
             ct.ThrowIfCancellationRequested();
             var target = Path.Combine(to, Path.GetRelativePath(from, file));
             var length = new FileInfo(file).Length;
-            // a finished file has its final name; one cut off by a crash still has the temporary name
-            if (!(File.Exists(target) && new FileInfo(target).Length == length))
+            if (File.Exists(target))
+            {
+                if (Digest(file) != Digest(target)) throw Mismatch(from, file);
+            }
+            else
             {
                 BeforeCopy?.Invoke(file);
                 Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                var part = target + PartSuffix;
-                if (File.Exists(part)) File.SetAttributes(part, FileAttributes.Normal);
-                File.Copy(file, part, overwrite: true);
-                if (new FileInfo(part).Length != length) throw new IOException("the copy of " + Path.GetFileName(file) + " is not complete");
-                File.Move(part, target, overwrite: true);
+                var part = target + "." + Guid.NewGuid().ToString("N") + PartSuffix;
+                File.Copy(file, part, overwrite: false);
+                try
+                {
+                    var digest = Digest(part);
+                    if (digest != Digest(file)) throw Mismatch(from, file);
+                    File.Move(part, target, overwrite: false);
+                    File.AppendAllText(CopyLog, Json.Serialize(new CopyReceipt(Path.GetRelativePath(from, file), digest)) + "\n");
+                }
+                finally
+                {
+                    if (File.Exists(part)) { File.SetAttributes(part, FileAttributes.Normal); File.Delete(part); }
+                }
             }
             done += length;
             progress?.Report(new LibraryMoveProgress(done, total, ++count, files.Count));
         }
-        var db = new LibraryPaths(from).Database;
-        if (!HashOf(db).SequenceEqual(HashOf(new LibraryPaths(to).Database)))
-            throw new IOException("the copy of the library database does not match the original");
+        foreach (var file in files)
+        {
+            ct.ThrowIfCancellationRequested();
+            if (Digest(file) != Digest(Path.Combine(to, Path.GetRelativePath(from, file)))) throw Mismatch(from, file);
+        }
+    }
+
+    private sealed record CopyReceipt(string Name, string Digest);
+    private string CopyLog => stateFile + ".files";
+    private static string Digest(string file) => Convert.ToHexString(HashOf(file));
+    private static IOException Mismatch(string from, string file) =>
+        new($"The copy of {Path.GetRelativePath(from, file)} differs. Keep both folders and check the files before continuing.");
+
+    private Dictionary<string, string> ReadCopies()
+    {
+        var files = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (!File.Exists(CopyLog)) return files; // moves from older versions have no proof of ownership
+        foreach (var line in File.ReadLines(CopyLog))
+        {
+            try
+            {
+                if (JsonSerializer.Deserialize<CopyReceipt>(line, Json.Options) is { Name: { } path, Digest: { } hash })
+                    files[path] = hash;
+            }
+            catch (JsonException) { } // an interrupted record authorizes no deletion
+        }
+        return files;
+    }
+
+    private static void VerifyCopies(string from, string to)
+    {
+        foreach (var file in FilesOf(from))
+            if (Digest(file) != Digest(Path.Combine(to, Path.GetRelativePath(from, file)))) throw Mismatch(from, file);
+    }
+
+    private static void RemoveEmptyFolders(string root)
+    {
+        foreach (var dir in Directory.EnumerateDirectories(root, "*", Walk).OrderByDescending(d => d.Length).Append(root))
+            try { if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>The new folder becomes the library; only then the old files go.</summary>
@@ -233,7 +300,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
     }
 
     /// <summary>
-    /// Deletes from the old folder exactly the files that are in the new one with the same size, then the folders
+    /// Deletes from the old folder exactly the files that are in the new one with the same content, then the folders
     /// that became empty. Anything else that was put there stays.
     /// </summary>
     private static void DeleteMoved(string from, string to)
@@ -248,7 +315,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
                 var copy = Path.Combine(to, Path.GetRelativePath(from, file));
                 try
                 {
-                    if (!File.Exists(copy) || new FileInfo(copy).Length != new FileInfo(file).Length) continue;
+                    if (!File.Exists(copy) || Digest(copy) != Digest(file)) continue;
                     File.SetAttributes(file, FileAttributes.Normal);
                     File.Delete(file);
                 }
@@ -258,16 +325,14 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
             if (Directory.Exists(locks))
                 foreach (var f in Directory.EnumerateFiles(locks, "*.lock"))
                     try { File.Delete(f); } catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            foreach (var dir in Directory.EnumerateDirectories(from, "*", Walk).OrderByDescending(d => d.Length).Append(from))
-                try { if (!Directory.EnumerateFileSystemEntries(dir).Any()) Directory.Delete(dir); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+            RemoveEmptyFolders(from);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the old folder keeps what could not be read */ }
     }
 
     // ---------------- helpers ----------------
 
-    private static readonly EnumerationOptions Walk = new() { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+    private static readonly EnumerationOptions Walk = new() { RecurseSubdirectories = true, IgnoreInaccessible = false, AttributesToSkip = FileAttributes.ReparsePoint };
 
     /// <summary>Every file of the library except the lock files, which belong to a running AFTERLIFE and are made again.</summary>
     private static List<string> FilesOf(string root)
@@ -340,7 +405,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
 
     private void ClearState()
     {
-        try { File.Delete(stateFile); }
+        try { File.Delete(stateFile); File.Delete(CopyLog); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }

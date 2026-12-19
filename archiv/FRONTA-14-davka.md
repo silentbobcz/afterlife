@@ -1,7 +1,7 @@
 # AFTERLIFE • 1.0
 
 19 December 2026. Working branch `afterlife-1.0` from main. Next free numbers S7 O52 F20.
-All four packages ▶ running: integration team, 19 Dec 2026, 21:40. One build after integration and independent review.
+Closed locally on 19 December. F16–F19 passed review and integration, 750 tests, WPF command and dialog checks, full and Offline win-x64 builds. Live game and Nexus checks remain open. No tag or publication.
 
 ## F16 • Deployment and library
 

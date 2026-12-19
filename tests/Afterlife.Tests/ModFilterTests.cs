@@ -161,13 +161,27 @@ public class ModSortTests
     }
 
     [Theory]
-    [InlineData(ListSort.Name, "core2,core1,c2,c1,m1,m1x,m2,m3")]
     [InlineData(ListSort.Added, "core2,core1,c2,c1,m2,m1,m1x,m3")]
     [InlineData(ListSort.Size, "core2,core1,c2,c1,m2,m1,m1x,m3")]
     [InlineData(ListSort.State, "core2,core1,c1,c2,m2,m1,m1x,m3")]
     public void Sorting_stays_inside_blocks_keeps_core_and_keeps_a_layer_below_its_mod(ListSort sort, string expected)
     {
         Assert.Equal(expected, string.Join(",", Ids(View(LoadOrder, sort))));
+    }
+
+    [Theory]
+    [InlineData("en-US", "core2,core1,c2,c1,m1,m1x,m2,m3")]
+    [InlineData("cs-CZ", "core2,core1,c2,c1,m1,m1x,m3,m2")]
+    public void Name_sort_uses_local_collation_inside_each_block(string culture, string expected)
+    {
+        // In Czech, Ch in Cherry sorts after H, so Date precedes Cherry.
+        var saved = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.GetCultureInfo(culture);
+            Assert.Equal(expected, string.Join(",", Ids(View(LoadOrder, ListSort.Name))));
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = saved; }
     }
 
     [Fact]

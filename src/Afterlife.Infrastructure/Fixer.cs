@@ -175,6 +175,7 @@ public sealed class FixerService
         var import = _ctx.Library.Import(new ImportRequest(f.FullName, name, version, ModIdOf(id), CategoryName));
         if (import.Package is not { } p)
             return Result(f.Name, id, FixerResult.Rejected, null, string.Join("; ", import.Analysis.Problems));
+        if (p.ModId != ModIdOf(id)) throw new ImportException("The same files belong to a different mod.");
 
         var known = (m.Requires ?? []).Where(c => FrameworkCatalog.Find(c) is not null).Distinct(StringComparer.Ordinal).ToList();
         var unknown = (m.Requires ?? []).Except(known, StringComparer.Ordinal).ToList();
@@ -189,6 +190,12 @@ public sealed class FixerService
         // a new build takes the place of the previous one: same profiles, same on/off, same category
         var oldId = Store.GetMeta(PackageKey + id);
         var old = oldId is null || oldId == p.PackageId ? null : Store.GetPackage(oldId);
+        if (old?.ModId != p.ModId) old = null; // older releases could have recorded an unrelated manual mod
+        var before = _ctx.SelectedProfile;
+        var versions = ProfileUpdates.Versions(before, p.ModId, Store.GetPackages().ToDictionary(x => x.PackageId));
+        var reinstall = Store.GetMeta(LastKey + id) is { } previous &&
+            Json.Deserialize<FixerResult>(previous).Status == FixerResult.Removed;
+        var leaveOff = before.IsRemoved(p.ModId) || (!reinstall && versions.Count > 0 && !versions.Any(e => e.Enabled));
         if (old is not null) _ctx.Library.ReplaceVersion(old.PackageId, p.PackageId);
         Store.SetMeta(PackageKey + id, p.PackageId);
         PutIntoCategory(p.PackageId, old?.PackageId);
@@ -197,6 +204,10 @@ public sealed class FixerService
         string message;
         if (selected.IsSystemModsOff)
             message = $"{name} is in the library. Select a profile, switch it on and press APPLY CHANGES.";
+        else if (before.IsLocked(p.ModId) && !before.IsEnabled(p.PackageId))
+            message = $"{name} is in the library. {selected.Name} keeps its locked version.";
+        else if (leaveOff)
+            message = $"{name} is in the library. It stays off in {selected.Name}.";
         else
         {
             if (!selected.IsEnabled(p.PackageId))
@@ -218,7 +229,7 @@ public sealed class FixerService
         var id = m.Id!;
         var packageId = Store.GetMeta(PackageKey + id);
         var p = packageId is null ? null : Store.GetPackage(packageId);
-        if (p is null) return Result(f.Name, id, FixerResult.Removed, null, $"{id} is not in the library; nothing to switch off.");
+        if (p?.ModId != ModIdOf(id)) return Result(f.Name, id, FixerResult.Removed, null, $"{id} has no managed build to switch off.");
         // every build: a profile can still use an older one
         var builds = Store.GetPackages().Where(x => x.ModId == p.ModId && x.LayerOfModId is null).Select(x => x.PackageId).ToHashSet(StringComparer.Ordinal);
         _ctx.Library.DeactivateEverywhere(builds);

@@ -98,6 +98,10 @@ public sealed record ProfileState(
 {
     public const string ModsOffId = "mods-off";
 
+    /// <summary>Updates keep the listed mods at the versions chosen in this profile.</summary>
+    public IReadOnlyList<string> LockedModIds { get; init; } = [];
+    public bool IsLocked(string modId) => LockedModIds.Contains(modId);
+
     private readonly IReadOnlyList<string> _removedMods = [];
 
     /// <summary>

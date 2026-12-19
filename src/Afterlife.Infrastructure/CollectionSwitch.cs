@@ -19,7 +19,7 @@ public static class CollectionSwitch
             if (c.Store.GetProfile(profileId) is not { } profile || !packages.TryGetValue(id, out var p)) continue;
             if (p.LayerOfModId is null)
             {
-                if (ProfileUpdates.IsRemoved(profile, p)) continue;
+                if (ProfileUpdates.IsRemoved(profile, p) || profile.IsLocked(p.ModId)) continue;
                 var others = ProfileUpdates.UsedVersions(profile, p.ModId, packages).Where(x => x != id && !packageIds.Contains(x)).ToList();
                 if (others.Count > 0 && !profile.IsEnabled(id))
                 {

@@ -45,6 +45,7 @@ public sealed record ImportRequest(
 {
     /// <summary>Stored with the package.</summary>
     public IReadOnlyList<FomodChoice>? FomodChoices { get; init; }
+    internal PackageManifest? RepairTarget { get; init; }
 }
 
 public sealed record ImportResult(ImportAnalysis Analysis, PackageManifest? Package)
@@ -52,6 +53,7 @@ public sealed record ImportResult(ImportAnalysis Analysis, PackageManifest? Pack
     public bool Succeeded => Package is not null;
     /// <summary>The same content was already in the library; <see cref="Package"/> is that existing package.</summary>
     public bool AlreadyInLibrary { get; init; }
+    public int RepairedFiles { get; init; }
 }
 
 public sealed class ImportException(string message) : Exception(message);
@@ -272,6 +274,12 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
                 null, ContentHash.ManifestDigest(files), files, analysis.Provides, analysis.Requirements, req.Category,
                 req.NexusModId ?? guess.NexusModId, req.NexusFileId, Path.GetFileName(sourceFile), md5, DateTimeOffset.UtcNow)
             { FomodChoices = req.FomodChoices };
+            if (req.RepairTarget is { } original)
+            {
+                var repaired = LibraryDoctor.RestoreFiles(paths, original, manifest, stagingFiles);
+                Discard(staging);
+                return new ImportResult(analysis, original) { AlreadyInLibrary = true, RepairedFiles = repaired };
+            }
             Record(staging, manifest);
             return new ImportResult(analysis, manifest);
         }
@@ -351,6 +359,7 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
     /// </summary>
     public void Delete(string packageId)
     {
+        if (RestorePoints.Protects(store, packageId)) throw new InvalidOperationException(RestorePoints.KeptReason);
         var referencedBy = store.GetProfiles().Where(p => p.Entries.Any(e => e.PackageId == packageId)).Select(p => p.Name).ToList();
         if (referencedBy.Count > 0) throw new InvalidOperationException($"package is used by {Plural.Word(referencedBy.Count, "profile")}: {string.Join(", ", referencedBy)}");
         if (store.GetPackagesInRecentGenerations(1).Contains(packageId)) throw new InvalidOperationException("still in the game; apply first, then delete");

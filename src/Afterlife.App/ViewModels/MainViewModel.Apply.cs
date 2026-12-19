@@ -102,6 +102,7 @@ public sealed partial class MainViewModel
                 var done = new List<string> { r.Message == "already deployed" ? "The game already matches this profile." : "Done. The game matches the profile and every file was verified." };
                 done.AddRange(await CleanLeftoversAsync(leaving));
                 await FixerAfterApplyAsync();
+                if (await _host.RunAsync(CrashHunter.FinishReturn)) done.Add("Crash Hunter · original profile restored.");
                 SayLines(done, Tone.Ok);
                 ScanCompleted?.Invoke();
             }

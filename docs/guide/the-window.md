@@ -44,6 +44,8 @@ The list is split into blocks, each with its own icon in its colour: **CORE MODS
 
 Below the list: **REFRESH** (F5) reads the game folder and the library again, **CHECK UPDATES** asks Nexus now, **UPDATE ALL** (see [Updates](nexus-mods.md#updates)), the **LIST & ORDER** menu with **EXPORT LIST** ([Export the mod list](settings-and-data.md#export-the-mod-list)), **EXPORT ORDER**, **IMPORT ORDER** and **RESET ORDER**, then **PREVIEW** and **APPLY CHANGES**. The **GUIDE** tab next to CORE MODS explains columns, colours and marks; **SHOW EVERYTHING** opens the rest.
 
+**LIST & ORDER** also opens [Library Doctor, Restore Points, Crash Hunter and Compare Profiles](troubleshooting.md) and [Version Locks](nexus-mods.md#what-an-update-does). Click a **LOCKED** mark to change locks in this profile.
+
 ## Mod details
 
 - **Picture and description** come from the Nexus page (needs a Nexus key). Click the picture to open the page.

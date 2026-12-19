@@ -126,14 +126,24 @@ public sealed partial class MainViewModel
     /// </summary>
     private async Task SyncSortedOrderAsync(InstallOverview o)
     {
-        if (_syncingOrder || IsModsOff || o.Status.Unfinished is not null) return;
+        if (_syncingOrder || _importingCollectionItem || IsModsOff || o.Status.Unfinished is not null) return;
         var profile = o.Status.Selected;
         if (!o.OrderIsCustom) { await ForgetTakeOverAsync(profile.Id); return; }
+        // A restored order may span today's shared categories. Keep it until the profile's list changes.
+        if (await _host.RunAsync(c => RestorePoints.KeepsOrder(c.Store, profile)))
+        {
+            var positions = profile.Entries.Index().ToDictionary(x => x.Item.PackageId, x => x.Index);
+            NumberRows(_loadOrdered.OrderBy(r => positions.GetValueOrDefault(r.PackageId, int.MaxValue)).ToList());
+            return;
+        }
         var slugOfName = SlugOfName();
         var byId = _loadOrdered.ToDictionary(m => m.PackageId, m => m.Overview, StringComparer.Ordinal);
         var packages = byId.Values.Select(m => m.Package).ToDictionary(p => p.PackageId, StringComparer.Ordinal);
         // only what the profile lists after a reorder is compared, or a row it never takes would start one on every refresh
-        var composed = ProfileUpdates.Reorderable(profile, BlockLayout.Compose(CurrentOrder(), id => byId.TryGetValue(id, out var m) ? SectionOf(m, _layout, slugOfName) : BlockLayout.ModsBlock,
+        var staged = await _host.RunAsync(c => CollectionRevision.StagedPackages(c.Store));
+        staged.ExceptWith(profile.Entries.Select(e => e.PackageId));
+        var order = CurrentOrder().Where(id => !staged.Contains(id)).ToList();
+        var composed = ProfileUpdates.Reorderable(profile, BlockLayout.Compose(order, id => byId.TryGetValue(id, out var m) ? SectionOf(m, _layout, slugOfName) : BlockLayout.ModsBlock,
             _layout.Sections(CollectionSlugs)), packages);
         var set = composed.ToHashSet(StringComparer.Ordinal);
         var now = profile.Entries.Select(e => e.PackageId).Where(set.Contains).ToList();

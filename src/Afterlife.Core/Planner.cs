@@ -214,6 +214,18 @@ public static class Planner
         ledger.TryGetValue(path.Key, out var le);
         if (le is not null && le.Kind != ArtifactKind.Modlist) le = null;
         var desired = snapshot.Modlist;
+        // Older versions left the restored original in the ledger after releasing the baseline.
+        // Without proof of takeover we can only forget it, or ask for a new takeover.
+        if (le is not null && baseline is null)
+        {
+            if (desired is null)
+            {
+                steps.Add(Step(StepKind.Forget, path.Value, ArtifactKind.Modlist, "afterlife", null, null, 0,
+                    null, null, "release a restored modlist.txt"));
+                return;
+            }
+            le = null;
+        }
         var obs = observer.Observe(path);
         string? current = null;
         if (obs.Exists) current = le is not null && obs.FastMatches(le) ? le.Hash : observer.FullHash(path);
