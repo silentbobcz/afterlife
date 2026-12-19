@@ -41,6 +41,7 @@ This guide covers everything in AFTERLIFE (`AFTERLIFE.exe`), from the first run 
    - [Where AFTERLIFE keeps its data](guide/settings-and-data.md#where-afterlife-keeps-its-data)
    - [Removing AFTERLIFE](guide/settings-and-data.md#removing-afterlife)
 8. **[Troubleshooting](guide/troubleshooting.md)**\
+   Restore a working profile, compare two setups, repair damaged mods and track down crashes.
    - [Restore points](guide/troubleshooting.md#restore-points)
    - [Compare profiles](guide/troubleshooting.md#compare-profiles)
    - [Library Doctor](guide/troubleshooting.md#library-doctor)
