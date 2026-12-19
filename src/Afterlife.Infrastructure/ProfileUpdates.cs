@@ -216,7 +216,7 @@ public static class ProfileUpdates
             var on = entries[at].Enabled || entries.Any(e => e.PackageId == newId && e.Enabled);
             entries.RemoveAll(e => e.PackageId == newId);
             at = entries.FindIndex(e => e.PackageId == oldId);
-            entries[at] = new ProfileEntry(newId, on);
+            entries[at] = entries[at] with { PackageId = newId, Enabled = on };
             q = q with { Entries = entries };
         }
         if (winners)

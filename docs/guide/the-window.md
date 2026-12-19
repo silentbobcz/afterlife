@@ -74,6 +74,8 @@ The list has one row for each mod, with the version the selected profile uses. A
 
 Select a profile and open **MOD DETAILS** for a mod in it. Click **LOCK VERSION** beside the version to keep it during updates. The row now shows **LOCKED**. Other profiles can still update the same mod. Click **LOCKED** in the row or **UNLOCK** in the details to allow updates again.
 
+Switching the mod off keeps the same version selected for the next time you turn it on. If two versions are active, switch off the one you don’t want before locking the other. When opening an older profile with all versions off, check the displayed version before you apply it.
+
 **TOOLS → VERSION LOCKS** lists only the locked mods in the selected profile. **UNLOCK** takes effect immediately. **UNDO** reverses the last unlock in this dialog.
 
 ![Version Locks showing an Unlock button for each locked mod in a sample profile](../../site/screenshots/version-locks-594x358.png)

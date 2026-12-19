@@ -440,7 +440,7 @@ public sealed class LibraryService
         var off = new HashSet<string>();
         if (switchOff is { Count: > 0 } && providers.Any(p => gone.Contains(p.PackageId)))
         {
-            var remaining = Store.GetPackages();
+            var remaining = Store.GetPackages().ToDictionary(p => p.PackageId);
             Store.InTransaction(() =>
             {
                 foreach (var old in originalProfiles)
@@ -448,11 +448,12 @@ public sealed class LibraryService
                     if (Store.GetProfile(old.Id) is not { } current) continue;
                     var lost = providers.Where(p => gone.Contains(p.PackageId) && old.IsEnabled(p.PackageId)).SelectMany(p => p.Provides).ToHashSet();
                     if (lost.Count == 0) continue;
-                    lost.ExceptWith(remaining.Where(p => current.IsEnabled(p.PackageId)).SelectMany(p => p.Provides));
+                    lost.ExceptWith(remaining.Values.Where(p => current.IsEnabled(p.PackageId)).SelectMany(p => p.Provides));
                     var updated = current;
                     foreach (var d in switchOff.Where(d => current.IsEnabled(d.PackageId) && d.Needs.Any(lost.Contains)))
                     {
-                        updated = updated.WithEntry(d.PackageId, false);
+                        if (!remaining.TryGetValue(d.PackageId, out var package)) continue;
+                        updated = ProfileService.Switch(updated, package, false, remaining);
                         off.Add(d.PackageId);
                     }
                     if (updated != current) Store.SaveProfile(updated);
@@ -487,12 +488,15 @@ public sealed class LibraryService
     public void DeactivateEverywhere(IReadOnlyCollection<string> packageIds)
     {
         var ids = packageIds.ToHashSet();
+        var packages = Store.GetPackages().ToDictionary(p => p.PackageId);
         Store.InTransaction(() =>
         {
             foreach (var p in Store.GetProfiles().Where(p => !p.IsSystemModsOff && p.Entries.Any(e => ids.Contains(e.PackageId) && e.Enabled)))
             {
                 var q = p;
-                foreach (var id in ids.Where(p.IsEnabled)) q = q.WithEntry(id, false);
+                foreach (var id in ids.Where(p.IsEnabled))
+                    q = packages.TryGetValue(id, out var package)
+                        ? ProfileService.Switch(q, package, false, packages) : q.WithEntry(id, false);
                 Store.SaveProfile(q);
             }
         });

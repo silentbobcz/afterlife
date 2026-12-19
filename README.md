@@ -14,13 +14,15 @@
 
 ---
 
-# AFTERLIFE 1.0.0
+# AFTERLIFE 1.0.1
 
 Keep one profile for your main playthrough and another for trying new mods. Each can use a different version of the same mod. AFTERLIFE stores the files in a library outside the game and shows what will change before you apply a profile.
 
 [Download the full edition on GitHub](https://github.com/silentbobcz/afterlife/releases) or [get AFTERLIFE Offline on Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/36204). Both editions include the five features below.
 
-## New in 1.0.0
+## New in 1.0
+
+Version 1.0.1 keeps a locked version selected when you switch a mod off and back on. Copies of restored profiles also keep their saved archive order.
 
 - **[Restore Points](docs/guide/troubleshooting.md#restore-points)** protect the versions, edits, conflict choices and order of a working profile. Restore into a copy before applying it.
 - **[Compare](docs/guide/troubleshooting.md#compare-profiles)** shows what differs between two profiles and lets you try selected changes in a new copy.

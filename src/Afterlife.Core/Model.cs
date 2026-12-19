@@ -73,7 +73,12 @@ public sealed record PackageManifest(
     public int? RequirementRules { get; init; }
 }
 
-public sealed record ProfileEntry(string PackageId, bool Enabled);
+public sealed record ProfileEntry(string PackageId, bool Enabled)
+{
+    // Older profiles can list several builds of a mod. Keep the chosen row when all builds are off.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PreferredVersion { get; init; }
+}
 
 public sealed record RequirementOverride(string PackageId, string Capability);
 
@@ -144,7 +149,7 @@ public sealed record ProfileState(
         if (IsSystemModsOff) throw new InvalidOperationException("Mods off is a system profile and cannot be edited.");
         var list = Entries.Where(e => e.PackageId != packageId).ToList();
         var existingIndex = Entries.ToList().FindIndex(e => e.PackageId == packageId);
-        var entry = new ProfileEntry(packageId, enabled);
+        var entry = existingIndex >= 0 ? Entries[existingIndex] with { Enabled = enabled } : new ProfileEntry(packageId, enabled);
         if (existingIndex >= 0 && existingIndex <= list.Count) list.Insert(existingIndex, entry); else list.Add(entry);
         return this with { Entries = list, Revision = Revision + 1 };
     }

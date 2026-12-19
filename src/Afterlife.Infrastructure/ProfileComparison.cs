@@ -41,7 +41,7 @@ public sealed class ProfileComparison
     private string State(ProfileState profile, string mod, List<ProfileEntry> entries)
     {
         if (profile.IsRemoved(mod)) return "removed";
-        var lines = entries.Select(e => $"{NameOf(e.PackageId)} ({(e.Enabled ? "on" : "off")})");
+        var lines = entries.Select(e => $"{NameOf(e.PackageId)} ({(e.Enabled ? "on" : "off")}{(e.PreferredVersion ? ", selected" : "")})");
         return (entries.Count == 0 ? "not listed" : string.Join(", ", lines)) + (profile.IsLocked(mod) ? " · locked" : "");
     }
 

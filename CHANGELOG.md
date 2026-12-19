@@ -2,6 +2,11 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.1
+
+- **Version Locks** keep the exact version when you switch a mod off and back on, even after a restart. In older profiles with disabled backups, the lock list now shows the selected version. If several versions are active, switch off the others before locking one.
+- **New Profile** preserves the archive order of a restored profile when you make another copy, even if shared categories have changed.
+
 ## 1.0.0
 
 - Open **TOOLS** in the sidebar for Scan Manual Mods, Library Doctor, Restore Points, Version Locks, Crash Hunter and redscript error analysis. **COMPARE** sits next to **PROFILES**.

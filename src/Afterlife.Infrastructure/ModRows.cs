@@ -7,8 +7,7 @@ namespace Afterlife.Infrastructure;
 /// version this profile uses. The other versions stay in the library and are chosen in MOD DETAILS.
 /// <list type="bullet">
 /// <item>Versions that are on are rows, each of them (two on together are two rows, so one can be switched off).</item>
-/// <item>No version on, but some listed: the first one listed, the same one <see cref="ProfileService.UseVersion"/>
-/// replaces. An old profile can list two versions that are both off; a choice of version leaves one entry.</item>
+/// <item>No version on: the preferred version, falling back to the first entry in older profiles.</item>
 /// <item>A mod removed from the profile: one row, set aside (<see cref="IsRemoved"/>); the version still in the game, else the newest.</item>
 /// <item>A mod the profile has nothing of: the newest version.</item>
 /// <item>Mods off uses no mods: the versions in the game, else the newest.</item>
@@ -47,7 +46,7 @@ public sealed class ModRows
             var newest = ProfileUpdates.Newest(versions)!.PackageId;
             List<string> mine;
             if (on.Count > 0) mine = on;
-            else if (entries.Count > 0) mine = [entries[0].PackageId];
+            else if (entries.Count > 0) mine = [ProfileLocks.Choice(entries).PackageId];
             else if (profile.IsSystemModsOff) mine = deployed.Count > 0 ? deployed : [newest];
             else if (profile.IsRemoved(mod))
             {

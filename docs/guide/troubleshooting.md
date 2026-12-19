@@ -12,7 +12,7 @@ When the game version or build changes, AFTERLIFE shows a **game updated** banne
 
 After a successful session, close the game and select the profile you played with. Finish any pending changes and resolve held-back mods first. Open **TOOLS → RESTORE POINTS**, choose **Save … as working**, name it and use **VERIFY AND SAVE**. This checks even disabled packages. A point records versions, switches, locks, order, file winners, edits, requirement exceptions and the game build. Shared packages count once towards the protected total.
 
-To go back, open **TOOLS → RESTORE POINTS**, pick the named point and choose **Check files and preview a new copy**. If files are missing or damaged, run [Library Doctor](#library-doctor) first. Check the game build, warnings and differences. **NAME COPY** lets you create a new profile with the saved setup. Review it before **APPLY CHANGES**. Your original profiles stay available.
+To go back, open **TOOLS → RESTORE POINTS**, pick the named point and choose **Check files and preview a new copy**. If files are missing or damaged, run [Library Doctor](#library-doctor) first. Check the game build, warnings and differences. **NAME COPY** lets you create a new profile with the saved setup. Review it before **APPLY CHANGES**. Your original profiles stay available. If you use **NEW PROFILE** to copy this restored setup, the copy keeps the saved archive order even if shared categories have changed.
 
 **Forget this restore point** removes its protection. Files that nothing else needs may become eligible for cleanup. Forgetting the point does not delete any mod files.
 

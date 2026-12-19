@@ -24,7 +24,12 @@ public sealed class ProfileService
         var p = baseProfile is null || baseProfile.IsSystemModsOff
             ? ProfileState.Create(id, name)
             : baseProfile with { Id = id, Name = name, Revision = 1, IsSystemModsOff = false };
-        Store.SaveProfile(p);
+        Store.InTransaction(() =>
+        {
+            Store.SaveProfile(p);
+            if (baseProfile is not null && RestorePoints.KeepsOrder(Store, baseProfile))
+                RestorePoints.PreserveOrder(Store, p);
+        });
         return p;
     }
 
@@ -63,7 +68,7 @@ public sealed class ProfileService
     {
         if (Store.GetPackage(packageId) is not { } pkg) throw new InvalidOperationException($"unknown package {packageId}");
         ActivityLog.Write("profile", $"{(enabled ? "on " : "off")} {pkg.ModName} [{packageId}] in '{SelectedProfile.Name}'");
-        var packages = Store.GetPackages();
+        var packages = Store.GetPackages().ToDictionary(x => x.PackageId);
         return UpdateSelected(p => Switch(p, pkg, enabled, packages));
     }
 
@@ -73,25 +78,30 @@ public sealed class ProfileService
     /// version of it: a bulk switch-off passes every row of the list, and an entry for the version of another
     /// profile would make this profile hold on to it.
     /// </summary>
-    private static ProfileState Switch(ProfileState p, PackageManifest pkg, bool enabled, IReadOnlyList<PackageManifest> packages)
+    internal static ProfileState Switch(ProfileState p, PackageManifest pkg, bool enabled, IReadOnlyDictionary<string, PackageManifest> packages)
     {
-        if (enabled && p.IsLocked(pkg.ModId) && !ProfileUpdates.Has(p, pkg.PackageId)) return p;
         if (pkg.LayerOfModId is not null) return p.WithEntry(pkg.PackageId, enabled);
-        if (!enabled && !ProfileUpdates.Has(p, pkg.PackageId) && (p.IsRemoved(pkg.ModId) || ListsAnotherVersion(p, pkg, packages))) return p;
+        if (p.IsLocked(pkg.ModId))
+        {
+            var listed = ProfileUpdates.Versions(p, pkg.ModId, packages);
+            if (listed.Count == 0 || !listed.Any(e => e.PackageId == pkg.PackageId)) return p;
+            if (enabled && ProfileLocks.Choice(listed).PackageId != pkg.PackageId) return p;
+            // A lock saved before exact version selection needs its active entry remembered before disabling it.
+            if (!enabled && p.IsEnabled(pkg.PackageId)) p = ProfileLocks.Remember(p, listed);
+        }
+        if (!enabled && !ProfileUpdates.Has(p, pkg.PackageId) &&
+            (p.IsRemoved(pkg.ModId) || ProfileUpdates.Versions(p, pkg.ModId, packages).Count != 0)) return p;
         return p.WithEntry(pkg.PackageId, enabled).WithoutRemoval(pkg.ModId);
     }
-
-    private static bool ListsAnotherVersion(ProfileState p, PackageManifest pkg, IReadOnlyList<PackageManifest> packages) =>
-        packages.Any(x => x.LayerOfModId is null && x.ModId == pkg.ModId && x.PackageId != pkg.PackageId && ProfileUpdates.Has(p, x.PackageId));
 
     public ProfileState SetEnabledMany(string profileId, IReadOnlyCollection<string> packageIds, bool enabled)
     {
         var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
         if (p.IsSystemModsOff) throw new InvalidOperationException("Mods off cannot be edited; select or create another profile");
-        var packages = Store.GetPackages();
+        var packages = Store.GetPackages().ToDictionary(x => x.PackageId);
         foreach (var id in packageIds)
         {
-            if (Store.GetPackage(id) is not { } pkg) throw new InvalidOperationException($"unknown package {id}");
+            if (!packages.TryGetValue(id, out var pkg)) throw new InvalidOperationException($"unknown package {id}");
             p = Switch(p, pkg, enabled, packages);
         }
         ActivityLog.Write("profile", $"{(enabled ? "on " : "off")} {Plural.Of(packageIds.Count, "mod")} in '{p.Name}': {string.Join(", ", packageIds)}");
