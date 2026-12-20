@@ -1,7 +1,7 @@
 # AFTERLIFE: notes for AI coding sessions
 
 Mod manager for Cyberpunk 2077. C# .NET 10, WPF + CommunityToolkit.Mvvm, SQLite, xUnit. The map of the code is
-`docs/HOW-IT-WORKS.md`; read it first, then search for the symbol you need instead of reading large files whole.
+`docs/HOW-IT-WORKS.md`. Start with the relevant section, then find the symbol. For privacy, use `PRIVACY.md`.
 
 ## Where things are
 
@@ -21,9 +21,10 @@ Mod manager for Cyberpunk 2077. C# .NET 10, WPF + CommunityToolkit.Mvvm, SQLite,
   line to `ZASOBNIK.md` and say so in one sentence. Act at once only on an explicit order ("udělej", "oprav teď",
   "hned", a queue start sentence) or on feedback to something you have just shown them.
 - Read with purpose; keep the thread short. After a milestone (merged batch, release) propose a new session.
-- What you could not verify (the WPF window, the real game) goes to the handover as "not verified" and to `UKOLY.md`
-  as an A item with steps the owner can follow without reading code, with full paths (the test build is
-  `F:/_AI/code/afterlife/sestaveni/AFTERLIFE/AFTERLIFE.exe`) and click paths for places in the window.
+- Record unverified behavior and the relevant evidence in the handover. Use the owner’s task criteria
+  (`ukoly-a-fronty/references/polozky.md`, Co patří do A) for a rare high-impact case only the owner can
+  test, an essential setup step or a check blocking further work. Give concrete click paths for that case.
+  Keep the result in the relevant guide or map before archiving the queue.
 - If the owner's skills are loaded: before writing or reviewing code read `kohn/references/kod.md`; before the first
   command on the owner's PC `kohn/references/pocitac.md`; before touching any key or token
   `kohn/references/tajemstvi.md`. Secrets live in 1Password, never in the repository.
@@ -53,7 +54,7 @@ Mod manager for Cyberpunk 2077. C# .NET 10, WPF + CommunityToolkit.Mvvm, SQLite,
   package (`b7-o34`) also means it is taken. Never remove someone else's mark; ask the owner.
 - Helpers on packages each get a working copy, do not commit and do not write to `FRONTA.md` or `UKOLY.md`. The
   session that started them reads the real diff, runs the checks, writes the handovers and merges. When the batch is
-  closed it removes their worktrees (`git worktree remove --force`, `git worktree prune`), never another session's.
+  closed, remove only clean worktrees owned by that batch. Keep any with unverified changes.
 - Do not let an editor reformat the tables of `UKOLY.md` or `FRONTA.md`; a reformatted file blocks every merge.
 
 ## Checks (work in a Linux cloud session too)
