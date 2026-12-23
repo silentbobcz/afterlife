@@ -187,7 +187,7 @@ public sealed partial class MainViewModel
     /// One question, then the mods leave the selected profile only. Captured edits go with their mod; checked on their
     /// own they stay, and so do mods that are out already.
     /// </summary>
-    internal Task RemoveFromThisProfileAsync(IReadOnlyCollection<string> packageIds) => RunUiAsync(async () =>
+    internal Task RemoveFromThisProfileAsync(IReadOnlyCollection<string> packageIds, string? explanation = null) => RunUiAsync(async () =>
     {
         if (_overview is not { } o || !CanEditProfile || IsOperating) return;
         var mods = o.Mods.Where(m => packageIds.Contains(m.Package.PackageId) && m.Package.LayerOfModId is null && !m.RemovedFromProfile)
@@ -211,7 +211,7 @@ public sealed partial class MainViewModel
         var them = one ? "it" : "them";
         var stay = one ? "It stays" : "They stay";
         var ok = await AskAsync(new ConfirmVm($"REMOVE {(one ? "" : $"{mods.Count} MODS ")}FROM {profile.Name.ToUpperInvariant()}?",
-            $"{subject} will be removed from the profile {profile.Name} only. "
+            $"{explanation}{subject} will be removed from the profile {profile.Name} only. "
             + (inGame ? $"{stay} in the library, and APPLY CHANGES takes {them} out of the game." : $"{stay} in the library. The game does not change."),
             "REMOVE FROM THIS PROFILE", linesTitle: "WHAT HAPPENS")
         {

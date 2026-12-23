@@ -59,6 +59,7 @@ Below the list: **REFRESH** (F5) reads the game folder and the library again, **
 - **Requirements** · see the next section.
 - **Conflicts** · see [Conflicts and load order](conflicts-and-load-order.md#conflicts-and-load-order).
 - **View files** opens the library copy. **REMOVE FROM THIS PROFILE** affects only the selected profile. **DELETE EVERYWHERE** targets all versions across profiles, including those in the game. Review the affected versions and dependent mods before confirming. Packages protected by a restore point or an active Crash Hunter test stay in the library.
+- For one FIXER mod, the dialog lists the restore points blocking deletion. Confirm **REMOVE FROM THIS PROFILE**, then **APPLY CHANGES** to keep those copies and remove it from play. Finish Crash Hunter and check version locks first.
 
 ## Versions and profiles
 

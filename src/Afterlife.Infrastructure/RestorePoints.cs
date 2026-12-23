@@ -35,12 +35,27 @@ public static class RestorePoints
         }
     }
 
+    private static string[] HunterIds(AfterlifeStore store) =>
+        store.GetMeta("hunter.protected") is { Length: > 0 } hunter ? Json.Deserialize<string[]>(hunter) : [];
+
     public static IReadOnlySet<string> ProtectedIds(AfterlifeStore store)
     {
         var ids = List(store).SelectMany(p => p.Profile.Entries).Select(e => e.PackageId).ToHashSet(StringComparer.Ordinal);
-        if (store.GetMeta("hunter.protected") is { Length: > 0 } hunter)
-            ids.UnionWith(Json.Deserialize<string[]>(hunter));
+        ids.UnionWith(HunterIds(store));
         return ids;
+    }
+
+    // Describe only the requested versions. The delete operation still checks protection under the install lock.
+    public static (string? Reason, bool Hunting) ExplainProtection(AfterlifeStore store, IReadOnlyCollection<string> packageIds)
+    {
+        var ids = packageIds.ToHashSet(StringComparer.Ordinal);
+        var labels = List(store).Where(p => p.Profile.Entries.Any(e => ids.Contains(e.PackageId)))
+            .Select(p => p.Label).ToList();
+        var hunting = ids.Overlaps(HunterIds(store));
+        var reasons = new List<string>();
+        if (labels.Count > 0) reasons.Add($"restore {(labels.Count == 1 ? "point" : "points")} {string.Join(", ", labels)}");
+        if (hunting) reasons.Add("Crash Hunter");
+        return (reasons.Count == 0 ? null : "Protected by " + string.Join(" and ", reasons) + ".", hunting);
     }
 
     public static bool Protects(AfterlifeStore store, string packageId) => ProtectedIds(store).Contains(packageId);

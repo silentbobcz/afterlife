@@ -2,6 +2,10 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.0.2
+
+- **FIXER** identifies the restore points protecting a quest when you try to delete all its versions. You can confirm removal from the selected profile and use APPLY CHANGES to take it out of the game. Crash Hunter and version locks remain in effect.
+
 ## 1.0.1
 
 - **Version Locks** keep the exact version when you switch a mod off and back on, even after a restart. In older profiles with disabled backups, the lock list now shows the selected version. If several versions are active, switch off the others before locking one.

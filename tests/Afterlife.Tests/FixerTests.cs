@@ -251,6 +251,41 @@ public class FixerTests
     }
 
     [Fact]
+    public void Protected_quest_can_leave_one_profile_and_still_be_restored_after_restart()
+    {
+        using var t = Open();
+        const string path = "archive/pc/mod/q.archive";
+        Drop(t, "q-1", ("fixer.json", Manifest("q")), (path, "original"));
+        var id = Assert.Single(t.C.Fixer.Process()).PackageId!;
+        t.ApplyOk();
+        Assert.Null(RestorePoints.ExplainProtection(t.C.Store, [id]).Reason);
+        var point = RestorePoints.Save(t.C, "Playable");
+        var other = t.C.CreateProfile("Keep", point.Profile.Id);
+        t.C.SelectProfile(point.Profile.Id);
+        t.C.Store.SetMeta("hunter.protected", Json.Serialize(new[] { id }));
+        var both = RestorePoints.ExplainProtection(t.C.Store, [id]);
+        Assert.True(both.Hunting);
+        Assert.Contains("Playable", both.Reason);
+        Assert.Contains("Crash Hunter", both.Reason);
+        t.C.Store.SetMeta("hunter.protected", "");
+        var saved = RestorePoints.ExplainProtection(t.C.Store, [id]);
+        Assert.False(saved.Hunting);
+        Assert.Equal("Protected by restore point Playable.", saved.Reason);
+        Assert.Single(t.C.DeleteEverywhere([id]).Kept);
+        t.C.RemoveFromProfile(point.Profile.Id, [id]);
+        Assert.Equal("original", t.Read(path));
+        t.ApplyOk();
+        t.Restart();
+        Assert.Null(t.Read(path));
+        Assert.True(t.C.Store.GetProfile(other.Id)!.IsEnabled(id));
+        Assert.True(t.C.SelectedProfile.IsRemoved("fixer-q"));
+        var restored = Assert.Single(RestorePoints.List(t.C.Store));
+        RestorePoints.CreateCopy(t.C, RestorePoints.Review(t.C, restored.Profile, restored), "Recovered");
+        t.ApplyOk();
+        Assert.Equal("original", t.Read(path));
+    }
+
+    [Fact]
     public void Removal_switches_the_quest_off_everywhere_and_apply_takes_it_out()
     {
         using var t = Open();

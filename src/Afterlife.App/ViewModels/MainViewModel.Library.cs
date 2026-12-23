@@ -199,6 +199,24 @@ public sealed partial class MainViewModel
         var ids = rows.Select(r => r.Package.PackageId).ToList();
         // the versions of one mod are one mod in the texts
         var mods = rows.GroupBy(r => ModKey(r.Package), StringComparer.Ordinal).ToList();
+        if (allVersions && mods.Count == 1 && rows[0].Package.LayerOfModId is null &&
+            rows[0].Package.ModId.StartsWith("fixer-", StringComparison.Ordinal))
+        {
+            var profile = _overview.Status.Selected;
+            var protection = await _host.RunAsync(c => RestorePoints.ExplainProtection(c.Store, ids));
+            if (protection.Reason is { } why)
+            {
+                if (protection.Hunting)
+                    Say($"{why} Finish the Crash Hunter test before removing this mod.", Tone.Warn);
+                else if (profile.IsLocked(rows[0].Package.ModId))
+                    Say($"{why} Unlock the mod in VERSION LOCKS before removing it from this profile.", Tone.Warn);
+                else if (!CanEditProfile || _overview?.Status.Selected.Id != profile.Id || rows.All(r => r.RemovedFromProfile))
+                    Say($"{why} To remove the mod from the game, select a profile containing it and use REMOVE FROM THIS PROFILE.", Tone.Warn);
+                else
+                    await RemoveFromThisProfileAsync(ids, $"{why} Deleting every version would break recovery. ");
+                return;
+            }
+        }
         var subject = mods.Count > 1 ? $"{mods.Count} mods" : allVersions ? rows[0].Package.ModName : $"{rows[0].Package.ModName} {rows[0].Package.Version}";
         var inGame = mods.Count(g => g.Any(r => r.InGame));
         var profiles = _overview.Profiles.Where(p => !p.IsSystem).Select(p => p.Name).ToList();

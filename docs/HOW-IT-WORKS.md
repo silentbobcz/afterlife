@@ -47,6 +47,8 @@ The coordinator closes the library before `LibraryMover` runs. Same-volume moves
 
 ## The FIXER drop box
 
+When DELETE EVERYWHERE targets a single FIXER mod, `DeleteManyAsync` checks every version using `RestorePoints.ExplainProtection`. If a restore point depends on a version, the existing confirmation offers removal from the selected profile only. Version locks and Crash Hunter block that shortcut. APPLY CHANGES remains a separate action. The delete service still checks protected IDs under the install lock.
+
 FIXER (a quest editor) hands its quests to AFTERLIFE through a folder in the library instead of copying them into the game. `FixerService` (`Fixer.cs`) owns it; it is off until switched on in Settings (`fixer.enabled` in the meta table) and a library that never used it gets no folder.
 
 | Path in the library | Written by | What |
