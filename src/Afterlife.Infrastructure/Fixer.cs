@@ -278,9 +278,9 @@ public sealed class FixerService
     /// <summary>Older builds no profile uses any more are deleted; results of quests that reached the game say so.</summary>
     private void Sweep()
     {
-        var last = Store.GetLastGeneration();
-        var inGame = new HashSet<string>(StringComparer.Ordinal);
-        if (last is not null) inGame.UnionWith(Json.Deserialize<DeploymentSnapshot>(last.SnapshotJson).IncludedPackages);
+        var snapshot = Store.GetLastGeneration() is { } last ? Json.Deserialize<DeploymentSnapshot>(last.SnapshotJson) : null;
+        var included = snapshot?.IncludedPackages.ToHashSet(StringComparer.Ordinal);
+        Dictionary<GamePath, DesiredFile>? winners = null;
         var packages = Store.GetPackages().ToDictionary(x => x.PackageId, StringComparer.Ordinal);
         var profiles = Store.GetProfiles();
         foreach (var (key, current) in Store.GetMetaByPrefix(PackageKey))
@@ -297,14 +297,61 @@ public sealed class FixerService
                 catch (InvalidOperationException) { }
                 catch (IOException) { } // its folder is in use right now: it goes at the next start
             }
-            if (Store.GetMeta(LastKey + id) is not { } json) continue;
+            if (snapshot is null || included?.Contains(current) != true || Store.GetMeta(LastKey + id) is not { } json) continue;
             FixerResult r;
             try { r = Json.Deserialize<FixerResult>(json); }
             catch (JsonException) { continue; }
-            if (r.Status != FixerResult.Imported || r.PackageId is null || !inGame.Contains(r.PackageId)) continue;
-            var name = Store.GetPackage(r.PackageId)?.ModName ?? id;
-            WriteResult(r with { Status = FixerResult.Applied, Message = $"{name} is in the game.", At = DateTimeOffset.UtcNow });
+            if (r.Schema != Schema || r.Status != FixerResult.Imported || r.Id != id || r.PackageId != current ||
+                !packages.TryGetValue(current, out var package) || package.ModId != ModIdOf(id) || !StillCurrent(r)) continue;
+
+            winners ??= snapshot.Files.ToDictionary(f => GamePath.Parse(f.Path));
+            var problem = ContentProblem(package, winners);
+            var status = problem is null ? FixerResult.Applied : FixerResult.Imported;
+            var message = problem is null ? $"{package.ModName} is in the game." : $"{package.ModName} is in the library. {problem}";
+            if (r.Status != status || r.Message != message)
+                WriteResult(r with { Status = status, Message = message, At = DateTimeOffset.UtcNow });
         }
+    }
+
+    // Another request (even a rejected one) can have reused this filename since the import.
+    private bool StillCurrent(FixerResult result)
+    {
+        if (string.IsNullOrEmpty(result.File) || Path.GetFileName(result.File) != result.File || !IsPackage(result.File)) return false;
+        var path = Path.Combine(Paths.Outbox, result.File + ".result.json");
+        try
+        {
+            var reply = Json.Deserialize<FixerResult>(File.ReadAllText(path));
+            return reply is { Schema: Schema, Status: FixerResult.Imported } && reply.File == result.File &&
+                reply.Id == result.Id && reply.PackageId == result.PackageId;
+        }
+        catch (FileNotFoundException) { return true; } // the outbox keeps only the newest replies
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { return false; }
+    }
+
+    private string? ContentProblem(PackageManifest package, IReadOnlyDictionary<GamePath, DesiredFile> winners)
+    {
+        if (package.Files.Count == 0) return "The package has no files to verify.";
+        foreach (var file in package.Files)
+        {
+            if (!GamePath.TryCreate(file.Target, out var path, out _) || !winners.TryGetValue(path, out var winner))
+                return $"The last deployment is missing {file.Target}.";
+            // A different owner can provide exactly the same bytes.
+            if (winner.Size != file.Size || winner.Hash != file.Hash)
+                return $"The last deployment selected different content for {file.Target}. Check the conflict before applying changes.";
+
+            var target = GamePath.Parse(winner.Path).ToOsPath(_ctx.GameRoot);
+            try
+            {
+                _ctx.Fs.EnsureNoReparsePoints(_ctx.GameRoot, target);
+                if (!_ctx.Fs.FileExists(target)) return $"{file.Target} is missing from the game folder.";
+                if (_ctx.Fs.Hash(target) != file.Hash) return $"{file.Target} has changed in the game folder.";
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return $"Could not verify {file.Target} in the game folder.";
+            }
+        }
+        return null;
     }
 
     private void WriteResult(FixerResult r)

@@ -27,6 +27,8 @@ public class FixerTests
         return dest;
     }
 
+    private const string QuestPath = "archive/pc/mod/q.archive";
+
     private static void DropRemoval(TestEnv t, string name, string id) =>
         File.WriteAllText(Path.Combine(t.C.Fixer.Paths.Inbox, name + ".json"), JsonSerializer.Serialize(new { schema = 1, kind = "remove", id }));
 
@@ -34,6 +36,149 @@ public class FixerTests
         JsonDocument.Parse(File.ReadAllText(Path.Combine(t.C.Fixer.Paths.Outbox, file + ".result.json"))).RootElement;
 
     private static string StatusOf(TestEnv t, string file) => ResultOf(t, file).GetProperty("status").GetString()!;
+
+    [Theory]
+    [InlineData("B", false)]
+    [InlineData("B", true)]
+    [InlineData("A", false)]
+    public void Every_quest_file_must_match_the_winner_even_when_another_mod_owns_it(string content, bool extraFiles)
+    {
+        using var t = Open();
+        var files = new List<(string, string)> { ("fixer.json", Manifest("q")), (QuestPath, "A") };
+        if (extraFiles) files.AddRange([("archive/pc/mod/a.archive", "A"), ("archive/pc/mod/z.archive", "Z")]);
+        Drop(t, "q-1", files.ToArray());
+        var quest = Assert.Single(t.C.Fixer.Process());
+        var other = t.ImportZip("Other", (content == "A" ? "archive/pc/mod/Q.archive" : QuestPath, content));
+        var key = GamePath.Parse(QuestPath).Key;
+        t.C.UpdateSelected(p => p.WithEntry(other.PackageId, true).WithWinner(key, other.PackageId));
+        t.ApplyOk();
+        t.C.Fixer.AfterApply();
+
+        var snapshot = Json.Deserialize<DeploymentSnapshot>(t.C.Store.GetLastGeneration()!.SnapshotJson);
+        Assert.Contains(quest.PackageId!, snapshot.IncludedPackages);
+        var winner = snapshot.Files.Single(f => GamePath.Parse(f.Path).Key == key);
+        Assert.Equal(other.PackageId, winner.OwnerPackageId);
+        Assert.Equal(content, t.Read(winner.Path));
+        var result = ResultOf(t, quest.File);
+        Assert.Equal(quest.PackageId, result.GetProperty("packageId").GetString());
+        if (content == "A")
+        {
+            Assert.Equal("applied", StatusOf(t, quest.File));
+            return;
+        }
+
+        Assert.Equal("imported", StatusOf(t, quest.File));
+        Assert.Contains(QuestPath, result.GetProperty("message").GetString());
+        t.Restart();
+        t.C.SetEnabled(other.PackageId, false);
+        t.C.Fixer.AfterApply(); // a profile edit has not changed the completed generation
+        Assert.Equal(result.GetRawText(), ResultOf(t, quest.File).GetRawText());
+        t.ApplyOk();
+        t.C.Fixer.AfterApply();
+        Assert.Equal("A", t.Read(QuestPath));
+        Assert.Equal("applied", StatusOf(t, quest.File));
+        var applied = ResultOf(t, quest.File);
+        Assert.Equal(quest.PackageId, applied.GetProperty("packageId").GetString());
+        t.Restart();
+        t.C.Fixer.AfterApply();
+        Assert.Equal(applied.GetRawText(), ResultOf(t, quest.File).GetRawText());
+    }
+
+    [Theory]
+    [InlineData("empty")]
+    [InlineData("missing winner")]
+    [InlineData("missing target")]
+    [InlineData("changed target")]
+    public void Incomplete_content_cannot_confirm_a_quest(string fault)
+    {
+        using var t = Open();
+        Drop(t, "q-1", ("fixer.json", Manifest("q")), (QuestPath, "A"));
+        var quest = Assert.Single(t.C.Fixer.Process());
+        t.ApplyOk();
+        var package = t.C.Store.GetPackage(quest.PackageId!)!;
+        var file = Assert.Single(package.Files);
+        switch (fault)
+        {
+            case "empty": t.C.Store.UpdatePackage(package with { Files = [] }); break;
+            case "missing winner":
+                t.C.Store.UpdatePackage(package with { Files = [file, file with { Target = "archive/pc/mod/missing.archive" }] });
+                break;
+            case "missing target": File.Delete(t.GameFile(QuestPath)); break;
+            case "changed target": t.Write(QuestPath, "B"); break;
+        }
+        t.C.Fixer.AfterApply();
+        Assert.Equal("imported", StatusOf(t, quest.File));
+        Assert.NotEqual(quest.Message, ResultOf(t, quest.File).GetProperty("message").GetString());
+        t.C.Store.UpdatePackage(package);
+        t.Write(QuestPath, "A");
+        t.C.Fixer.AfterApply();
+        Assert.Equal("applied", StatusOf(t, quest.File));
+    }
+
+    [Fact]
+    public void Pending_recovery_blocks_confirmation_until_the_previous_generation_is_restored()
+    {
+        using var t = Open();
+        Drop(t, "q-1", ("fixer.json", Manifest("q")), (QuestPath, "A"));
+        var quest = Assert.Single(t.C.Fixer.Process());
+        t.ApplyOk();
+        t.C.SetEnabled(quest.PackageId!, false);
+        t.Fs.CrashAt = t.Fs.MutationCount + 1;
+        Assert.Throws<SimulatedCrashException>(() => t.C.Apply());
+        t.Restart();
+        Assert.NotNull(t.C.Store.GetUnfinishedOperation());
+        t.C.Fixer.AfterApply();
+        Assert.Equal("imported", StatusOf(t, quest.File));
+        Assert.True(t.C.Recover(RecoveryChoice.ReturnToPreviousGeneration).Followup.Succeeded);
+        t.C.Fixer.AfterApply();
+        Assert.Equal("A", t.Read(QuestPath));
+        Assert.Equal("applied", StatusOf(t, quest.File));
+    }
+
+    [Fact]
+    public void Only_the_latest_request_for_a_reused_package_is_confirmed()
+    {
+        using var t = Open();
+        Drop(t, "q-1", ("fixer.json", Manifest("q")), (QuestPath, "A"));
+        var first = Assert.Single(t.C.Fixer.Process());
+        t.ApplyOk();
+        Drop(t, "q-2", ("fixer.json", Manifest("q", "2")), (QuestPath, "A"));
+        var second = Assert.Single(t.C.Fixer.Process());
+        Assert.Equal(first.PackageId, second.PackageId);
+        Assert.Equal("imported", StatusOf(t, first.File));
+        Assert.Equal("applied", StatusOf(t, second.File));
+        Assert.Equal(second.File, ResultOf(t, second.File).GetProperty("file").GetString());
+    }
+
+    [Fact]
+    public void A_rejected_request_reusing_the_filename_keeps_its_own_reply()
+    {
+        using var t = Open();
+        Drop(t, "q-1", ("fixer.json", Manifest("q")), (QuestPath, "A"));
+        var first = Assert.Single(t.C.Fixer.Process());
+        Drop(t, "q-1", (QuestPath, "bad request"));
+        Assert.Equal("rejected", Assert.Single(t.C.Fixer.Process()).Status);
+        t.ApplyOk();
+        t.C.Fixer.AfterApply();
+        Assert.Equal("A", t.Read(QuestPath));
+        Assert.Equal("rejected", StatusOf(t, first.File));
+    }
+
+    [Fact]
+    public void Identical_files_do_not_confirm_a_package_outside_the_generation()
+    {
+        using var t = Open();
+        var other = t.ImportZip("Other", (QuestPath, "A"));
+        t.C.SetEnabled(other.PackageId, true);
+        t.ApplyOk();
+        Drop(t, "q-1", ("fixer.json", Manifest("q")), (QuestPath, "A"));
+        var quest = Assert.Single(t.C.Fixer.Process());
+        t.C.Fixer.AfterApply();
+        Assert.Equal("imported", StatusOf(t, quest.File));
+        t.ApplyOk();
+        t.C.Fixer.AfterApply();
+        Assert.Equal("applied", StatusOf(t, quest.File));
+    }
 
     [Fact]
     public void Off_by_default_and_the_inbox_is_not_read()

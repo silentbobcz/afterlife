@@ -4,6 +4,7 @@ All notable changes. Versions follow [semantic versioning](https://semver.org/);
 
 ## 1.0.2
 
+- **FIXER** keeps a quest marked as imported and explains why if any file is missing or differs from the requested build. Identical files supplied by another mod count as a match.
 - **FIXER** identifies the restore points protecting a quest when you try to delete all its versions. You can confirm removal from the selected profile and use APPLY CHANGES to take it out of the game. Crash Hunter and version locks remain in effect.
 
 ## 1.0.1
