@@ -25,6 +25,7 @@ public sealed class FixerPaths(string libraryRoot)
     public string Inbox => Path.Combine(Root, "inbox");
     public string Outbox => Path.Combine(Root, "outbox");
     public string Done => Path.Combine(Root, "done");
+    internal string Retry => Path.Combine(Root, ".delivery-pending");
     public string Status => Path.Combine(Root, "status.json");
 }
 
@@ -34,7 +35,7 @@ public sealed class FixerPaths(string libraryRoot)
 /// switches it on in the selected profile and answers in fixer/outbox. The game changes only on APPLY, as always.
 /// Off by default; while it is off the inbox is never read. The contract (schema 1) is shared with FIXER.
 /// </summary>
-public sealed class FixerService
+public sealed partial class FixerService
 {
     public const int Schema = 1;
     public const string CategoryName = "FIXER";
@@ -43,12 +44,10 @@ public sealed class FixerService
 
     private const string EnabledKey = "fixer.enabled";
     private const string PackageKey = "fixer.package:"; // + quest id → its package in the library
-    private const string LastKey = "fixer.last:";       // + quest id → the last result written for it
+    private const string LastKey = "fixer.last:";       // + quest id → latest accepted request (delivery tracked separately)
     private const int KeptFiles = 20;
 
     private readonly InstallContext _ctx;
-    // files that could not be moved out of the inbox are not taken a second time (name, size, time of the last write)
-    private readonly HashSet<string> _handled = new(StringComparer.Ordinal);
 
     private AfterlifeStore Store => _ctx.Store;
     public FixerPaths Paths { get; }
@@ -75,17 +74,30 @@ public sealed class FixerService
     {
         var on = Enabled;
         if (!on && !Directory.Exists(Paths.Root)) return;
-        if (on) foreach (var d in new[] { Paths.Inbox, Paths.Outbox, Paths.Done }) Directory.CreateDirectory(d);
+        if (on)
+        {
+            Directory.CreateDirectory(Paths.Inbox);
+            // A blocked destination must not stop polling. Delivery retries its own directory creation.
+            foreach (var dir in new[] { Paths.Outbox, Paths.Done })
+            {
+                try { Directory.CreateDirectory(dir); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    ActivityLog.Write("fixer", $"delivery directory unavailable: {ex.Message}");
+                }
+            }
+        }
+        if (on && Pending().Count > 0) SignalRetry();
         WriteJson(Paths.Status, new FixerStatus(Schema, on, "AFTERLIFE", edition, version, DateTimeOffset.UtcNow));
     }
 
-    /// <summary>Something waits in the inbox. Touches only the disk, so the window may ask from its own thread.</summary>
+    /// <summary>An input or undelivered reply is waiting. Touches only the disk, so the window may ask from its own thread.</summary>
     public static bool HasPending(string libraryRoot)
     {
         try
         {
-            var inbox = new FixerPaths(libraryRoot).Inbox;
-            return Directory.Exists(inbox) && Directory.EnumerateFiles(inbox).Any(IsRequest);
+            var paths = new FixerPaths(libraryRoot);
+            return File.Exists(paths.Retry) || (Directory.Exists(paths.Inbox) && Directory.EnumerateFiles(paths.Inbox).Any(IsRequest));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
@@ -108,40 +120,23 @@ public sealed class FixerService
     /// </summary>
     public IReadOnlyList<FixerResult> Process()
     {
-        if (!Enabled || !Directory.Exists(Paths.Inbox)) return [];
-        var files = Directory.EnumerateFiles(Paths.Inbox).Where(IsRequest).Select(f => new FileInfo(f))
-            .OrderBy(f => f.LastWriteTimeUtc).ThenBy(f => f.Name, StringComparer.Ordinal).ToList();
-        if (files.Count == 0) return [];
-
+        if (!Enabled) return [];
         InstallLock gate;
         try { gate = InstallLock.Acquire(_ctx.LibraryPaths, _ctx.GameRoot); }
         catch (InstallBusyException) { return []; }
         using (gate)
         {
             if (Store.GetUnfinishedOperation() is not null) return [];
+            RetryReplies();
             var results = new List<FixerResult>();
-            foreach (var f in files)
+            if (Directory.Exists(Paths.Inbox))
             {
-                var key = $"{f.Name}|{f.Length}|{f.LastWriteTimeUtc.Ticks}";
-                if (_handled.Contains(key) || !IsFree(f.FullName)) continue;
-                FixerResult r;
-                try { r = IsPackage(f.Name) ? TakePackage(f) : TakeRemoval(f); }
-                catch (Exception ex) when (ex is ImportException or JsonException or InvalidOperationException or IOException or UnauthorizedAccessException)
-                {
-                    r = Result(f.Name, null, FixerResult.Rejected, null, ex.Message);
-                }
-                WriteResult(r);
-                PutAway(f);
-                _handled.Add(key);
-                ActivityLog.Write("fixer", $"{f.Name} → {r.Status}: {r.Message}");
-                results.Add(r);
+                var files = Directory.EnumerateFiles(Paths.Inbox).Where(IsRequest).Select(f => new FileInfo(f))
+                    .OrderBy(f => f.LastWriteTimeUtc).ThenBy(f => f.Name, StringComparer.Ordinal).ToList();
+                foreach (var f in files) ProcessFile(f, results);
             }
-            if (results.Count > 0)
-            {
-                Sweep();
-                Prune(Paths.Done);
-                Prune(Paths.Outbox);
-            }
+            if (results.Count > 0) Sweep();
+            FinishDelivery();
             return results;
         }
     }
@@ -158,7 +153,10 @@ public sealed class FixerService
         catch (InstallBusyException) { return; }
         using (gate)
         {
-            if (Store.GetUnfinishedOperation() is null) Sweep();
+            if (Store.GetUnfinishedOperation() is not null) return;
+            RetryReplies();
+            Sweep();
+            FinishDelivery();
         }
     }
 
@@ -309,7 +307,7 @@ public sealed class FixerService
             var status = problem is null ? FixerResult.Applied : FixerResult.Imported;
             var message = problem is null ? $"{package.ModName} is in the game." : $"{package.ModName} is in the library. {problem}";
             if (r.Status != status || r.Message != message)
-                WriteResult(r with { Status = status, Message = message, At = DateTimeOffset.UtcNow });
+                UpdateReply(r with { Status = status, Message = message, At = DateTimeOffset.UtcNow });
         }
     }
 
@@ -317,6 +315,8 @@ public sealed class FixerService
     private bool StillCurrent(FixerResult result)
     {
         if (string.IsNullOrEmpty(result.File) || Path.GetFileName(result.File) != result.File || !IsPackage(result.File)) return false;
+        // A pruned reply cannot establish which request owns a reused filename.
+        if (Latest(result.File) is { } receipt) return receipt.Result == result;
         var path = Path.Combine(Paths.Outbox, result.File + ".result.json");
         try
         {
@@ -354,61 +354,11 @@ public sealed class FixerService
         return null;
     }
 
-    private void WriteResult(FixerResult r)
-    {
-        try
-        {
-            Directory.CreateDirectory(Paths.Outbox);
-            WriteJson(Path.Combine(Paths.Outbox, r.File + ".result.json"), r);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            ActivityLog.Write("fixer", $"result for {r.File} could not be written: {ex.Message}");
-        }
-        if (r.Id is not null && r.Status != FixerResult.Rejected) Store.SetMeta(LastKey + r.Id, Json.Serialize(r));
-    }
-
-    /// <summary>The file leaves the inbox: into done, or deleted when that fails.</summary>
-    private void PutAway(FileInfo f)
-    {
-        try
-        {
-            Directory.CreateDirectory(Paths.Done);
-            File.Move(f.FullName, Path.Combine(Paths.Done, f.Name), overwrite: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            try { File.Delete(f.FullName); }
-            catch (Exception ex2) when (ex2 is IOException or UnauthorizedAccessException) { }
-        }
-    }
-
     /// <summary>Atomic for the reader: the file appears under its name only when it is complete.</summary>
     private static void WriteJson<T>(string path, T value)
     {
         var tmp = path + ".tmp";
         File.WriteAllText(tmp, JsonSerializer.Serialize(value, Json.Options));
         File.Move(tmp, path, overwrite: true);
-    }
-
-    private static bool IsFree(string path)
-    {
-        try
-        {
-            using var s = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.None);
-            return true;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
-    }
-
-    /// <summary>done and outbox keep the newest files only: builds with voice are large and arrive often.</summary>
-    private static void Prune(string dir)
-    {
-        try
-        {
-            if (!Directory.Exists(dir)) return;
-            foreach (var f in new DirectoryInfo(dir).GetFiles().OrderByDescending(f => f.LastWriteTimeUtc).Skip(KeptFiles)) f.Delete();
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
     }
 }

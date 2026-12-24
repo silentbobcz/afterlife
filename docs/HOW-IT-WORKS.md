@@ -61,6 +61,9 @@ FIXER (a quest editor) hands its quests to AFTERLIFE through a folder in the lib
 
 `Process` uses ordinary import and path validation, assigns mod id `fixer-<id>` and category FIXER, and adds requirements (origin `fixer`, kept by `RefreshRequirements`). A new build uses `ReplaceVersion`. An `imported` result confirms library acceptance. Mods off, version locks and manual choices can keep the build inactive. Only APPLY changes game files. The window (`MainViewModel.Fixer.cs`) polls every three seconds while enabled and waits for operations, dialogs and recovery to finish.
 
+`FixerDelivery.cs` records the file, manifest id and SHA-256 of the entire request with its result in the same SQLite transaction as the library and profile changes. An outstanding reply wakes the poll even with an empty inbox. Restart retries the atomic publication or the move to `done`, preserving the original time. Pending files survive cleanup. A replay cannot replace a newer request. Use a unique filename for each new request.
+A schema 1 `removed` receipt acknowledges the profile request. It cannot certify absence from a completed generation. FIXER retains the last confirmed history (see `FixerDeliveryTests`).
+
 `Process` and `AfterApply` call `Sweep` under the install lock. For the latest request (file, id, packageId), schema 1 allows `applied` when the last completed generation includes that package and every target in its nonempty manifest matches a winner by `GamePath`, size and content hash. Another owner can supply identical bytes. `ContentProblem` also checks the game files at confirmation time. A mismatch leaves `imported` with a reason. A later APPLY can confirm the same request once (see `FixerTests`). This receipt records a point in time and cannot establish what the game loaded.
 
 ## The list and the load order
