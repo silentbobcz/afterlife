@@ -4,9 +4,12 @@ All notable changes. Versions follow [semantic versioning](https://semver.org/);
 
 ## 1.0.2
 
+This release includes the 1.0.1 fixes. If you are updating from 1.0.0, **Version Locks** now keep the selected version when you switch a mod off and back on, even after a restart. **New Profile** keeps the saved archive order when you copy a restored profile, even if shared categories have changed.
+
 - **FIXER** retries interrupted replies and archive moves after restart without importing the same request twice.
 - **FIXER** keeps a quest marked as imported and explains why if any file is missing or differs from the requested build. Identical files supplied by another mod count as a match.
 - **FIXER** identifies the restore points protecting a quest when you try to delete all its versions. You can confirm removal from the selected profile and use APPLY CHANGES to take it out of the game. Crash Hunter and version locks remain in effect.
+- The [troubleshooting guide](https://afterlife.silentbob.cz/guide-troubleshooting.html) now shows Compare Profiles, Restore Points, Library Doctor and Crash Hunter with sample data.
 
 ## 1.0.1
 

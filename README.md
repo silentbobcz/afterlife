@@ -14,15 +14,17 @@
 
 ---
 
-# AFTERLIFE 1.0.1
+# AFTERLIFE 1.0.2
 
 Keep one profile for your main playthrough and another for trying new mods. Each can use a different version of the same mod. AFTERLIFE stores the files in a library outside the game and shows what will change before you apply a profile.
 
 [Download the full edition on GitHub](https://github.com/silentbobcz/afterlife/releases) or [get AFTERLIFE Offline on Nexus Mods](https://www.nexusmods.com/cyberpunk2077/mods/36204). Both editions include the five features below.
 
-## New in 1.0
+## Changes since 1.0.0
 
-Version 1.0.1 keeps a locked version selected when you switch a mod off and back on. Copies of restored profiles also keep their saved archive order.
+Version 1.0.2 keeps a locked version selected when you switch a mod off and back on, even after a restart. Copies of restored profiles keep their saved archive order. AFTERLIFE also checks quest files before confirming a FIXER request and retries interrupted replies after a restart. See the [changelog](CHANGELOG.md#102) for details.
+
+## Protect your setup
 
 - **[Restore Points](docs/guide/troubleshooting.md#restore-points)** protect the versions, edits, conflict choices and order of a working profile. Restore into a copy before applying it.
 - **[Compare](docs/guide/troubleshooting.md#compare-profiles)** shows what differs between two profiles and lets you try selected changes in a new copy.
@@ -33,6 +35,16 @@ Version 1.0.1 keeps a locked version selected when you switch a mod off and back
 Back up your game saves before testing. A restore point depends on the files in your library. Keep an independent backup of that folder too.
 
 ![AFTERLIFE 1.0.0 with a sample library, profiles, tools and version controls](site/screenshots/library-1-0-1664x1070.png)
+
+### Inside AFTERLIFE 1.0.2
+
+These examples use sample profiles. Select an image to see the full dialog.
+
+| Compare Profiles | Library Doctor |
+|---|---|
+| [![Main and Photo Mode differ in the version and lock for Haze, two other mods and the load order](site/screenshots/compare-profiles-1224x482.png)](site/screenshots/compare-profiles-1224x482.png) | [![Library Doctor reports one missing archive and one changed file in Night Shift 3.5](site/screenshots/library-doctor-1224x522.png)](site/screenshots/library-doctor-1224x522.png) |
+| **Restore Points** | **Crash Hunter** |
+| [![Restore Points with Before update selected and 2.4 GB protected across two points](site/screenshots/restore-points-1224x688.png)](site/screenshots/restore-points-1224x688.png) | [![Crash Hunter round one with ten mods enabled and The issue did not happen selected](site/screenshots/crash-hunter-1224x612.png)](site/screenshots/crash-hunter-1224x612.png) |
 
 ## What it does
 

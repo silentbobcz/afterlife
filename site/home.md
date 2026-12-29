@@ -1,4 +1,4 @@
-# AFTERLIFE 1.0.1 for Cyberpunk 2077
+# AFTERLIFE 1.0.2 for Cyberpunk 2077
 
 Manage mods on Windows, keep different versions for different playthroughs and return to a setup that worked. AFTERLIFE keeps your mods in a separate library and records each change it makes to the game so you can recover after an interrupted install. Free and open source (MIT), with no telemetry.
 
@@ -49,7 +49,25 @@ Manage mods on Windows, keep different versions for different playthroughs and r
 
 ## Screenshots
 
+The first four dialogs show AFTERLIFE 1.0.2 with sample data. Select an image to open it at full size.
+
 <div class="gallery">
+<figure class="shot">
+<a href="screenshots/compare-profiles-1224x482.png"><img src="screenshots/compare-profiles-1224x482.png" alt="Main and Photo Mode differ in the version and lock for Haze, two other mods and the load order" width="1224" height="482" loading="lazy"></a>
+<figcaption><strong>Compare Profiles</strong> · Choose which changes to try in a copy of Main.</figcaption>
+</figure>
+<figure class="shot">
+<a href="screenshots/library-doctor-1224x522.png"><img src="screenshots/library-doctor-1224x522.png" alt="Library Doctor reports one missing archive and one changed file in Night Shift 3.5" width="1224" height="522" loading="lazy"></a>
+<figcaption><strong>Library Doctor</strong> · Check which files need repair before choosing an archive.</figcaption>
+</figure>
+<figure class="shot">
+<a href="screenshots/restore-points-1224x688.png"><img src="screenshots/restore-points-1224x688.png" alt="Restore Points with Before update selected and 2.4 GB protected across two points" width="1224" height="688" loading="lazy"></a>
+<figcaption><strong>Restore Points</strong> · Select a working setup to preview it in a new profile.</figcaption>
+</figure>
+<figure class="shot">
+<a href="screenshots/crash-hunter-1224x612.png"><img src="screenshots/crash-hunter-1224x612.png" alt="Crash Hunter round one with ten mods enabled and The issue did not happen selected" width="1224" height="612" loading="lazy"></a>
+<figcaption><strong>Crash Hunter</strong> · After each test, report whether the problem came back.</figcaption>
+</figure>
 <figure class="shot">
 <a href="screenshots/mod-requirements-350x800.png"><img src="screenshots/mod-requirements-350x800.png" alt="Mod details with the Requirements tab: every requirement found in the files and on the Nexus page, each marked deployed" width="350" height="800" loading="lazy"></a>
 <figcaption>Requirements are read from the files and the Nexus page.</figcaption>
