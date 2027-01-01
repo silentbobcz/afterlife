@@ -1,6 +1,7 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:Afterlife.App.Controls"
+                    xmlns:app="clr-namespace:Afterlife.App"
                     xmlns:vm="clr-namespace:Afterlife.App.ViewModels">
     <!-- Settings: tabs on the left, the chosen tab on the right. One fixed size, so nothing moves when the tab changes. -->
 
@@ -119,7 +120,7 @@
                                      Command="{Binding SelectTabCommand}" CommandParameter="{x:Static vm:SettingsTab.Display}" AutomationProperties.Name="Display">
                             <StackPanel>
                                 <StackPanel Orientation="Horizontal"><TextBlock Style="{StaticResource TabNumber}" Text="04" /><TextBlock Style="{StaticResource TabLabel}" Text="DISPLAY" /></StackPanel>
-                                <TextBlock Style="{StaticResource TabSub}" Text="Animations, mod list" />
+                                <TextBlock Style="{StaticResource TabSub}" Text="Animations, mod list, layout" />
                             </StackPanel>
                         </RadioButton>
                         <RadioButton Style="{StaticResource SettingsTabButton}" Tag="{StaticResource M}" GroupName="SettingsTabs" IsChecked="{Binding IsStorageTab, Mode=OneWay}"
@@ -402,6 +403,18 @@
                                 <CheckBox Style="{StaticResource PlainCheck}" IsChecked="{Binding VirtualizeList}" Content="Draw only the visible rows (experimental)"
                                           ToolTip="Off: every row of the list is drawn at once, as before. On: only the rows on screen are drawn, so a long list opens and scrolls faster." />
                                 <TextBlock Style="{StaticResource CheckNote}" Text="Faster with hundreds of mods. Switch it off again if the list jumps while scrolling or dragging." />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource Group}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource GroupLabel}" Text="WINDOW &amp; PANELS" />
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource SmallAccentButton}" Margin="16,0,0,0"
+                                            Command="{x:Static app:MainWindow.ResetLayoutCommand}" CommandParameter="{Binding}"
+                                            CommandTarget="{Binding RelativeSource={RelativeSource AncestorType=Window}}" Content="RESET LAYOUT" />
+                                    <TextBlock Style="{StaticResource Meta}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                               Text="Restore the default window size and panel widths. Your filters and other settings stay as they are." />
+                                </DockPanel>
                             </StackPanel>
                         </Border>
                     </StackPanel>

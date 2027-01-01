@@ -238,7 +238,21 @@
     <Grid>
         <!-- EDDIES background (glows, grid, running floor, particles) -->
         <fx:Backdrop />
-        <Grid Margin="24,14,24,10">
+        <!-- On short displays let the header scroll away instead of squeezing the mod list to zero. -->
+        <ScrollViewer x:Name="WindowViewport" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      Focusable="False" Padding="0" BorderThickness="0">
+        <Grid Height="{Binding ActualHeight, ElementName=WindowViewport}" MinHeight="876">
+        <Grid>
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Margin" Value="24,14,24,10" />
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding Filters.IsNarrow}" Value="True">
+                            <Setter Property="Margin" Value="10,14,10,10" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
@@ -438,14 +452,17 @@
                     </LinearGradientBrush>
                 </Rectangle.Fill>
             </Rectangle>
-            <Grid Grid.Row="1">
+            <ScrollViewer Grid.Row="1" x:Name="PanelViewport" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                          Focusable="False" Padding="0" BorderThickness="0">
+            <Grid x:Name="Panes">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="292" />
-                    <ColumnDefinition Width="14" />
+                    <ColumnDefinition x:Name="ProfilesColumn" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition x:Name="FiltersColumn" />
+                    <ColumnDefinition x:Name="FilterGap" />
                     <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="14" />
-                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition x:Name="DetailsColumn" />
                 </Grid.ColumnDefinitions>
 
                 <!-- ===== LEFT: profiles ===== -->
@@ -486,7 +503,8 @@
                             <!-- settings are a clear button, not a footer link -->
                             <Button Margin="0,10,0,0" Style="{StaticResource AccentButton}" MinHeight="40" HorizontalAlignment="Stretch" Command="{Binding OpenSettingsCommand}"
                                     AutomationProperties.Name="Settings: game folder, library, Nexus Mods key">
-                                <Grid HorizontalAlignment="Stretch" Width="220">
+                                <Viewbox StretchDirection="DownOnly">
+                                <Grid Width="220">
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                                         <Path Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"
                                               Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
@@ -495,6 +513,7 @@
                                     </StackPanel>
                                     <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource T3}" Text="game · library · Nexus" />
                                 </Grid>
+                                </Viewbox>
                             </Button>
                             <TextBlock Margin="0,12,0,6" FontSize="12" Text="{Binding LaunchHint}">
                                 <TextBlock.Style>
@@ -518,8 +537,9 @@
                             </Button>
                         </StackPanel>
 
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
                         <StackPanel>
-                            <!-- scrolls when there are many profiles -->
+                            <!-- Keep profile actions reachable on short displays. -->
                             <ListBox Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource CardItem}" ItemsSource="{Binding Profiles}" MaxHeight="300"
                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
                                      SelectedItem="{Binding SelectedProfile}" AutomationProperties.Name="Profiles" IsEnabled="{Binding IsOperating, Converter={StaticResource Not}}">
@@ -541,7 +561,7 @@
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
                             </ListBox>
-                            <StackPanel Margin="0,4,0,0" Orientation="Horizontal">
+                            <WrapPanel Margin="0,4,0,0">
                                 <Button Style="{StaticResource LinkButton}" Command="{Binding NewProfileCommand}" Content="+ New profile" />
                                 <!-- -->
                                 <Button Margin="16,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding RenameProfileCommand}" Content="Rename"
@@ -549,19 +569,23 @@
                                 <!-- -->
                                 <Button Margin="16,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding DeleteProfileCommand}" Content="Delete profile"
                                         Visibility="{Binding CanDeleteProfile, Converter={StaticResource BoolToVis}}" ToolTip="Delete the selected profile; the mods stay in the library" />
-                            </StackPanel>
+                            </WrapPanel>
                             <TextBlock Margin="0,10,0,0" Style="{StaticResource Meta}" FontSize="11.5"
                                        Text="Selecting a profile changes nothing in the game until you apply." />
                         </StackPanel>
+                        </ScrollViewer>
                     </DockPanel>
                 </c:CutBorder>
 
                 <!-- ===== FILTERS: open, strip or hidden (Views/FilterPanel.xaml) ===== -->
-                <ContentControl Grid.Column="2" Margin="0,0,14,0" Content="{Binding Filters}" Focusable="False"
+                <Thumb x:Name="ProfilesGrip" Grid.Column="1" Style="{StaticResource PanelGrip}" AutomationProperties.Name="Resize profiles" />
+                <ContentControl Grid.Column="2" Content="{Binding Filters}" Focusable="False" HorizontalContentAlignment="Stretch"
                                 Visibility="{Binding Filters.IsShown, Converter={StaticResource BoolToVis}}" />
+                <Thumb x:Name="FiltersGrip" Grid.Column="3" Style="{StaticResource PanelGrip}" AutomationProperties.Name="Resize filters"
+                       Visibility="{Binding Filters.IsOpen, Converter={StaticResource BoolToVis}}" />
 
                 <!-- ===== CENTER: mod library ===== -->
-                <c:CutBorder Grid.Column="3" Style="{StaticResource Panel}">
+                <c:CutBorder Grid.Column="4" Style="{StaticResource Panel}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto" />
@@ -736,10 +760,10 @@
                         <Grid Grid.Row="3" Margin="18,6,12,6" Background="Transparent" MouseLeftButtonDown="OnColumnHeaderClick">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="30" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="120" />
-                                <ColumnDefinition Width="170" />
-                                <ColumnDefinition Width="78" />
+                                <ColumnDefinition Width="1.5*" />
+                                <ColumnDefinition Width="*" MaxWidth="120" />
+                                <ColumnDefinition Width="1.5*" MaxWidth="170" />
+                                <ColumnDefinition Width="0.65*" MaxWidth="78" />
                             </Grid.ColumnDefinitions>
                             <CheckBox x:Name="SelectAllBox" Style="{StaticResource PlainCheck}" VerticalAlignment="Center" Click="OnSelectAllClick" ToolTip="Check all (Ctrl+A)"
                                       IsChecked="{Binding AllChecked, Mode=OneWay}" AutomationProperties.Name="Check all mods" />
@@ -793,10 +817,10 @@
                                     <Grid AutomationProperties.Name="{Binding AccessibleName}">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="30" />
-                                            <ColumnDefinition Width="*" />
-                                            <ColumnDefinition Width="120" />
-                                            <ColumnDefinition Width="170" />
-                                            <ColumnDefinition Width="78" />
+                                            <ColumnDefinition Width="1.5*" />
+                                            <ColumnDefinition Width="*" MaxWidth="120" />
+                                            <ColumnDefinition Width="1.5*" MaxWidth="170" />
+                                            <ColumnDefinition Width="0.65*" MaxWidth="78" />
                                         </Grid.ColumnDefinitions>
                                         <!-- drop markers for load order -->
                                         <Rectangle Grid.ColumnSpan="5" Height="2" VerticalAlignment="Top" Margin="0,-9,0,0" Fill="{StaticResource C}" IsHitTestVisible="False">
@@ -827,12 +851,12 @@
                                         <CheckBox Style="{StaticResource PlainCheck}" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="Select"
                                                   IsChecked="{Binding IsChecked}" Click="OnRowCheckClick" />
                                         <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                                            <StackPanel Orientation="Horizontal">
+                                            <DockPanel>
                                                 <TextBlock Style="{StaticResource OrderNumber}" />
                                                 <TextBlock Text="⋮⋮" Foreground="{StaticResource T3}" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="Drag up or down to change the load order, or into another category; inside a collection only while its order is unlocked"
                                                            Visibility="{Binding CanDrag, Converter={StaticResource BoolToVis}}" Cursor="SizeNS" />
                                                 <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                                           MouseLeftButtonDown="OnModNameMouseDown" ToolTip="Double-click to rename">
+                                                           MouseLeftButtonDown="OnModNameMouseDown" ToolTip="{Binding Name, StringFormat={}{0} · Double-click to rename}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
                                                             <Setter Property="Foreground" Value="{StaticResource T}" />
@@ -843,7 +867,7 @@
                                                         </Style>
                                                     </TextBlock.Style>
                                                 </TextBlock>
-                                            </StackPanel>
+                                            </DockPanel>
                                             <!-- what is missing -->
                                             <TextBlock Margin="0,2,0,0" Style="{StaticResource Mono}" FontSize="11" Foreground="{StaticResource M}" Text="{Binding MissingText}"
                                                        TextTrimming="CharacterEllipsis" Visibility="{Binding MissingText, Converter={StaticResource NullToVis}}" ToolTip="Open the details, Requirements tab" />
@@ -863,7 +887,7 @@
                                         </StackPanel>
                                         <Border Grid.Column="3" Style="{StaticResource Chip}"
                                                 BorderBrush="{Binding Tone, Converter={StaticResource ToneBrush}}" Background="{Binding Tone, Converter={StaticResource ToneTint}}">
-                                            <TextBlock Style="{StaticResource Mono}" FontSize="11" FontWeight="Bold" Text="{Binding StateLabel}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
+                                            <TextBlock Style="{StaticResource Mono}" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Text="{Binding StateLabel}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
                                         </Border>
                                         <CheckBox Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource WantToggle}"
                                                   IsChecked="{Binding Want}" IsEnabled="{Binding CanToggle}" AutomationProperties.Name="In the selected profile"
@@ -1000,7 +1024,8 @@
                 </c:CutBorder>
 
                 <!-- ===== RIGHT: details ===== -->
-                <c:CutBorder Grid.Column="5" Style="{StaticResource Panel}">
+                <Thumb x:Name="DetailsGrip" Grid.Column="5" Style="{StaticResource PanelGrip}" AutomationProperties.Name="Resize mod details" />
+                <c:CutBorder Grid.Column="6" Style="{StaticResource Panel}">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*" />
@@ -1059,12 +1084,12 @@
                                         ToolTip="Asks Nexus Mods about every mod you added from a file: by the checksum of its archive, then by its file name. Only mods Nexus confirms are linked, after one question." />
                             </WrapPanel>
 
-                            <StackPanel Margin="0,14,0,0" Orientation="Horizontal">
+                            <WrapPanel Margin="0,14,0,0">
                                 <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsOverview}" Content="Overview" />
                                 <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsFiles}" Content="Files" />
                                 <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsRequirements}" Content="Requirements" />
                                 <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsConflicts}" Content="Conflicts" Margin="0" />
-                            </StackPanel>
+                            </WrapPanel>
                             <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,0,0,12" />
 
                             <!-- Overview -->
@@ -1200,6 +1225,7 @@
                     </Grid>
                 </c:CutBorder>
             </Grid>
+            </ScrollViewer>
 
             <!-- ===================== FOOTER ===================== -->
             <Grid Grid.Row="2" Margin="0,12,0,0">
@@ -1266,6 +1292,8 @@
                 </Grid>
             </Grid>
         </Grid>
+        </Grid>
+        </ScrollViewer>
 
         <!-- EDDIES scanlines and the occasional glitch band over everything -->
         <fx:Scanlines />

@@ -85,6 +85,7 @@
         <StackPanel>
             <ToggleButton x:Name="Tools" IsChecked="{Binding ToolsMenuOpen, Mode=TwoWay}" Style="{StaticResource SmallMenuToggle}"
                           AutomationProperties.Name="Tools" MinHeight="52" Padding="12,5" Margin="0" BorderBrush="{StaticResource C}" Background="{StaticResource CTint}">
+                <Viewbox StretchDirection="DownOnly">
                 <StackPanel Orientation="Horizontal" Width="220">
                     <Path Stroke="{StaticResource C}" StrokeThickness="1.7" Width="22" Height="22" Stretch="Uniform" Margin="0,0,14,0" VerticalAlignment="Center"
                           Data="M15 3 A6 6 0 0 0 9.2 10.6 L2 17.8 V22 H6.2 L13.4 14.8 A6 6 0 0 0 21 8.3 L16.9 12.4 12.6 8.1 16.7 4 Z M5 19 L6 18" />
@@ -94,6 +95,7 @@
                     </StackPanel>
                     <TextBlock FontSize="18" VerticalAlignment="Center" Foreground="{StaticResource C}" Text="›" />
                 </StackPanel>
+                </Viewbox>
             </ToggleButton>
             <Button Command="{Binding OpenInboxCommand}" Style="{StaticResource LinkButton}" Margin="0,7,0,0" HorizontalAlignment="Stretch"
                     HorizontalContentAlignment="Stretch" ToolTip="Open Scan manual mods">

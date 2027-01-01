@@ -13,6 +13,8 @@
 | **Mod details (right)** | The selected mod: picture and description from Nexus, status, and the tabs Overview, Files, Requirements, Conflicts. |
 | **Footer** | Progress of the current operation (Preparing, Applying, Verifying), contact and support links. |
 
+Drag a divider to resize a panel. Double-click to reset it. [Window and panel sizes](settings-and-data.md#resize-the-panels)
+
 ### The mod list
 
 Each block header has:

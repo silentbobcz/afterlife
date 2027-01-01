@@ -2,6 +2,10 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.1.0
+
+- Drag the dividers beside **Profiles**, **Filters** and **Mod Details** to give the mod list more or less space. AFTERLIFE remembers your widths. Double-click a divider to reset one panel, or use **Settings → 04 Display → RESET LAYOUT** to restore the window size and all panel widths.
+
 ## 1.0.2
 
 This release includes the 1.0.1 fixes. If you are updating from 1.0.0, **Version Locks** now keep the selected version when you switch a mod off and back on, even after a restart. **New Profile** keeps the saved archive order when you copy a restored profile, even if shared categories have changed.

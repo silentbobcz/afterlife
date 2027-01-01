@@ -18,12 +18,15 @@ public partial class MainWindow : Window
     private const double NarrowForFilters = 1500;
     private readonly MainViewModel _vm = new();
 
-    public MainWindow(string? startLink = null)
+    public MainWindow(string? startLink = null) : this(startLink, Path.Combine(Afterlife.Infrastructure.AppSettings.SettingsDirectory, "panel-widths.json")) { }
+
+    internal MainWindow(string? startLink, string layoutFile)
     {
         InitializeComponent();
         // size the window to the work area before it is shown, so CenterScreen centres the size it really gets
-        FitMinimumToScreen();
+        FitMinimumToScreen(SystemParameters.WorkArea);
         DataContext = _vm;
+        InitializePanels(layoutFile);
         _vm.ScrollToSelected += () => Dispatcher.BeginInvoke(() => { if (_vm.SelectedMod is { } r) ModsList.ScrollIntoView(r); },
             System.Windows.Threading.DispatcherPriority.Background);
         SourceInitialized += (_, _) => UseDarkTitleBar();
@@ -417,9 +420,8 @@ public partial class MainWindow : Window
     /// The minimum is 1612 × 910, 30 % more than before; on a small or zoomed screen
     /// (1920 × 1080 at 150 % gives about 1280 × 720) it is cut to the work area, so the window always fits.
     /// </summary>
-    private void FitMinimumToScreen()
+    private void FitMinimumToScreen(Rect area)
     {
-        var area = SystemParameters.WorkArea;
         MinWidth = Math.Min(1612, area.Width);
         MinHeight = Math.Min(910, area.Height);
         Width = Math.Min(Math.Max(Width, MinWidth), area.Width);

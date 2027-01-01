@@ -104,7 +104,7 @@
     <DataTemplate DataType="{x:Type vm:FilterPanelVm}">
         <Grid>
             <!-- open -->
-            <c:CutBorder Style="{StaticResource Panel}" Width="240" Padding="16,18,16,14" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}">
+            <c:CutBorder Style="{StaticResource Panel}" Padding="16,18,16,14" Visibility="{Binding IsOpen, Converter={StaticResource BoolToVis}}">
                 <DockPanel LastChildFill="True">
                     <Grid DockPanel.Dock="Top">
                         <Grid.ColumnDefinitions>
@@ -174,7 +174,7 @@
             </c:CutBorder>
 
             <!-- collapsed strip -->
-            <c:CutBorder Style="{StaticResource Panel}" Width="58" Padding="0,16,0,14" Visibility="{Binding IsRail, Converter={StaticResource BoolToVis}}">
+            <c:CutBorder Style="{StaticResource Panel}" Padding="0,16,0,14" Visibility="{Binding IsRail, Converter={StaticResource BoolToVis}}">
                 <StackPanel HorizontalAlignment="Center">
                     <Button Style="{StaticResource FilterSquare}" Content="»" Command="{Binding OpenCommand}" ToolTip="Open the filter panel" AutomationProperties.Name="Open filters" />
                     <Grid Margin="0,8,0,0">

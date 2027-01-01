@@ -8,6 +8,28 @@
         <ResourceDictionary Source="Blocks.xaml" />
     </ResourceDictionary.MergedDictionaries>
 
+    <Style x:Key="PanelGrip" TargetType="Thumb">
+        <Setter Property="Width" Value="14" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="Cursor" Value="SizeWE" />
+        <Setter Property="ToolTip" Value="Drag or use the arrow keys to resize. Double-click to reset this panel." />
+        <Setter Property="Foreground" Value="{StaticResource T3}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Grid Background="Transparent">
+                        <Border Width="5" Height="32" BorderThickness="1,0" BorderBrush="{TemplateBinding Foreground}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="{StaticResource C}" /></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter Property="Foreground" Value="{StaticResource C}" /></Trigger>
+            <Trigger Property="IsDragging" Value="True"><Setter Property="Foreground" Value="{StaticResource Y}" /></Trigger>
+        </Style.Triggers>
+    </Style>
+
     <DataTemplate DataType="{x:Type vm:InboxVm}">
         <StackPanel Width="780">
             <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource T2}" Text="{Binding Hint}" TextWrapping="Wrap" />
