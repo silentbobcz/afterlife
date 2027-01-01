@@ -44,8 +44,7 @@ public sealed partial class MainViewModel
         {
             var deployed = o.Profiles.Any(p => p.IsSelected && p.IsDeployed);
             var apply = batch.ApplyFor(o.Status.Selected, deployed, o.PendingChanges + (o.MembershipChanged ? 1 : 0));
-            if (apply == UpdateApply.Confirm) await ApplyChanges();
-            if (apply == UpdateApply.Automatic) await ApplyCoreAsync(PlanDecisions.None);
+            if (apply != UpdateApply.None) await ApplyChanges();
             if (apply != UpdateApply.None) await RefreshAsync();
             if (_overview is not { } current) return;
             if (apply != UpdateApply.None && (current.PendingChanges > 0 || current.MembershipChanged))

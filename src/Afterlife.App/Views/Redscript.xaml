@@ -35,6 +35,25 @@
         </Border>
     </DataTemplate>
 
+    <DataTemplate DataType="{x:Type vm:RuntimeReviewVm}">
+        <StackPanel Width="640">
+            <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap"
+                       Text="A matching path identifies the mod that supplied the file. Check its dependencies and reproduce the problem before attributing a crash." />
+            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Text="LOCAL EVIDENCE" />
+            <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding Local, Mode=OneWay}" Height="152"
+                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Local evidence" />
+            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Text="CLIPBOARD PREVIEW" />
+            <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding Preview, Mode=OneWay}" Height="154"
+                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Clipboard preview" />
+            <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" TextWrapping="Wrap"
+                       Text="Only the preview is copied. It omits paths, raw log text and custom names. Nothing is sent." />
+            <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CloseCommand}" Content="Close" Margin="0,0,18,0" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding CopyCommand}" Content="COPY SUMMARY" />
+            </StackPanel>
+        </StackPanel>
+    </DataTemplate>
+
     <DataTemplate DataType="{x:Type vm:RedscriptVm}">
         <StackPanel Width="680">
             <TextBlock Style="{StaticResource Body}" FontSize="13.5" Text="{Binding Message}" />

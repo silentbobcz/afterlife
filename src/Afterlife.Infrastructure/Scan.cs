@@ -19,7 +19,7 @@ public sealed class ScanService
     internal Dictionary<string, string> DamagedPackages { get; } = new();
     internal HashSet<(string PackageId, string StoredPath)> SeenSources { get; } = [];
 
-    public static readonly string[] ScannedFolders = { "archive/pc/mod", "r6/scripts", "r6/tweaks", "r6/input", "red4ext", "bin/x64/plugins", "mods" };
+    public static readonly string[] ScannedFolders = { "archive/pc/mod", "r6/scripts", "r6/tweaks", "r6/input", "r6/depot", "red4ext", "bin/x64/plugins", "mods" };
 
     /// <summary>
     /// Walks the game folder and stores the result (a full scan). The part that depends on the selected profile
@@ -115,7 +115,7 @@ public sealed class ScanService
                 var meta = _fs.GetMeta(os);
                 if (meta is null) continue;
                 var identical = false;
-                if (meta.Size == f.Size)
+                if (!GameLayout.IsDepotResource(gp.Value) && meta.Size == f.Size)
                 {
                     if (!hashes.TryGetValue(gp.Value, out var h))
                     {
@@ -137,7 +137,7 @@ public sealed class ScanService
         foreach (var k in inTheWay.Keys) { same.Remove(k); samePackages.Remove(k); } // a differing copy for another mod still blocks
         // logs and settings that mods deployed by AFTERLIFE write into their own folders are theirs, not manual mods
         // (kept while the mod is in the library, also when it is switched off: they are its settings)
-        var candidates = unmanaged.Select(u => u.Item1).Where(u => !inTheWay.ContainsKey(u) && !same.ContainsKey(u)).ToList();
+        var candidates = unmanaged.Select(u => u.Item1).Where(u => !inTheWay.ContainsKey(u) && !same.ContainsKey(u) && !GameLayout.IsDepotResource(u)).ToList();
         var runtime = RuntimeOwners(candidates, ledger, packages);
         var known = packages.Select(p => p.PackageId).ToHashSet(StringComparer.Ordinal);
         var candidateSet = candidates.ToHashSet(StringComparer.OrdinalIgnoreCase);

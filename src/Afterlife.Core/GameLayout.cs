@@ -7,7 +7,7 @@ public static class GameLayout
     public static readonly HashSet<string> SharedFolders = new(StringComparer.OrdinalIgnoreCase)
     {
         "", "archive", "archive/pc", "archive/pc/mod", "bin", "bin/x64", "bin/x64/plugins", "bin/x64/plugins/cyber_engine_tweaks/mods",
-        "r6", "r6/scripts", "r6/tweaks", "r6/config", "r6/config/redsUserHints", "r6/config/settings", "r6/input", "r6/cache", "r6/cache/modded",
+        "r6", "r6/depot", "r6/scripts", "r6/tweaks", "r6/config", "r6/config/redsUserHints", "r6/config/settings", "r6/input", "r6/cache", "r6/cache/modded",
         "r6/audioware", "r6/logs", "red4ext", "red4ext/plugins", "red4ext/logs", "mods", "engine", "engine/config", "engine/config/platform",
         "engine/config/platform/pc", "engine/tools",
     };
@@ -19,6 +19,9 @@ public static class GameLayout
     public static bool IsInOwnFolder(string path)
     {
         var i = path.LastIndexOf('/');
-        return i > 0 && !SharedFolders.Contains(path[..i]);
+        return i > 0 && !SharedFolders.Contains(path[..i]) && !IsDepotResource(path);
     }
+
+    // A resource namespace may contain unrelated files at every depth.
+    public static bool IsDepotResource(string path) => path.StartsWith("r6/depot/", StringComparison.OrdinalIgnoreCase);
 }

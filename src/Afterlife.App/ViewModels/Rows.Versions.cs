@@ -59,6 +59,7 @@ public sealed partial class DetailsVm
     /// <summary>The line under the name without the version, which is on the button.</summary>
     public string SubtitleRest => Subtitle[$"v{Overview.Package.Version} · ".Length..];
     public string VersionsFoot { get; private set; } = "";
+    public string FileReviewText { get; private set; } = "";
     /// <summary>Why there is nothing to choose, when the library has only one version.</summary>
     public string? OnlyVersionTip { get; private set; }
 
@@ -73,6 +74,7 @@ public sealed partial class DetailsVm
     private void InitVersions(MainViewModel main)
     {
         var p = Overview.Package;
+        FileReviewText = main.GameDetails + "\n" + Overview.FileSummary;
         var locked = main.VersionLocked(p.ModId);
         CanLockVersion = main.CanEditProfile && !IsRemoved && p.LayerOfModId is null;
         LockLabel = locked ? "UNLOCK" : "LOCK VERSION";

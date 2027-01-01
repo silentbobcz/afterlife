@@ -71,7 +71,7 @@ public sealed record CoreModStatus(string Capability, string Name, string? Versi
     };
 }
 
-public sealed record ModOverview(
+public sealed partial record ModOverview(
     PackageManifest Package,
     bool Wanted,
     bool InGame,
@@ -117,7 +117,7 @@ public sealed record ModOverview(
     public bool IsCore => Package.Provides.Any(c => c.StartsWith("framework:", StringComparison.Ordinal));
 }
 
-public sealed record InstallOverview(
+public sealed partial record InstallOverview(
     StatusReport Status,
     IReadOnlyList<ProfileSummary> Profiles,
     IReadOnlyList<ModOverview> Mods,
@@ -373,7 +373,7 @@ public static partial class OverviewBuilder
         var membershipChanged = status.Unfinished is null && status.LastGeneration?.ProfileId == profile.Id
             && !lastIncluded.SetEquals(included);
         var (canLaunch, hint) = LaunchState(status, preview, membershipChanged);
-        return new InstallOverview(status, profiles, WithVersions(mods, profile, c.Profiles, byId), preview, frameworks, preview.Scan.Unmanaged, archiveNames, canLaunch, hint, Summary(preview.Plan, preview.Snapshot))
+        var overview = new InstallOverview(status, profiles, WithVersions(mods, profile, c.Profiles, byId), preview, frameworks, preview.Scan.Unmanaged, archiveNames, canLaunch, hint, Summary(preview.Plan, preview.Snapshot))
         {
             RemovedBatches = c.Removed.List(),
             MembershipChanged = membershipChanged,
@@ -381,6 +381,7 @@ public static partial class OverviewBuilder
             OrderIsCustom = custom,
             ProfileStates = c.Profiles,
         };
+        return FileReview.Enrich(overview, c.Library, DateTimeOffset.UtcNow);
     }
 
     private static (ModState, string, Tone, string) Classify(PackageManifest p, bool wanted, bool inGame, bool included,
@@ -394,7 +395,7 @@ public static partial class OverviewBuilder
         var foreign = issues.Where(i => i.Kind == IssueKind.ForeignFileAtTarget && i.Path is not null).Select(i => i.Path!).Distinct().ToList();
         if (foreign.Count > 0)
             return (ModState.FileInTheWay, "× FILE IN THE WAY", Tone.Block,
-                $"{Plural.Of(foreign.Count, "file")} at this mod's paths {Plural.Word(foreign.Count, "is", "are")} already in the game with other content and {Plural.Word(foreign.Count, "was", "were")} not written by AFTERLIFE "
+                $"{Plural.Of(foreign.Count, "file")} at this mod's paths {Plural.Word(foreign.Count, "is", "are")} already in the game and {Plural.Word(foreign.Count, "was", "were")} not written by AFTERLIFE "
                 + $"(for example left from a manual install): {string.Join(", ", foreign.Take(3))}{(foreign.Count > 3 ? $" +{foreign.Count - 3} more" : "")}. "
                 + "Nothing was overwritten. REPLACE moves them aside (restorable in Scan manual mods); DISCARD IMPORT keeps them and drops this mod.");
         if (issues.Any(i => i.Kind == IssueKind.ModifiedManagedFile))
@@ -454,7 +455,7 @@ public static partial class OverviewBuilder
 
     private static readonly string[] MapRoots =
     {
-        "archive/pc/mod", "r6/scripts", "r6/tweaks", "r6/input", "bin/x64/plugins/cyber_engine_tweaks/mods", "red4ext/plugins", "red4ext", "bin/x64",
+        "archive/pc/mod", "r6/scripts", "r6/tweaks", "r6/input", "r6/depot", "bin/x64/plugins/cyber_engine_tweaks/mods", "red4ext/plugins", "red4ext", "bin/x64",
     };
 
     public static List<InstallMapLine> InstallMap(PackageManifest p)

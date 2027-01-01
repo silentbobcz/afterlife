@@ -150,7 +150,13 @@
                         <Button Style="{StaticResource ToolsMenuItem}" Command="{Binding RunToolCommand}" CommandParameter="{Binding AnalyzeRedscriptLogCommand}">
                             <StackPanel>
                                 <TextBlock Style="{StaticResource ToolsMenuName}" Foreground="{StaticResource C}" Text="ANALYZE REDSCRIPT ERROR" />
-                                <TextBlock Style="{StaticResource Meta}" Text="Find the mods behind a script error" TextWrapping="Wrap" />
+                                <TextBlock Style="{StaticResource Meta}" Text="Review the files named by the compiler" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource ToolsMenuItem}" Command="{Binding RunToolCommand}" CommandParameter="{Binding ReviewRuntimeLogsCommand}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource ToolsMenuName}" Foreground="{StaticResource C}" Text="REVIEW RUNTIME LOGS" />
+                                <TextBlock Style="{StaticResource Meta}" Text="Check RED4ext and CET errors and preview a private summary" TextWrapping="Wrap" />
                             </StackPanel>
                         </Button>
                     </StackPanel>

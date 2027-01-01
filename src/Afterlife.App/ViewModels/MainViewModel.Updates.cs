@@ -196,7 +196,7 @@ public sealed partial class MainViewModel
                 var u = NexusUpdates.Find(files, p.NexusFileId, p.Version, now);
                 // a newer file of this mod already in the library is not an update to offer again,
                 // unless a profile still uses the old version and waits for it (an update of one profile only)
-                if (u is not null && _overview.Mods.Where(m => m.Package.NexusFileId == u.FileId).Select(m => m.Package).ToList() is { Count: > 0 } have
+                if (u is not null && _overview.Mods.Where(m => m.Package.NexusFileId == u.FileId && m.Package.NexusModId == u.ModId).Select(m => m.Package).ToList() is { Count: > 0 } have
                     && !have.Any(n => ProfileUpdates.Waits(profiles, p, n, packages))) u = null;
                 results.Add((i.PackageId, u));
                 if (u is not null) foundFor.Add(i.PackageId);

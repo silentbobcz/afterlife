@@ -152,6 +152,9 @@ public static class Planner
             {
                 if (!obs.Exists)
                     adds.Add(Step(StepKind.Add, f.Path, ArtifactKind.Payload, f.OwnerPackageId, null, f.Hash, f.Size, f.StoredPath, null, "new file"));
+                else if (GameLayout.IsDepotResource(gp.Value))
+                    blockers.Add(new Issue(IssueKind.ForeignFileAtTarget, Severity.Blocking,
+                        $"{f.Path} is a manual resource. Move it aside first, even if identical, to keep a restorable copy.", f.OwnerPackageId, f.Path));
                 else if (obs.Size == f.Size && observer.FullHash(gp) == f.Hash)
                     // the very same file is already there (left from a manual install): adopt it instead of blocking.
                     retags.Add(Step(StepKind.Retag, f.Path, ArtifactKind.Payload, f.OwnerPackageId, f.Hash, f.Hash, f.Size, null, null, "identical file already in game; adopted"));

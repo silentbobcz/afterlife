@@ -43,9 +43,18 @@ public sealed partial class MainViewModel
         var msg = IsModsOff
             ? "Every mod AFTERLIFE put in the game will be taken out. Manually installed mods stay."
             : $"Load {name} to the deck? Only files AFTERLIFE knows are written; every file is verified afterwards.";
-        // "Load to deck"
-        if (!await AskAsync(new ConfirmVm(IsModsOff ? "SWITCH THE GAME TO MODS OFF?" : $"LOAD {name.ToUpperInvariant()} TO THE DECK?", msg,
-                IsModsOff ? "MODS OFF" : "LOAD TO DECK", lines: lines))) return;
+        lines.AddRange(_overview.ReviewLines.Skip(1));
+        var compare = _overview.Mods.FirstOrDefault(m => m.Wanted && m.Patch.Support != GameSupport.Supported
+            && _modRows?.VersionsOf(m.Package.ModId).Count > 1 && !_overview.Status.Selected.IsLocked(m.Package.ModId));
+        var dialog = new ConfirmVm(IsModsOff ? "SWITCH THE GAME TO MODS OFF?" : $"LOAD {name.ToUpperInvariant()} TO THE DECK?",
+            msg + " " + GameDetails, IsModsOff ? "MODS OFF" : "LOAD TO DECK", lines: lines, linesTitle: "CHANGES AND FILE CHECKS")
+            { CancelLabel = compare is null ? "Cancel" : "Compare files", AbortLabel = compare is null ? null : "Cancel" };
+        if (!await AskAsync(dialog))
+        {
+            if (!dialog.Aborted && compare != null && Mods.FirstOrDefault(m => m.PackageId == compare.Package.PackageId) is { } row)
+                OpenVersions(row);
+            return;
+        }
         await ApplyCoreAsync(PlanDecisions.None);
     });
 
@@ -231,6 +240,8 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task SwitchToModsOff() => RunUiAsync(async () =>
     {
+        if (_overview != null && FileReview.RemovalAdvice(_overview.Mods) is { Count: > 0 } advice &&
+            !await AskAsync(new ConfirmVm("BEFORE MODS OFF", "Check location instructions before taking these files out.", "MODS OFF", lines: advice))) return;
         await _host.RunAsync(c => c.SelectProfile(ProfileState.ModsOffId));
         await RefreshAsync();
         await ApplyCoreAsync(PlanDecisions.None);

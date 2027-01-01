@@ -220,7 +220,7 @@ public sealed partial class MainViewModel
         var subject = mods.Count > 1 ? $"{mods.Count} mods" : allVersions ? rows[0].Package.ModName : $"{rows[0].Package.ModName} {rows[0].Package.Version}";
         var inGame = mods.Count(g => g.Any(r => r.InGame));
         var profiles = _overview.Profiles.Where(p => !p.IsSystem).Select(p => p.Name).ToList();
-        var lines = new List<string>();
+        var lines = FileReview.RemovalAdvice(rows);
         var caps = rows.SelectMany(r => r.Package.Provides).Where(c => c.StartsWith("framework:", StringComparison.Ordinal)).ToList();
         var dependents = caps.Count == 0 ? [] : await _host.RunAsync(c => c.DependentsOf(caps, ids));
         var msg = $"{subject} will be removed from every profile ({string.Join(", ", profiles)}), "

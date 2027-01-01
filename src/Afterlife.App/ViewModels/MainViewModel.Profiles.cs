@@ -46,7 +46,7 @@ public sealed partial class MainViewModel
             // in the game right now → offer the two steps as one action instead of a dead end.
             var go = await AskAsync(new ConfirmVm($"{p.Name.ToUpperInvariant()} IS IN THE GAME",
                 $"To delete {p.Name}, AFTERLIFE first switches the game to Mods off (its mods are taken out of the game, every file verified), then deletes the profile. The mods stay in the library and in other profiles.",
-                "MODS OFF, THEN DELETE", true) { CancelLabel = "Keep it" });
+                "MODS OFF, THEN DELETE", true, FileReview.RemovalAdvice(_overview.Mods)) { CancelLabel = "Keep it" });
             if (!go) return;
             var modsOff = Profiles.FirstOrDefault(x => x.IsSystem);
             if (modsOff is null) { Say("Mods off profile not found.", Tone.Block); return; }

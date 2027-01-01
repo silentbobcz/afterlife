@@ -19,7 +19,7 @@ public sealed partial class RedscriptCulpritVm : ObservableObject
         Lines = lines;
         PackageId = packageId;
         CanSwitchOff = canSwitchOff;
-        _switchOff = canSwitchOff;
+        _switchOff = false;
         Note = note;
         OpenFolderCommand = openFolderCommand;
     }
@@ -113,4 +113,12 @@ public sealed partial class RedscriptVm : OverlayVm
 
     [RelayCommand]
     private void Copy() => _copy(AiPrompt);
+}
+
+public sealed class RuntimeReviewVm(Afterlife.Infrastructure.RuntimeReview review, Action copy) : OverlayVm
+{
+    public override string Title => "RED4EXT AND CET LOGS";
+    public string Local { get; } = review.Local;
+    public string Preview { get; } = review.Preview;
+    public ICommand CopyCommand { get; } = new RelayCommand(copy);
 }

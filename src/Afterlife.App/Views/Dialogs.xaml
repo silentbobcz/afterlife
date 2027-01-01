@@ -74,7 +74,7 @@
 
     <!-- one line of a confirmation list -->
     <DataTemplate x:Key="ConfirmLine">
-        <TextBlock Style="{StaticResource Mono}" FontSize="12" Text="{Binding}" Margin="0,1" TextTrimming="CharacterEllipsis" ToolTip="{Binding}" />
+        <TextBlock Style="{StaticResource Mono}" FontSize="12" Text="{Binding}" Margin="0,1" TextWrapping="Wrap" ToolTip="{Binding}" />
     </DataTemplate>
     <!-- one line in two columns: what, and what happens to it -->
     <DataTemplate x:Key="ConfirmPair">

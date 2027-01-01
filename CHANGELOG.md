@@ -2,6 +2,13 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.2.0
+
+- Compare mod files against your game version and review requirements before applying changes. Conflicting or outdated evidence stays unverified. Offline uses local information only.
+- Compare the active and planned files for your profile. In the full edition, review updates to a deployed profile before applying them.
+- **Scan manual mods** now covers `r6/depot`. Back up manual files before replacing them and restore them from the scan when you remove the replacements.
+- Open **Tools → Diagnostics → Review runtime logs** to trace RED4ext and Cyber Engine Tweaks errors to deployed files. Preview a summary without names, paths or raw log lines before copying it. The redscript analyzer now leaves the choice of mods to disable to you.
+
 ## 1.1.0
 
 - Drag the dividers beside **Profiles**, **Filters** and **Mod Details** to give the mod list more or less space. AFTERLIFE remembers your widths. Double-click a divider to reset one panel, or use **Settings → 04 Display → RESET LAYOUT** to restore the window size and all panel widths.

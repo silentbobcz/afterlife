@@ -296,7 +296,7 @@ public sealed partial class DetailsVm : ObservableObject
                 n.Downloads > 0 ? $"{Compact(n.Downloads)} downloads" : null }.Where(x => x is not null))
             : null;
         OpenNexusCommand = new RelayCommand(() => { if (NexusUrl is not null) AppLinks.Open(NexusUrl); });
-        UpdateLine = o.Update is { } up ? $"Newer on Nexus: {up.Name}{(up.Version is null ? "" : " v" + up.Version.TrimStart('v', 'V'))}{(up.Exact ? "" : " (by version number)")}" : null;
+        UpdateLine = o.Update is { } up ? $"Nexus candidate · {up.Describe(o.Nexus, main.GameVersion, DateTimeOffset.UtcNow)}" : null;
         UpdateCommand = new AsyncRelayCommand(() => main.UpdateModAsync(p.PackageId));
         LinkNexusCommand = new AsyncRelayCommand(() => main.LinkToNexusAsync(p.PackageId, o.NexusId));
         LinkAllCommand = main.LinkGuessedModsCommand;

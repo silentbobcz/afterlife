@@ -403,6 +403,8 @@ public sealed partial class MainViewModel
         if (r is null) return;
         var (remove, keep) = CollectionLogic.RemovalPlan(r, all, _overview);
         var lines = remove.Select(x => $"− {x.Name}").Concat(keep.Select(x => $"= {x.Name}   · stays: {x.KeptBecause}")).ToList();
+        var leaving = remove.Select(x => x.PackageId).ToHashSet();
+        lines.InsertRange(0, FileReview.RemovalAdvice(_overview.Mods.Where(m => leaving.Contains(m.Package.PackageId))));
         var vm = new ConfirmVm($"REMOVE COLLECTION {r.Name.ToUpperInvariant()}?",
             $"{Plural.Of(remove.Count, "mod")} only this collection uses {Plural.Word(remove.Count, "leaves", "leave")} the game and the library (their downloaded archives stay, so Import again works). "
             + $"{Plural.Of(keep.Count, "mod")} {Plural.Word(keep.Count, "stays", "stay")} because something else needs them."

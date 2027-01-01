@@ -226,6 +226,7 @@ public sealed partial class MainViewModel
         var forList = intoNew && ListQueueWants(link);
         if (forList) { enable = false; quiet = true; }
         var arrival = await ArrivalOfAsync(link, info, quiet);
+        if (arrival.LibraryOnly) enable = false;
         var older = arrival.Replaces;
         // A load list fetches files only. It never replaces versions in the active profile.
         var replace = enable && older is not null;

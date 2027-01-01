@@ -32,6 +32,27 @@ public sealed partial class MainViewModel
     {
         if (list.Count == 0) return;
         if (_updateQueue is not null) { Say("Finish or stop the website update queue first.", Tone.Info); return; }
+        if (_overview is not { } current) return;
+        var byId = current.Mods.ToDictionary(m => m.Package.PackageId);
+        var now = DateTimeOffset.UtcNow;
+        var checkedFiles = list.Select(x => (Item: x, Check: x.Update.Check(byId[x.PackageId].Nexus, GameVersion, now)))
+            .OrderBy(x => x.Check.Support).ToList();
+        var unknown = checkedFiles.Count(x => x.Check.Support == GameSupport.Unverified);
+        var supported = checkedFiles.Count(x => x.Check.Support == GameSupport.Supported);
+        if (supported + unknown == 0)
+        {
+            SayLines(checkedFiles.Select(x => $"{x.Item.ModName} · #{x.Item.Update.FileId} · {x.Check} · skipped").ToList(), Tone.Warn);
+            return;
+        }
+        var review = new ConfirmVm("CHECK UPDATE FILES", GameDetails + " Unsupported files stay out. Check dependencies before applying.",
+            "CONTINUE", lines: checkedFiles.Select(x => $"{x.Item.ModName} · {x.Item.Update.Describe(byId[x.Item.PackageId].Nexus, GameVersion, now)}").ToList(),
+            optionLabel: unknown > 0 && supported > 0 ? $"Include {unknown} unverified" : null, optionChecked: false,
+            linesTitle: $"{supported} SUPPORTED · {unknown} UNVERIFIED · {list.Count - unknown - supported} SKIPPED")
+            { NoteBelow = supported == 0 ? "Only unverified files will be requested if you continue." : null };
+        if (!await AskAsync(review)) return;
+        list = checkedFiles.Where(x => x.Check.Support == GameSupport.Supported ||
+                x.Check.Support == GameSupport.Unverified && (supported == 0 || review.OptionChecked))
+            .Select(x => x.Item).ToList();
         var key = NexusKeyStore.Load();
         if (key is not null && _nexusAccount is null) await CheckNexusAsync(null);
         var web = key is null || _nexusAccount is not { IsPremium: true };

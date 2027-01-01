@@ -44,6 +44,7 @@ public sealed class LibraryService
         if (r.Package is not { } p) return r;
         var same = Store.GetPackages()
             .Where(x => x.PackageId != p.PackageId && x.LayerOfModId is null && x.ManifestDigest == p.ManifestDigest)
+            .Where(x => FileRef.From(p) is not { } incoming || FileRef.From(x) == incoming)
             .Where(x => x.ModId == p.ModId || (!x.ModId.StartsWith("fixer-", StringComparison.OrdinalIgnoreCase)
                 && !p.ModId.StartsWith("fixer-", StringComparison.OrdinalIgnoreCase)))
             .OrderBy(x => x.ImportedAt ?? DateTimeOffset.MinValue).FirstOrDefault();
@@ -66,7 +67,7 @@ public sealed class LibraryService
     {
         var protectedIds = ProtectedFromMerge();
         return Store.GetPackages().Where(p => p.LayerOfModId is null && p.Files.Count > 0)
-            .GroupBy(p => (p.ManifestDigest, Owner: p.ModId.StartsWith("fixer-", StringComparison.Ordinal) ? p.ModId : null))
+            .GroupBy(p => (p.ManifestDigest, File: FileRef.From(p), Owner: p.ModId.StartsWith("fixer-", StringComparison.Ordinal) ? p.ModId : null))
             .Where(g => g.Count() > 1 && !g.Any(p => protectedIds.Contains(p.PackageId)))
             .Select(g => (IReadOnlyList<PackageManifest>)g.OrderBy(p => p.ImportedAt ?? DateTimeOffset.MinValue).ToList())
             .ToList();

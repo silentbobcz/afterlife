@@ -20,6 +20,7 @@ public sealed partial class MainViewModel
     private const string RemovedOpenKey = RemovedChapter + " · open";
 
     private ModRows? _modRows;
+    internal string GameDetails => _overview?.GameDetails ?? "";
     private Dictionary<string, PackageManifest> _rowPackages = new(StringComparer.Ordinal);
 
     /// <summary>The packages that are rows; called first when the list is rebuilt.</summary>
@@ -132,7 +133,9 @@ public sealed partial class MainViewModel
         if (!CanEditProfile || m.RemovedFromProfile || p.LayerOfModId is not null || _modRows is not { } rows || _overview is not { } o) return [];
         var versions = rows.VersionsOf(p.ModId);
         if (versions.Count < 2 || o.Mods.Count(x => x.Wanted && x.Package.LayerOfModId is null && x.Package.ModId == p.ModId) > 1) return [];
-        return versions.Select(v => new VersionItemVm(v.Version, UsersOf(v, markSelected: true), v.PackageId == p.PackageId,
+        var reviews = o.Mods.ToDictionary(x => x.Package.PackageId);
+        return versions.OrderBy(v => reviews[v.PackageId].Patch.Support).Select(v => new VersionItemVm(v.Version,
+            $"{reviews[v.PackageId].Patch}\n{reviews[v.PackageId].FileLabel}\n{UsersOf(v, markSelected: true)}", v.PackageId == p.PackageId,
             new AsyncRelayCommand(() => { close(); return UseVersionAsync(v.PackageId); }))).ToList();
     }
 

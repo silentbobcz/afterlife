@@ -52,7 +52,7 @@ public sealed class NexusException(string message) : Exception(message)
 public sealed record NexusRequirement(string ModId, string Name, string Url, bool External, string? Notes);
 
 /// <summary>What the Nexus page says about a mod, cached in the library database.</summary>
-public sealed record NexusModInfo(
+public sealed partial record NexusModInfo(
     string ModId,
     string Name,
     string? Summary,
@@ -73,7 +73,7 @@ public sealed record NexusDownload(string ModId, string FileId, string Name, str
     public string Url => $"https://www.nexusmods.com/{NxmLink.Cyberpunk}/mods/{ModId}";
 }
 
-public sealed record NexusFile(string FileId, string Name, string? Version, string Category, long UploadedAt, string? FileName)
+public sealed partial record NexusFile(string FileId, string Name, string? Version, string Category, long UploadedAt, string? FileName)
 {
     public bool IsArchived => Category.Equals("ARCHIVED", StringComparison.OrdinalIgnoreCase) || Category.Equals("DELETED", StringComparison.OrdinalIgnoreCase)
         || Category.Equals("REMOVED", StringComparison.OrdinalIgnoreCase);
@@ -82,7 +82,7 @@ public sealed record NexusFile(string FileId, string Name, string? Version, stri
 public sealed record NexusFiles(string ModId, IReadOnlyList<NexusFile> Files, IReadOnlyList<(string Old, string New)> Updates);
 
 /// <summary>A newer file for a package. Exact = the author marked our file as replaced; otherwise the version of the main file differs.</summary>
-public sealed record NexusUpdate(string ModId, string FileId, string? Version, string Name, bool Exact, DateTimeOffset CheckedAt)
+public sealed partial record NexusUpdate(string ModId, string FileId, string? Version, string Name, bool Exact, DateTimeOffset CheckedAt)
 {
     /// <summary>
     /// Page of the new file. <c>nmm=1</c> opens Nexus' download page for mod managers, where one click on
@@ -108,14 +108,14 @@ public static class NexusUpdates
             while (files.Updates.FirstOrDefault(u => u.Old == id) is { New: { } next } && seen.Add(next)) id = next;
             if (id == currentFileId) return null;
             var f = files.Files.FirstOrDefault(x => x.FileId == id);
-            return f is null || f.IsArchived ? null : new NexusUpdate(files.ModId, f.FileId, f.Version, f.Name, true, now);
+            return f is null || f.IsArchived ? null : NexusUpdate.From(files, f, true, now);
         }
         // several main files that do not replace each other are different mods of one page: no telling which is ours
         var mains = files.Files.Where(f => f.Category.Equals("MAIN", StringComparison.OrdinalIgnoreCase)).ToList();
         var heads = mains.Where(f => !files.Updates.Any(u => u.Old == f.FileId && mains.Any(m => m.FileId == u.New))).ToList();
         var main = heads.Count == 1 ? heads[0] : null;
         if (main?.Version is null || currentVersion is null) return null;
-        return Norm(main.Version) == Norm(currentVersion) ? null : new NexusUpdate(files.ModId, main.FileId, main.Version, main.Name, false, now);
+        return Norm(main.Version) == Norm(currentVersion) ? null : NexusUpdate.From(files, main, false, now);
     }
 
     private static string Norm(string v)
@@ -251,7 +251,7 @@ public static class NexusInfo
         try { return Json.Deserialize<NexusModInfo>(json); } catch (JsonException) { return null; }
     }
 
-    public static void Save(AfterlifeStore store, NexusModInfo info) => store.SetMeta(Key(info.ModId), Json.Serialize(info));
+    public static void Save(AfterlifeStore store, NexusModInfo info) => store.SetMeta(Key(info.ModId), Json.Serialize(info.WithFallback(store)));
 
     /// <summary>Nexus id of a package: confirmed (downloaded/linked), from the core catalog, or guessed from the file name.</summary>
     public static (string? Id, bool Confirmed) IdOf(PackageManifest p)
@@ -268,7 +268,7 @@ public static class NexusInfo
 /// The credential is the user's OAuth login (<see cref="NexusTokens"/>) or, in test builds, a personal API key;
 /// it never leaves this machine except to Nexus Mods.
 /// </summary>
-public sealed class NexusClient : IDisposable
+public sealed partial class NexusClient : IDisposable
 {
     public const string ApiBase = "https://api.nexusmods.com/v1/";
     public const string KeyPage = "https://www.nexusmods.com/settings/api-keys";
@@ -390,7 +390,7 @@ public sealed class NexusClient : IDisposable
             {
                 var id = Str(f, "file_id") ?? (f.TryGetProperty("id", out var ida) && ida.ValueKind == JsonValueKind.Array && ida.GetArrayLength() > 0 ? ida[0].ToString() : null);
                 if (id is null) continue;
-                files.Add(new NexusFile(id, Str(f, "name") ?? "", Str(f, "version"), Str(f, "category_name") ?? "", Num(f, "uploaded_timestamp"), Str(f, "file_name")));
+                files.Add(new NexusFile(id, Str(f, "name") ?? "", Str(f, "version"), Str(f, "category_name") ?? "", Num(f, "uploaded_timestamp"), Str(f, "file_name")) { Description = Str(f, "description") });
             }
         var updates = new List<(string Old, string New)>();
         if (root.TryGetProperty("file_updates", out var us) && us.ValueKind == JsonValueKind.Array)
@@ -461,23 +461,23 @@ public sealed class NexusClient : IDisposable
         var r = doc.RootElement;
         static string? Str(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         static long Num(JsonElement e, string n) => e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetInt64(out var x) ? x : 0;
-        var reqs = new List<NexusRequirement>();
-        try { reqs.AddRange(await RequirementsAsync(modId, ct)); }
+        var details = new NexusPageDetails([], false, new Dictionary<string, FileEvidence>());
+        try { details = await RequirementsAsync(modId, ct); }
         catch (Exception ex) when (ex is NexusException or HttpRequestException or JsonException or TaskCanceledException) { }
         var summary = Str(r, "summary");
         return new NexusModInfo(modId, Str(r, "name") ?? $"Nexus mod {modId}", summary is null ? null : System.Net.WebUtility.HtmlDecode(summary).Replace("<br />", " ").Trim(),
-            Str(r, "author"), Str(r, "picture_url"), Num(r, "endorsement_count"), Num(r, "mod_downloads"), Str(r, "version"), reqs, DateTimeOffset.UtcNow);
+            Str(r, "author"), Str(r, "picture_url"), Num(r, "endorsement_count"), Num(r, "mod_downloads"), Str(r, "version"), details.Requirements, DateTimeOffset.UtcNow) { RequirementsKnown = details.Known, LegacyDisabled = details.LegacyDisabled, Files = details.Files };
     }
 
-    private async Task<IReadOnlyList<NexusRequirement>> RequirementsAsync(string modId, CancellationToken ct)
+    private async Task<NexusPageDetails> RequirementsAsync(string modId, CancellationToken ct)
     {
-        const string query = "query($modId: ID!, $gameId: ID!) { mod(modId: $modId, gameId: $gameId) { modRequirements { nexusRequirements { nodes { modId modName url externalRequirement notes } } } } }";
+        const string query = NexusPageDetails.Query;
         var body = JsonSerializer.Serialize(new { query, variables = new { modId, gameId = CyberpunkGameId } });
         using var req = NexusHttp.ApiRequest(HttpMethod.Post, GraphQl, await CredentialAsync(ct), _appVersion, new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
         using var resp = await Http.SendAsync(req, ct);
         if (!resp.IsSuccessStatusCode) throw new NexusException($"Nexus Mods answered {(int)resp.StatusCode}");
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
-        return ParseRequirements(doc.RootElement);
+        return NexusPageDetails.Parse(doc.RootElement, modId);
     }
 
     public static IReadOnlyList<NexusRequirement> ParseRequirements(JsonElement root)

@@ -9,7 +9,7 @@ public sealed partial class MainViewModel
 {
     /// <param name="Replaces">The package the arriving file is the next version of; null when it comes in as a mod of its own.</param>
     /// <param name="Name">The file's own name on the page, for a file that stays beside the others.</param>
-    private sealed record Arrival(PackageManifest? Replaces, string? Name);
+    private sealed record Arrival(PackageManifest? Replaces, string? Name, bool LibraryOnly = false);
 
     private async Task<Arrival> ArrivalOfAsync(NxmLink link, NexusFileInfo info, bool quiet)
     {
@@ -37,7 +37,21 @@ public sealed partial class MainViewModel
         var name = files?.Files.FirstOrDefault(f => f.FileId == link.FileId)?.Name is { } n && n.Trim().Length > 0 ? n.Trim() : null;
         var older = packageId is null ? null : same.FirstOrDefault(p => p.PackageId == packageId);
         if (older is null || verdict == SamePageVerdict.Separate) return new Arrival(null, name);
-        if (verdict == SamePageVerdict.Replace) return new Arrival(older, null);
+        if (verdict == SamePageVerdict.Replace && !quiet)
+        {
+            var file = files?.Files.FirstOrDefault(f => f.FileId == link.FileId);
+            var now = DateTimeOffset.UtcNow;
+            var check = FileEvidence.Check(file == null ? null : FileEvidence.Of(file, files!.Files, now), name, GameVersion, now);
+            if (check.Support == GameSupport.Unsupported)
+            {
+                Say($"{name} · {check}. Keeping the current version.", Tone.Warn);
+                return new Arrival(older, null, true);
+            }
+            var accept = await AskAsync(new ConfirmVm("REPLACE THIS VERSION?", GameDetails +
+                $" Replace {older.ModName} {older.Version} in unlocked target profiles?{UpdateScopeNote}", "REPLACE",
+                lines: [$"#{link.FileId} · {name ?? info.FileName} · {check}"]) { CancelLabel = "Library only" });
+            return accept ? new Arrival(older, null) : new Arrival(older, null, true);
+        }
 
         // nothing is deleted without an answer: a queue that must not stop adds the file beside the old one
         if (quiet) return new Arrival(null, name);

@@ -114,7 +114,7 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="Dot" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Dot}" />
                             <TextBlock x:Name="Number" Grid.Column="1" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" FontWeight="Bold" Text="{Binding Version}" Margin="0,0,10,0" />
-                            <TextBlock Grid.Column="2" Style="{StaticResource Meta}" Text="{Binding UsedBy}" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource Meta}" TextWrapping="Wrap" Text="{Binding UsedBy}" />
                         </Grid>
                     </Border>
                     <ControlTemplate.Triggers>
@@ -149,6 +149,7 @@
                               ToolTip="Choose the version of this mod for the selected profile" AutomationProperties.Name="Version for this profile" />
               </DockPanel>
               <TextBlock Margin="0,4,0,0" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding SubtitleRest}" TextWrapping="Wrap" />
+              <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{Binding FileReviewText}" TextWrapping="Wrap" />
             </StackPanel>
             <Popup PlacementTarget="{Binding ElementName=Pick}" Placement="Bottom" VerticalOffset="4" StaysOpen="False" AllowsTransparency="True"
                    IsOpen="{Binding VersionsOpen, Mode=TwoWay}">

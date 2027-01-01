@@ -14,6 +14,20 @@ namespace Afterlife.App.ViewModels;
 /// </summary>
 public sealed partial class MainViewModel
 {
+    [RelayCommand]
+    private Task ReviewRuntimeLogs() => RunUiAsync(async () =>
+    {
+        if (!_host.IsOpen) return;
+        if (string.IsNullOrWhiteSpace(GameFolder)) { Say("Set the game folder in Settings first.", Tone.Warn); return; }
+        var launched = _redscriptLaunchedAt;
+        var review = await _host.RunAsync(c => DiagnosticsRuntime.Read(c.GameRoot, NotBefore(c, launched),
+            c.Store.GetPackages(), c.Store.GetLedger()));
+        Overlay = new RuntimeReviewVm(review, () => CopyToClipboard(review.Preview, "Summary copied to clipboard"))
+        {
+            CloseCommand = new RelayCommand(() => Overlay = null)
+        };
+    });
+
     private const int ErrorLinesPerCard = 3;
 
     /// <summary>When the game was last started with JACK IN in this session (set next to <c>LaunchGame</c>).</summary>
@@ -159,7 +173,9 @@ public sealed partial class MainViewModel
         var modsOff = IsModsOff;
         var library = report.LibraryCulprits.Select(c => new RedscriptCulpritVm(c.Name, c.Version,
             CardLines(c.Errors, c.Files, gameRoot), c.PackageId, c.Enabled && !modsOff,
-            c.Enabled || modsOff ? null : "Already off in this profile. Apply the changes to take it out of the game.")).ToList();
+            !c.Enabled && !modsOff ? "Already off in this profile. Apply the changes to take it out of the game."
+                : c.Match == RedscriptMatch.DeployedFile ? "Matched a file deployed by AFTERLIFE."
+                : "Shared script folder or a name in the log. Check the file before switching anything off.")).ToList();
         var foreign = report.ForeignCulprits.Select(c => ForeignCard(c, gameRoot)).ToList();
 
         const string failed = "The game could not compile redscript, so no script mod is running.";
@@ -171,7 +187,7 @@ public sealed partial class MainViewModel
         var logLine = $"Log written {When(report.LogWritten)}{(afterLaunch ? ", after the last launch" : "")} · profile {report.ProfileName}";
         var libraryNote = modsOff
             ? "The selected profile is Mods off. Choose the profile you play with to switch mods off."
-            : "Usually an older mod that does not match the game or a framework it needs. Switching it off lets the other script mods load again.";
+            : "The compiler can point into a mod when a dependency is missing. Check its requirements before switching it off.";
         return new RedscriptVm(message, logLine, libraryNote, library, foreign, report.AiPrompt, t => CopyToClipboard(t, "Copied to clipboard"));
     }
 

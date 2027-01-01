@@ -22,7 +22,9 @@ With a key, AFTERLIFE looks for newer versions when it starts and then every hou
 
 **The request limit of Nexus Mods.** Nexus allows every key 20,000 requests a day and 500 an hour, for all programs that use the key together. AFTERLIFE knows the limit, stops a check a little before it so downloads still work, rests until the quota is back and then goes on by itself. Settings show what your choice of days costs for your library and warn when it is too often.
 
-A mod with a newer version shows **UPDATE vX** in the list and an UPDATE line in its details.
+A candidate shows **UPDATE vX** in the list. In **MOD DETAILS**, compare the file IDs even when the version labels match. An author’s statement in the description can confirm support for your installed game. A name alone is a hint. **Unverified** also covers old or incomplete data. Changing profiles leaves the game version alone.
+
+**CHECK UPDATE FILES** skips unsupported candidates. In a mixed batch, tick **Include unverified** to request those too. When every candidate is unverified, review the list and choose whether to continue. File requirements and game support are independent.
 
 - **Premium accounts**: **UPDATE** downloads the new file directly. **UPDATE ALL (n)** shows which profiles will change before downloading eligible updates.
 - **Free accounts**: Nexus allows downloads only through the website. **UPDATE** opens the mod-manager download page of the new file; click *Slow download* there and the file comes straight into AFTERLIFE (needs *Mod Manager Download* links on, see above; without them the files page opens and you can drop the downloaded file into the window). **UPDATE ALL (n)** opens these pages one after another: the next one opens when the previous file has arrived. The button then shows **UPDATES · n LEFT**; click it to skip one or stop.
@@ -44,7 +46,7 @@ With a few hundred mods, direct downloads save a visit to the website for each f
 
 An update keeps the mod’s position, on/off state and conflict choices in the profiles that receive it. Each profile keeps the versions you locked in it. If no profile changes, the new file can still be in the library. Recent versions stay available. Automatic cleanup only considers unused versions more than three releases behind the newest and skips protected packages.
 
-A direct update can apply once at the end if it changed the selected, deployed profile and there are no unrelated pending edits. If you have other edits, review the confirmation. After website downloads, check the results and use **APPLY** yourself. A page is counted only for the requested mod and file. **SKIP** moves to the next page and **STOP** ends the queue.
+After a direct update changes the selected, deployed profile, review the confirmation before writing to the game. Cancelling leaves the profile changes pending. After website downloads, check the results and use **APPLY** yourself. A page is counted only for the requested mod and file. **SKIP** moves to the next page and **STOP** ends the queue.
 
 Turn on *Ask which profiles get the new version* in **Settings → Updates** to choose the profiles for a batch. Unticked profiles keep their versions and automatic cleanup is disabled. You can [change versions later](the-window.md#versions-and-profiles).
 

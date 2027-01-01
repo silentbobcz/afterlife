@@ -2,6 +2,8 @@
 
 AFTERLIFE runs on your PC. It has **no telemetry, no analytics, no ads, no crash reporter and no self-updater**. The author receives nothing from it.
 
+The optional [runtime log review](docs/diagnostics.md) reads RED4ext and Cyber Engine Tweaks logs locally. Only **Copy summary** copies the preview to the clipboard. It includes counts and may identify mods by public Nexus ID. It omits raw log lines, paths, package names and profile names.
+
 ## What goes over the internet
 
 AFTERLIFE connects to Nexus Mods, only for features you use, and to GitHub to see whether a newer AFTERLIFE is out:

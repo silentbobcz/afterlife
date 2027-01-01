@@ -55,7 +55,7 @@ public sealed partial class MainViewModel
         if (bulkVersions is not null)
         {
             var message = website ? "Open one download page per file. Click Slow download on each page. Apply changes when ready."
-                : "Download newer versions. The current profile updates in the game only if it changes and is deployed. Pending edits need confirmation.";
+                : "Download selected files. You can review changes before applying them to the game.";
             if (!await AskAsync(new ConfirmVm(website ? "UPDATE ALL · THROUGH THE WEBSITE" : "UPDATE ALL?",
                 message + " Used versions and the last three old versions stay in the library.", "UPDATE ALL",
                 lines: lines, linesTitle: "VERSIONS AND PROFILES"))) return null;
