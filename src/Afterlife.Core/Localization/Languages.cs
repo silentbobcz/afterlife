@@ -8,12 +8,13 @@ public sealed record UiLanguage(string Code, string Name, bool Reviewed, string[
 public static class Languages
 {
     private sealed record Entry(string Source, string Context);
-    private sealed record Selection(UiLanguage Language, Dictionary<string, string> BySource, Dictionary<string, string> ById);
+    private sealed record Selection(UiLanguage Language, Dictionary<string, string> BySource, Dictionary<string, string> ById,
+        Dictionary<string, string[]> Counted);
 
     public static IReadOnlyList<UiLanguage> All { get; } = Array.AsReadOnly(Read<UiLanguage[]>("languages.json"));
     private static readonly UiLanguage English = All.Single(x => x.Code == "en");
     private static readonly Lazy<Dictionary<string, Entry>> Catalog = new(() => Read<Dictionary<string, Entry>>("catalog.json"));
-    private static volatile Selection _selection = new(English, [], []);
+    private static volatile Selection _selection = new(English, [], [], []);
     public static UiLanguage Current => _selection.Language;
 
     private static UiLanguage? Find(string code) =>
@@ -29,10 +30,18 @@ public static class Languages
             foreach (var (id, entry) in Catalog.Value)
                 if (translations.TryGetValue(id, out var value) && !string.IsNullOrEmpty(value))
                     bySource.TryAdd(entry.Source, value);
-        _selection = new(language, bySource, translations);
+        _selection = new(language, bySource, translations,
+            Read<Dictionary<string, Dictionary<string, string[]>>>("counted.json").GetValueOrDefault(language.Code) ?? []);
     }
 
     public static string Text(string english) => _selection.BySource.GetValueOrDefault(english, english);
+
+    /// <summary>
+    /// A plural word next to a count. Czech has one form for 2 to 4 and another from 5 up (3 mody, 5 modů);
+    /// counted.json holds both. Languages without an entry there use the one plural of the catalog.
+    /// </summary>
+    public static string Counted(string plural, long count) =>
+        _selection.Counted.TryGetValue(plural, out var forms) ? forms[count is >= 2 and <= 4 ? 0 : 1] : Text(plural);
 
     public static string ById(string id) =>
         _selection.ById.TryGetValue(id, out var value) && !string.IsNullOrEmpty(value)

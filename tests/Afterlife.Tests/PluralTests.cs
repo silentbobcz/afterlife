@@ -2,8 +2,42 @@ using Afterlife.Core;
 
 namespace Afterlife.Tests;
 
+[Collection("Language selection")]
 public class PluralTests
 {
+    [Theory]
+    [InlineData(0, "0 modů")]
+    [InlineData(1, "1 mod")]
+    [InlineData(2, "2 mody")]
+    [InlineData(4, "4 mody")]
+    [InlineData(5, "5 modů")]
+    [InlineData(22, "22 modů")]
+    public void Czech_has_a_form_for_2_to_4_and_another_from_5(int count, string expected)
+    {
+        try
+        {
+            Languages.Select("cs");
+            Assert.Equal(expected, Plural.Of(count, "mod"));
+            Assert.Equal(expected, Plural.Of((long)count, "mod"));
+        }
+        finally { Languages.Select("en"); }
+    }
+
+    [Fact]
+    public void Counted_forms_belong_to_known_languages_and_catalog_words()
+    {
+        using var stream = typeof(Languages).Assembly.GetManifestResourceStream("Localization.counted.json")!;
+        var counted = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string[]>>>(stream)!;
+        using var source = typeof(Languages).Assembly.GetManifestResourceStream("Localization.catalog.json")!;
+        var words = System.Text.Json.JsonDocument.Parse(source).RootElement.EnumerateObject()
+            .Select(e => e.Value.GetProperty("Source").GetString()).ToHashSet();
+        foreach (var (code, forms) in counted)
+        {
+            Assert.Contains(Languages.All, l => l.Code == code);
+            Assert.All(forms, f => Assert.True(words.Contains(f.Key) && f.Value.Length == 2 && f.Value.All(v => v.Length > 0), f.Key));
+        }
+    }
+
     [Theory]
     [InlineData(0, "0 mods")]
     [InlineData(1, "1 mod")]

@@ -8,6 +8,8 @@ Keep one record per exact English source in `src/Afterlife.Core/Localization/cat
 
 Keep paths, command parameters, IDs, filter patterns, API fields, third-party notices and content supplied by users or services out of translation lookups. Labels must never select an operation or identify a stored record. Run the catalog tests and inspect first launch, settings, the footer and affected dialogs, including a long translation and right-to-left text.
 
+Counts go through `Plural.Of` or `Plural.Word`. Czech needs one form for 2 to 4 and another from 5 up, so `counted.json` holds both for every counted word. Add an entry there when a new counted word appears in the code. The review worksheet does not include this file.
+
 ## Check and apply
 
 Start with a clean checkout. For a French worksheet run:
