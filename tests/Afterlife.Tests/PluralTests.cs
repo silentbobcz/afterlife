@@ -30,7 +30,7 @@ public class PluralTests
         var counted = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, string[]>>>(stream)!;
         using var source = typeof(Languages).Assembly.GetManifestResourceStream("Localization.catalog.json")!;
         var words = System.Text.Json.JsonDocument.Parse(source).RootElement.EnumerateObject()
-            .Select(e => e.Value.GetProperty("Source").GetString()).ToHashSet();
+            .Select(e => e.Value.GetProperty("Source").GetString()).Append("REDmods").ToHashSet(); // REDmods is a name, the same in every other language
         foreach (var (code, forms) in counted)
         {
             Assert.Contains(Languages.All, l => l.Code == code);
