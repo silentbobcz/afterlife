@@ -1,6 +1,6 @@
 # FAQ
 
-These answers cover AFTERLIFE 1.3.0. Both editions include Restore Points, profile comparison, Version Locks, Library Doctor and Crash Hunter.
+These answers cover AFTERLIFE 1.3.1. Both editions include Restore Points, profile comparison, Version Locks, Library Doctor and Crash Hunter.
 
 - [Windows says it protected my PC](#windows-says-it-protected-my-pc)
 - [What is AFTERLIFE Offline and why do some buttons have a lock?](#what-is-afterlife-offline-and-why-do-some-buttons-have-a-lock)

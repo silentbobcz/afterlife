@@ -2,6 +2,10 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.3.1
+
+- All 16 translations are rewritten in context. They correct reversed meanings, text left in English and button names that differed between a button and its explanation. Terms follow the wording of Cyberpunk 2077 in each language. **AI TRANSLATE** stays until a person has reviewed the whole language.
+
 ## 1.3.0
 
 - Choose English or one of 16 AI translations on first launch. Both editions remember your choice. Click the flag or press Ctrl+L for Languages in Settings.
