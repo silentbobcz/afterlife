@@ -525,7 +525,8 @@
                             <WrapPanel>
                                 <Button Style="{StaticResource AccentButton}" Margin="0,0,12,6" Command="{Binding ExportLanguageCommand}"
                                         Content="{loc:Tr t4d5314d170}" ToolTip="{loc:Tr tbf97db24c1}" />
-                                <Button Style="{StaticResource AccentButton}" Margin="0,0,0,6" Command="{Binding UseLanguageCommand}" Content="{loc:Tr t6b9e3d6bd1}" />
+                                <Button Style="{StaticResource AccentButton}" Margin="0,0,12,6" Command="{Binding UseLanguageCommand}" Content="{loc:Tr t6b9e3d6bd1}" />
+                                <Button Style="{StaticResource AccentButton}" Margin="0,0,0,6" Command="{Binding ResetToEnglishCommand}" Content="RESET TO ENGLISH" />
                             </WrapPanel>
                             <TextBlock Style="{StaticResource Meta}" Margin="0,4,0,0" Text="{Binding NextStart}" />
                             <TextBlock Style="{StaticResource Body}" Margin="0,6,0,0" Text="{Binding Feedback}"

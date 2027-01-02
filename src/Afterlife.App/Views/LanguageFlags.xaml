@@ -14,6 +14,15 @@
             </DrawingGroup>
         </DrawingImage.Drawing>
     </DrawingImage>
+    <DrawingImage x:Key="Flag.cs">
+        <DrawingImage.Drawing>
+            <DrawingGroup>
+                <GeometryDrawing Brush="#FFFFFF" Geometry="M0,0 H24 V7.5 H0 Z" />
+                <GeometryDrawing Brush="#D7141A" Geometry="M0,7.5 H24 V15 H0 Z" />
+                <GeometryDrawing Brush="#11457E" Geometry="M0,0 L12,7.5 L0,15 Z" />
+            </DrawingGroup>
+        </DrawingImage.Drawing>
+    </DrawingImage>
     <DrawingImage x:Key="Flag.de">
         <DrawingImage.Drawing>
             <DrawingGroup>

@@ -7,7 +7,10 @@ using Microsoft.Win32;
 
 namespace Afterlife.App.ViewModels;
 
-/// <summary>The selection is a preview until the user applies it. Export always uses the preview.</summary>
+/// <summary>
+/// The selection is a preview until the user applies it. Export always uses the preview.
+/// Windows read their texts once, when they open, so a new language needs a restart; AFTERLIFE does it itself.
+/// </summary>
 public sealed partial class LanguageSelectionVm : ObservableObject
 {
     private UiLanguage _saved;
@@ -17,6 +20,9 @@ public sealed partial class LanguageSelectionVm : ObservableObject
         _saved = Languages.All.FirstOrDefault(l => l.Code == savedCode) ?? Languages.Current;
         _selected = _saved;
     }
+
+    /// <summary>Restarts AFTERLIFE; false when something is running and must finish first.</summary>
+    public Func<Task<bool>>? Restart { get; set; }
 
     public IReadOnlyList<UiLanguage> Choices => Languages.All;
 
@@ -40,31 +46,52 @@ public sealed partial class LanguageSelectionVm : ObservableObject
     };
 
     public string NextStart => _saved.Code == Languages.Current.Code
-        ? I18n.Text("Changes take effect when you restart AFTERLIFE.")
+        ? I18n.Text("AFTERLIFE restarts by itself to switch the language.")
         : I18n.Format($"Restart AFTERLIFE to switch to {_saved.Name}.");
 
-    private bool CanUse => Selected is not null && Selected.Code != _saved.Code;
+    private bool CanUse => Selected is not null && (Selected.Code != _saved.Code || _saved.Code != Languages.Current.Code);
+    private bool CanReset => _saved.Code != "en" || Languages.Current.Code != "en";
     private bool CanExport => Selected is not null;
 
     [RelayCommand(CanExecute = nameof(CanUse))]
-    private void UseLanguage()
+    private Task UseLanguage() => SwitchAsync(Selected);
+
+    /// <summary>The label stays English in every language, so a user lost in a foreign one finds the way back.</summary>
+    [RelayCommand(CanExecute = nameof(CanReset))]
+    private Task ResetToEnglish()
     {
-        if (Selected is not { } choice) return;
+        Selected = Languages.All.First(l => l.Code == "en");
+        return SwitchAsync(Selected);
+    }
+
+    private async Task SwitchAsync(UiLanguage? choice)
+    {
+        if (choice is null) return;
         try
         {
             AppSettings.SaveLanguage(choice.Code);
             _saved = choice;
             UseLanguageCommand.NotifyCanExecuteChanged();
+            ResetToEnglishCommand.NotifyCanExecuteChanged();
             OnPropertyChanged(nameof(NextStart));
-            FeedbackTone = Tone.Ok;
-            Feedback = choice.Code == Languages.Current.Code
-                ? I18n.Text("Keeping the current language.") : I18n.Text("Language preference saved.");
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             FeedbackTone = Tone.Block;
             Feedback = I18n.Text("Could not save your language preference. Check your settings folder.");
+            return;
         }
+
+        FeedbackTone = Tone.Ok;
+        if (choice.Code == Languages.Current.Code)
+        {
+            Feedback = I18n.Text("Keeping the current language.");
+            return;
+        }
+        Feedback = I18n.Text("Restarting AFTERLIFE…");
+        if (Restart is not null && await Restart()) return;
+        FeedbackTone = Tone.Warn;
+        Feedback = I18n.Text("Language saved. AFTERLIFE is busy right now. When it finishes, click USE LANGUAGE again.");
     }
 
     [RelayCommand(CanExecute = nameof(CanExport))]

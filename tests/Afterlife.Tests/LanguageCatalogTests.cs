@@ -93,7 +93,7 @@ public sealed class LanguageCatalogTests : IDisposable
         Assert.NotNull(root);
         var app = Path.Combine(root.FullName, "src", "Afterlife.App");
         string[] labels = ["Text", "Content", "Header", "Title", "ToolTip", "AutomationProperties.Name", "AutomationProperties.HelpText"];
-        string[] fixedLabels = ["AFTERLIFE", "FIXER", "Ctrl+O", "Ctrl+L", "AI TRANSLATE", "Nexus Mods",
+        string[] fixedLabels = ["AFTERLIFE", "FIXER", "Ctrl+O", "Ctrl+L", "AI TRANSLATE", "RESET TO ENGLISH", "Nexus Mods",
             "silentbob@silentbob.cz", "github.com/silentbobcz/afterlife ↗", "afterlife.silentbob.cz"];
         foreach (var file in Directory.EnumerateFiles(app, "*.xaml", SearchOption.AllDirectories))
         {

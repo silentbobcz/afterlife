@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
@@ -97,6 +98,23 @@ public partial class App : Application
     {
         _instance?.Dispose();
         base.OnExit(e);
+        // only now: a start while this one still counts as the running window would just hand over and exit
+        if (_restart) StartAgain();
+    }
+
+    private bool _restart;
+
+    /// <summary>Closes AFTERLIFE and starts it again. The caller has closed the library.</summary>
+    public void Restart()
+    {
+        _restart = true;
+        Shutdown();
+    }
+
+    private static void StartAgain()
+    {
+        try { using var next = Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException) { Log(ex); }
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

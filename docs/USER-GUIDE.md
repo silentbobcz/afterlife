@@ -1,4 +1,4 @@
-# AFTERLIFE 1.3.1 user guide
+# AFTERLIFE 1.4.0 user guide
 
 This guide covers everything in AFTERLIFE (`AFTERLIFE.exe`), from the first run to removing it again. It is also on the web at [afterlife.silentbob.cz](https://afterlife.silentbob.cz); **Guide & website ↗** in the footer of the window opens it.
 

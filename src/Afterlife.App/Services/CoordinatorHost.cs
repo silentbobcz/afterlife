@@ -78,6 +78,23 @@ public sealed class CoordinatorHost : IDisposable
         finally { _gate.Release(); }
     }
 
+    /// <summary>
+    /// Waits for the running call, then closes the library when <paramref name="allowed"/> still agrees.
+    /// Runs before a restart, so the next start finds the library free.
+    /// </summary>
+    public async Task<bool> CloseAsync(Func<bool> allowed)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            if (!allowed()) return false;
+            _coordinator?.Dispose();
+            _coordinator = null;
+            return true;
+        }
+        finally { _gate.Release(); }
+    }
+
     public void Dispose()
     {
         _coordinator?.Dispose();

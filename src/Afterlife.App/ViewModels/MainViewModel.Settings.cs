@@ -112,6 +112,7 @@ public sealed partial class MainViewModel
                 SetUpdateChecks, () => { Overlay = null; CheckUpdatesFullCommand.Execute(null); }, MoveLibraryAsync,
                 LoadLeftoversAsync, DeleteLeftoversAsync, LoadOldVersionsAsync, DeleteOldVersionsAsync))
         { CloseCommand = new RelayCommand(() => Overlay = null) };
+        vm.LanguageSelection.Restart = RestartAsync;
         if (initialTab is { } tab) vm.Tab = tab;
         vm.SetFixerSilently(_fixerOn);
         vm.SetVirtualizeListSilently(VirtualizeList);
@@ -133,6 +134,15 @@ public sealed partial class MainViewModel
             vm.PropertyChanged -= CheckAfterLanguages;
             _ = CheckNexusAsync(vm);
         }
+    }
+
+    /// <summary>Restarts AFTERLIFE in the saved language; false while a download, a check or a change in the game runs.</summary>
+    private async Task<bool> RestartAsync()
+    {
+        bool Idle() => !IsBusy && !IsOperating;
+        if (!Idle() || !await _host.CloseAsync(Idle)) return false;
+        ((App)System.Windows.Application.Current).Restart();
+        return true;
     }
 
     private static bool SafeNxmRegistered() { try { return NxmProtocol.IsRegistered; } catch (Exception) { return false; } }

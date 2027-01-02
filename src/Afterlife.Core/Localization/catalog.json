@@ -1480,7 +1480,7 @@
     "Context": "SettingsView / Settings"
   },
   "t8389f8c072": {
-    "Source": "Language and translation credits",
+    "Source": "Language and translators",
     "Context": "SettingsView"
   },
   "t0262ebbdb6": {
@@ -8788,7 +8788,7 @@
     "Context": "LanguageSelection"
   },
   "tf67448610e": {
-    "Source": "Changes take effect when you restart AFTERLIFE.",
+    "Source": "AFTERLIFE restarts by itself to switch the language.",
     "Context": "LanguageSelection"
   },
   "t629b9c63b3": {
@@ -8800,7 +8800,11 @@
     "Context": "LanguageSelection"
   },
   "t1356a5c17b": {
-    "Source": "Language preference saved.",
+    "Source": "Language saved. AFTERLIFE is busy right now. When it finishes, click USE LANGUAGE again.",
+    "Context": "LanguageSelection"
+  },
+  "t56f98f306b": {
+    "Source": "Restarting AFTERLIFE…",
     "Context": "LanguageSelection"
   },
   "t01ebd52f27": {

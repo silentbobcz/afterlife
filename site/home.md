@@ -1,4 +1,4 @@
-# AFTERLIFE 1.3.1 for Cyberpunk 2077
+# AFTERLIFE 1.4.0 for Cyberpunk 2077
 
 Manage mods on Windows, keep different versions for different playthroughs and return to a setup that worked. AFTERLIFE keeps your mods in a separate library and records each change it makes to the game so you can recover after an interrupted install. Free and open source (MIT), with no telemetry.
 

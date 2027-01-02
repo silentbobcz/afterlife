@@ -14,7 +14,7 @@
 
 ---
 
-# AFTERLIFE 1.3.1
+# AFTERLIFE 1.4.0
 
 Keep one profile for your main playthrough and another for trying new mods. Each can use a different version of the same mod. AFTERLIFE stores the files in a library outside the game and shows what will change before you apply a profile.
 
@@ -22,7 +22,7 @@ Keep one profile for your main playthrough and another for trying new mods. Each
 
 ## Changes since 1.0.0
 
-Choose from 17 interface languages, starting with English. Use **Ctrl+L** to change languages or export a translation for review. [Help review a translation](docs/guide/languages.md) or see the [changelog](CHANGELOG.md#131).
+Choose from 18 interface languages, starting with English. Use **Ctrl+L** to change languages or export a translation for review. [Help review a translation](docs/guide/languages.md) or see the [changelog](CHANGELOG.md#140).
 
 ## Protect your setup
 

@@ -4,7 +4,9 @@
 
 On the first launch, select a language and click **USE LANGUAGE** to start in that language immediately. Press **Esc** or choose **Continue in English** to keep English. If you have used an earlier version, you can go straight to the app.
 
-To change languages, click the flag at the bottom of the window, press **Ctrl+L** or open **Settings → 08 · Languages**. Select a language, click **USE LANGUAGE**, then close and reopen AFTERLIFE when you are ready. To cancel a pending change, select your current language and click **USE LANGUAGE** again before closing.
+To change languages, click the flag at the bottom of the window, press **Ctrl+L** or open **Settings → 08 · Languages**. Select a language, click **USE LANGUAGE** and AFTERLIFE restarts by itself in that language. **RESET TO ENGLISH** brings English back with one click. Its label stays in English in every language.
+
+If a download, an update check or a change in the game is running, AFTERLIFE only saves your choice and does not interrupt it. Click **USE LANGUAGE** again when it finishes, or start AFTERLIFE again later.
 
 Both editions include the same interface languages. The interface works offline with no extra downloads. Mod names and descriptions from Nexus Mods stay in their original language. To read a translated description, open the mod page on Nexus and use your browser’s translation feature.
 
@@ -30,6 +32,7 @@ Thank you to everyone who helps make AFTERLIFE clearer in their language. **AI T
 <thead><tr><th>Language</th><th>Status</th><th>Thanks to</th></tr></thead>
 <tbody>
 <tr><td><bdi>English</bdi></td><td>Original</td><td>—</td></tr>
+<tr><td><bdi>Čeština</bdi></td><td>AI TRANSLATE</td><td>—</td></tr>
 <tr><td><bdi>Français</bdi></td><td>AI TRANSLATE</td><td>—</td></tr>
 <tr><td><bdi>Italiano</bdi></td><td>AI TRANSLATE</td><td>—</td></tr>
 <tr><td><bdi>Deutsch</bdi></td><td>AI TRANSLATE</td><td>—</td></tr>

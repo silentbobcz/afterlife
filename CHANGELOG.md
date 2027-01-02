@@ -2,6 +2,12 @@
 
 All notable changes. Versions follow [semantic versioning](https://semver.org/); everything before 1.0 is beta.
 
+## 1.4.0
+
+- AFTERLIFE is now available in Czech. Terms follow the official Czech texts of Cyberpunk 2077. The translation carries the **AI TRANSLATE** mark until a person has reviewed it.
+- **USE LANGUAGE** now restarts AFTERLIFE by itself. A running download or change in the game is never interrupted.
+- **RESET TO ENGLISH** in Settings → Languages brings English back with one click.
+
 ## 1.3.1
 
 - All 16 translations are rewritten in context. They correct reversed meanings, text left in English and button names that differed between a button and its explanation. Terms follow the wording of Cyberpunk 2077 in each language. **AI TRANSLATE** stays until a person has reviewed the whole language.

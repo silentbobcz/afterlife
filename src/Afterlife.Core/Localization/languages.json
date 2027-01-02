@@ -1,5 +1,6 @@
 [
   { "Code": "en", "Name": "English", "Reviewed": true, "Credits": [] },
+  { "Code": "cs", "Name": "Čeština", "Reviewed": false, "Credits": [] },
   { "Code": "fr", "Name": "Français", "Reviewed": false, "Credits": [] },
   { "Code": "it", "Name": "Italiano", "Reviewed": false, "Credits": [] },
   { "Code": "de", "Name": "Deutsch", "Reviewed": false, "Credits": [] },
