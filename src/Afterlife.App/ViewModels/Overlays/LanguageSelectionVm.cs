@@ -91,7 +91,7 @@ public sealed partial class LanguageSelectionVm : ObservableObject
         Feedback = I18n.Text("Restarting AFTERLIFE…");
         if (Restart is not null && await Restart()) return;
         FeedbackTone = Tone.Warn;
-        Feedback = I18n.Text("Language saved. AFTERLIFE is busy right now. When it finishes, click USE LANGUAGE again.");
+        Feedback = I18n.Text("Language saved. AFTERLIFE still has unfinished work, such as a download or open Nexus pages. When it is done, click USE LANGUAGE again.");
     }
 
     [RelayCommand(CanExecute = nameof(CanExport))]

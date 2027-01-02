@@ -112,7 +112,7 @@ public sealed partial class MainViewModel
                 SetUpdateChecks, () => { Overlay = null; CheckUpdatesFullCommand.Execute(null); }, MoveLibraryAsync,
                 LoadLeftoversAsync, DeleteLeftoversAsync, LoadOldVersionsAsync, DeleteOldVersionsAsync))
         { CloseCommand = new RelayCommand(() => Overlay = null) };
-        vm.LanguageSelection.Restart = RestartAsync;
+        vm.LanguageSelection.Restart = () => RestartAsync(vm);
         if (initialTab is { } tab) vm.Tab = tab;
         vm.SetFixerSilently(_fixerOn);
         vm.SetVirtualizeListSilently(VirtualizeList);
@@ -136,10 +136,13 @@ public sealed partial class MainViewModel
         }
     }
 
-    /// <summary>Restarts AFTERLIFE in the saved language; false while a download, a check or a change in the game runs.</summary>
-    private async Task<bool> RestartAsync()
+    /// <summary>
+    /// Restarts AFTERLIFE in the saved language. False while an action, a Settings task (login, library move) or a
+    /// queue of Nexus pages is unfinished: the queues live only in memory. Automatic update checks may be cut short.
+    /// </summary>
+    private async Task<bool> RestartAsync(SettingsVm settings)
     {
-        bool Idle() => !IsBusy && !IsOperating;
+        bool Idle() => !IsBusy && !IsOperating && !settings.Busy && _updateQueue is null && !ListQueueRunning;
         if (!Idle() || !await _host.CloseAsync(Idle)) return false;
         ((App)System.Windows.Application.Current).Restart();
         return true;

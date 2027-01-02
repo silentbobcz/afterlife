@@ -114,7 +114,13 @@ public partial class App : Application
     private static void StartAgain()
     {
         try { using var next = Process.Start(new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false }); }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException) { Log(ex); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException or IOException)
+        {
+            Log(ex);
+            var code = AppSettings.Load().LanguageCode;
+            var name = Languages.All.FirstOrDefault(l => l.Code == code)?.Name ?? Languages.Current.Name;
+            MessageBox.Show(I18n.Format($"Restart AFTERLIFE to switch to {name}."), "AFTERLIFE", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
     }
 
     private void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)

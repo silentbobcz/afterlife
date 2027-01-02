@@ -295,7 +295,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 inLibrary ? I18n.Text("in library") : canReimport ? I18n.Text("deleted · file kept") : I18n.Text("deleted"),
                 inLibrary ? Tone.Ok : Tone.Neutral,
                 new RelayCommand(() => AppLinks.Open(url)),
-                canReimport ? new AsyncRelayCommand(async () => { Overlay = null; await ImportFilesCoreAsync([file!], new NexusSource(r.ModId, r.FileId, r.Name, r.Version), intoNew: true); }) : null);
+                canReimport ? new AsyncRelayCommand(() => RunUiAsync(async () => { Overlay = null; await ImportFilesCoreAsync([file!], new NexusSource(r.ModId, r.FileId, r.Name, r.Version), intoNew: true); })) : null);
         }).ToList();
         Overlay = new DownloadsVm(items) { CloseCommand = new RelayCommand(() => Overlay = null) };
     });

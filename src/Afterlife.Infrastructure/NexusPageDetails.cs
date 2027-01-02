@@ -84,7 +84,14 @@ public enum GameSupport { Supported, Unverified, Unsupported }
 
 public sealed record PatchCheck(GameSupport Support, string Reason)
 {
-    public override string ToString() => $"{Support} · {Reason}";
+    public override string ToString() => $"{Label} · {Reason}";
+
+    private string Label => Support switch
+    {
+        GameSupport.Supported => I18n.Text("Supported"),
+        GameSupport.Unsupported => I18n.Text("Unsupported"),
+        _ => I18n.Text("Unverified")
+    };
 }
 
 /// <summary>Only the author's explicit file statement can confirm a patch. Names are clues.</summary>

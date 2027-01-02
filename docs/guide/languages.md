@@ -6,7 +6,7 @@ On the first launch, select a language and click **USE LANGUAGE** to start in th
 
 To change languages, click the flag at the bottom of the window, press **Ctrl+L** or open **Settings → 08 · Languages**. Select a language, click **USE LANGUAGE** and AFTERLIFE restarts by itself in that language. **RESET TO ENGLISH** brings English back with one click. Its label stays in English in every language.
 
-If a download, an update check or a change in the game is running, AFTERLIFE only saves your choice and does not interrupt it. Click **USE LANGUAGE** again when it finishes, or start AFTERLIFE again later.
+If a download, an import, a change in the game or a queue of Nexus pages is unfinished, AFTERLIFE only saves your choice and does not interrupt it. Click **USE LANGUAGE** again when it is done, or start AFTERLIFE again later.
 
 Both editions include the same interface languages. The interface works offline with no extra downloads. Mod names and descriptions from Nexus Mods stay in their original language. To read a translated description, open the mod page on Nexus and use your browser’s translation feature.
 

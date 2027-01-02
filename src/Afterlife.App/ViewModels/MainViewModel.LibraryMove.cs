@@ -121,7 +121,8 @@ public sealed partial class MainViewModel
             switch (await Task.Run(() => mover.Inspect()))
             {
                 case LibraryMovePending.Finish:
-                    var to = await Task.Run(() => mover.FinishPending());
+                    string to;
+                    using (BusyScope()) to = await Task.Run(() => mover.FinishPending());
                     Say(I18n.Format($"The library move was finished: the library is in {to}."), Tone.Ok);
                     break;
                 case LibraryMovePending.Interrupted when mover.Pending() is { } state:
@@ -139,12 +140,12 @@ public sealed partial class MainViewModel
                             last = p.Percent / 5;
                             Say(I18n.Format($"Moving the library… {p.Percent} %"), Tone.Info);
                         });
-                        await Task.Run(() => mover.Continue(progress));
+                        using (BusyScope()) await Task.Run(() => mover.Continue(progress)); // a restart must not stop the copy
                         Say(I18n.Format($"Library moved to {state.To}. Nothing changed in the game."), Tone.Ok);
                     }
                     else
                     {
-                        await Task.Run(() => mover.Undo());
+                        using (BusyScope()) await Task.Run(() => mover.Undo());
                         Say(I18n.Text("The library stays where it was. Check the destination for any files kept there."), Tone.Info);
                     }
                     break;
