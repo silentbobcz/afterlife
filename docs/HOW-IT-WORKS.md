@@ -4,7 +4,7 @@ A short tour under the hood, for the curious and for contributors.
 
 ## Languages
 
-The first-run picker and Settings share a local [language catalog](../tools/Review/README.md). XAML resolves stable IDs with `TrExtension`. C# uses `I18n.Text` or `I18n.Format` before inserting user data. `AppSettings.StartupLanguage` recognizes existing and portable installs. Windows read their texts once, so `LanguageSelectionVm` saves the choice and `MainViewModel.RestartAsync` restarts the app. It refuses while `IsBusy` or `IsOperating`, waits for the running library call (`CoordinatorHost.CloseAsync`) and `App.OnExit` starts the new process after the single-instance lock is released. [Translator guide](guide/languages.md).
+The first-run picker and Settings share a local [language catalog](../tools/Review/README.md). XAML resolves stable IDs with `TrExtension`. C# uses `I18n.Text` or `I18n.Format` before inserting user data. `AppSettings.StartupLanguage` recognizes existing and portable installs. Windows read their texts once, so `LanguageSelectionVm` saves the choice and `MainViewModel.RestartAsync` restarts the app. It refuses while `IsBusy`, `IsOperating`, the open Settings or a running page queue has work, waits for the running library call (`CoordinatorHost.CloseAsync`) and `App.OnExit` starts the new process after the single-instance lock is released. [Translator guide](guide/languages.md).
 
 ## Three places
 
