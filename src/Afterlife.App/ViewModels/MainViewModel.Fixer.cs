@@ -52,7 +52,7 @@ public sealed partial class MainViewModel
                 var taken = results.LastOrDefault(r => r.Status == FixerResult.Imported)?.PackageId;
                 if (taken is not null) SelectedMod = RowFor(taken) ?? SelectedMod;
                 var rejected = results.Count(r => r.Status == FixerResult.Rejected);
-                SayLines(results.Select(r => r.Status == FixerResult.Rejected ? $"FIXER · {r.File} was not taken: {r.Message}" : $"FIXER · {r.Message}").ToList(),
+                SayLines(results.Select(r => r.Status == FixerResult.Rejected ? I18n.Format($"FIXER · {r.File} was not taken: {r.Message}") : I18n.Format($"FIXER · {r.Message}")).ToList(),
                     rejected == 0 ? Tone.Ok : rejected == results.Count ? Tone.Block : Tone.Warn);
             });
         }
@@ -75,8 +75,8 @@ public sealed partial class MainViewModel
             _fixerOn = on;
             WatchFixer();
             vm.Message = on
-                ? "FIXER drop box is on: quests sent from FIXER arrive in the category FIXER, switched on in the selected profile."
-                : "FIXER drop box is off. Quests already in the library stay as they are.";
+                ? I18n.Text("FIXER drop box is on: quests sent from FIXER arrive in the category FIXER, switched on in the selected profile.")
+                : I18n.Text("FIXER drop box is off. Quests already in the library stay as they are.");
             vm.MessageTone = Tone.Ok;
         }
         catch (Exception ex) when (IsExpected(ex))

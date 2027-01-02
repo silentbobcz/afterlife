@@ -56,14 +56,14 @@ public static class LoadList
     public const string Magic = "AFTERLIFE LOAD LIST";
     public const int FormatVersion = 1;
 
-    public const string NotAListMessage = "This is not an AFTERLIFE load list. Nothing was loaded.";
-    public const string ModLineProblem = "a mod line starts with + or -.";
-    public const string DefaultOrderComment = "This profile uses the game's default order (by archive file name); the list below is by mod name.";
+    public static string NotAListMessage => I18n.Text("This is not an AFTERLIFE load list. Nothing was loaded.");
+    public static string ModLineProblem => I18n.Text("a mod line starts with + or -.");
+    public static string DefaultOrderComment => I18n.Text("This profile uses the game's default order (by archive file name); the list below is by mod name.");
 
     public static string NewerMessage(int version) =>
-        $"This list was made by a newer AFTERLIFE (format {version}). Update AFTERLIFE to load it.";
+        I18n.Format($"This list was made by a newer AFTERLIFE (format {version}). Update AFTERLIFE to load it.");
 
-    public static string LineError(int line, string problem) => $"Line {line}: {problem} Nothing was loaded.";
+    public static string LineError(int line, string problem) => I18n.Format($"Line {line}: {problem} Nothing was loaded.");
 
     private static readonly Regex MadeByPattern = new(@"AFTERLIFE\s+(\d[^\s()]*)", RegexOptions.CultureInvariant);
 
@@ -120,17 +120,17 @@ public static class LoadList
                         built.Add((new LoadListSection(lineNo, LoadListSectionKind.Mods, "", []), new List<LoadListMod>()));
                         break;
                     case "category":
-                        if (name.Length == 0) return Fail(LineError(lineNo, "@category needs a name."));
+                        if (name.Length == 0) return Fail(LineError(lineNo, I18n.Text("@category needs a name.")));
                         built.Add((new LoadListSection(lineNo, LoadListSectionKind.Category, name, []), new List<LoadListMod>()));
                         break;
                     case "collection":
-                        if (name.Length == 0) return Fail(LineError(lineNo, "@collection needs a name."));
+                        if (name.Length == 0) return Fail(LineError(lineNo, I18n.Text("@collection needs a name.")));
                         int? revision = int.TryParse(Field(parts, "revision"), NumberStyles.None, CultureInfo.InvariantCulture, out var r) ? r : null;
                         var locked = parts.Skip(1).Any(p => p.Equals("locked", StringComparison.OrdinalIgnoreCase));
                         built.Add((new LoadListSection(lineNo, LoadListSectionKind.Collection, name, [], Field(parts, "slug"), revision, locked), new List<LoadListMod>()));
                         break;
                     default:
-                        return Fail(LineError(lineNo, $"unknown section @{body[..end]}; use @core, @collection, @mods or @category."));
+                        return Fail(LineError(lineNo, I18n.Format($"unknown section @{body[..end]}; use @core, @collection, @mods or @category.")));
                 }
                 continue;
             }
@@ -138,7 +138,7 @@ public static class LoadList
             {
                 var parts = SplitFields(line[1..]);
                 var name = parts.Count > 0 ? parts[0] : "";
-                if (name.Length == 0) return Fail(LineError(lineNo, "a mod line needs a name after + or -."));
+                if (name.Length == 0) return Fail(LineError(lineNo, I18n.Text("a mod line needs a name after + or -.")));
                 var version2 = parts.Count > 1 && parts[1].Length > 0 && !parts[1].Contains('=') ? parts[1] : null;
                 string? nexusMod = null, nexusFile = null;
                 if (Field(parts, "nexus") is { } nexus)
@@ -202,10 +202,10 @@ public static class LoadList
         var sb = new StringBuilder();
         void Line(string text) => sb.Append(text).Append("\r\n");
         Line($"{Magic} {FormatVersion}");
-        Line($"# Profile: {OneLine(header.Profile)} · exported {header.Exported.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} · AFTERLIFE {header.AppVersion} ({(header.Offline ? "Offline" : "full")})");
-        Line("# Higher in the list loads first and wins between archives that change the same asset.");
-        Line("# + switched on, - switched off. Lines starting with # are notes.");
-        Line("# You can move lines, change + and -, add @category lines. Load it back with IMPORT ORDER.");
+        Line(I18n.Format($"# Profile: {OneLine(header.Profile)} · exported {header.Exported.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} · AFTERLIFE {header.AppVersion} ({(header.Offline ? "Offline" : "full")})"));
+        Line(I18n.Text("# Higher in the list loads first and wins between archives that change the same asset."));
+        Line(I18n.Text("# + switched on, - switched off. Lines starting with # are notes."));
+        Line(I18n.Text("# You can move lines, change + and -, add @category lines. Load it back with IMPORT ORDER."));
         if (header.DefaultOrder) Line("# " + DefaultOrderComment);
         foreach (var s in sections)
         {

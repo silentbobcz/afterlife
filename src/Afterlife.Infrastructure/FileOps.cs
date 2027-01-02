@@ -75,7 +75,7 @@ public sealed class PhysicalFileOps : IFileOps
     public void MoveNoOverwrite(string temp, string target)
     {
         if (File.Exists(target) || Directory.Exists(target))
-            throw new IOException($"target appeared before rename: {target}");
+            throw new IOException(I18n.Format($"target appeared before rename: {target}"));
         File.Move(temp, target, overwrite: false);
     }
 
@@ -93,7 +93,7 @@ public sealed class PhysicalFileOps : IFileOps
         var rootFull = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar);
         var full = Path.GetFullPath(fullPath);
         if (!full.StartsWith(rootFull + Path.DirectorySeparatorChar, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
-            throw new PathSafetyException($"path escapes the game folder: {fullPath}");
+            throw new PathSafetyException(I18n.Format($"path escapes the game folder: {fullPath}"));
         var rel = full[(rootFull.Length + 1)..];
         var parts = rel.Split(Path.DirectorySeparatorChar);
         var current = rootFull;
@@ -104,7 +104,7 @@ public sealed class PhysicalFileOps : IFileOps
             FileSystemInfo info = isLast && File.Exists(current) ? new FileInfo(current) : new DirectoryInfo(current);
             if (!info.Exists) { if (isLast) break; else break; }
             if (info.Attributes.HasFlag(FileAttributes.ReparsePoint) || info.LinkTarget is not null)
-                throw new PathSafetyException($"refusing to write through a link or junction: {current}");
+                throw new PathSafetyException(I18n.Format($"refusing to write through a link or junction: {current}"));
         }
     }
 }

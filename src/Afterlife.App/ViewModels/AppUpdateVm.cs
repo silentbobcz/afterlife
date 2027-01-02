@@ -24,16 +24,16 @@ public sealed partial class AppUpdateVm : ObservableObject
         IsOn = Supported && saved.AppVersionCheckOn(AppEdition.Offline);
         _loading = false;
         if (IsOn && AppUpdateCheck.KnownNewer(saved, AppInfo.Version) is { } known) Show(known, saved.AppVersionCheckedAt);
-        else if (saved.AppVersionCheckedAt is { } at) Result = $"Last checked {Time(at)}";
+        else if (saved.AppVersionCheckedAt is { } at) Result = I18n.Format($"Last checked {Time(at)}");
     }
 
     /// <summary>The test build has a version of its own and does not check.</summary>
     public bool Supported => !AppEdition.OAuthPreview;
 
-    public string CurrentVersion => $"You have AFTERLIFE {AppInfo.Version}{(AppEdition.Offline ? " · Offline" : "")}";
+    public string CurrentVersion => I18n.Format($"You have AFTERLIFE {AppInfo.Version}{(AppEdition.Offline ? I18n.Text(" · Offline") : "")}");
     public string Hint => Supported
-        ? "AFTERLIFE asks GitHub for the list of its releases once a day at start; the request carries only the version of AFTERLIFE. It only tells you: download the new version yourself."
-        : "The test build does not check for new versions.";
+        ? I18n.Text("AFTERLIFE asks GitHub for the list of its releases once a day at start; the request carries only the version of AFTERLIFE. It only tells you: download the new version yourself.")
+        : I18n.Text("The test build does not check for new versions.");
 
     [ObservableProperty] private bool _isOn;
     [ObservableProperty] private bool _checking;
@@ -46,8 +46,8 @@ public sealed partial class AppUpdateVm : ObservableObject
     private string? _releaseUrl;
 
     public bool HasNewVersion => NewVersion is not null;
-    public string MarkText => $"NEW VERSION {NewVersion}";
-    public string MarkTip => $"{CurrentVersion} · opens the release page on GitHub";
+    public string MarkText => I18n.Format($"NEW VERSION {NewVersion}");
+    public string MarkTip => I18n.Format($"{CurrentVersion} · opens the release page on GitHub");
 
     partial void OnIsOnChanged(bool value)
     {
@@ -81,7 +81,7 @@ public sealed partial class AppUpdateVm : ObservableObject
     {
         if (Checking) return;
         Checking = true;
-        Result = "Checking…";
+        Result = I18n.Text("Checking…");
         ResultTone = Tone.Info;
         try
         {
@@ -94,13 +94,13 @@ public sealed partial class AppUpdateVm : ObservableObject
             {
                 AppUpdateOutcome.Newer => $"AFTERLIFE {result.Version} is out",
                 AppUpdateOutcome.Newest => "this is the newest version",
-                _ => "unknown",
+                _ => I18n.Text("unknown"),
             }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             // the settings file could not be written: the result is still shown for this run
-            Result = "Could not save the result: " + ex.Message;
+            Result = I18n.Text("Could not save the result: ") + ex.Message;
             ResultTone = Tone.Warn;
         }
         finally { Checking = false; }
@@ -108,23 +108,23 @@ public sealed partial class AppUpdateVm : ObservableObject
 
     private void Show(AppUpdateResult result, DateTimeOffset? at)
     {
-        var when = at is { } t ? $" · checked {Time(t)}" : "";
+        var when = at is { } t ? I18n.Format($" · checked {Time(t)}") : "";
         switch (result.Outcome)
         {
             case AppUpdateOutcome.Newer:
                 NewVersion = result.Version;
                 _releaseUrl = result.Url;
-                Result = $"AFTERLIFE {result.Version} is out{when}";
+                Result = I18n.Format($"AFTERLIFE {result.Version} is out{when}");
                 ResultTone = Tone.Info;
                 break;
             case AppUpdateOutcome.Newest:
                 NewVersion = null;
                 _releaseUrl = null;
-                Result = $"You have the newest version{when}";
+                Result = I18n.Format($"You have the newest version{when}");
                 ResultTone = Tone.Ok;
                 break;
             default:
-                Result = $"Could not check: {result.Reason}{when}";
+                Result = I18n.Format($"Could not check: {result.Reason}{when}");
                 ResultTone = Tone.Warn;
                 break;
         }

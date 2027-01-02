@@ -5,7 +5,7 @@ namespace Afterlife.Infrastructure;
 
 public sealed record GameFingerprint(string FileVersion, long Size, long MTimeTicks, string? GameVersion = null)
 {
-    public string Display => GameVersion is null ? $"build {FileVersion}" : $"{GameVersion} · build {FileVersion}";
+    public string Display => GameVersion is null ? I18n.Format($"build {FileVersion}") : I18n.Format($"{GameVersion} · build {FileVersion}");
 
     /// <summary>The same executable: size and timestamp match (the version text format may differ between AFTERLIFE versions).</summary>
     public bool SameExecutable(GameFingerprint other) => Size == other.Size && MTimeTicks == other.MTimeTicks;
@@ -49,7 +49,7 @@ public interface IGameEnvironment
     {
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = workDir, CreateNoWindow = true };
         foreach (var a in args) psi.ArgumentList.Add(a);
-        using var p = Process.Start(psi) ?? throw new InvalidOperationException($"could not start {Path.GetFileName(exe)}");
+        using var p = Process.Start(psi) ?? throw new InvalidOperationException(I18n.Format($"could not start {Path.GetFileName(exe)}"));
         if (!p.WaitForExit(timeout)) { try { p.Kill(true); } catch (InvalidOperationException) { } return null; }
         return p.ExitCode;
     }
@@ -120,7 +120,7 @@ public sealed class InstallLock : IDisposable
         var id = ContentHash.Of(CanonicalRoot(gameRoot))[..16];
         var path = Path.Combine(lib.Locks, id + ".lock");
         try { return new InstallLock(new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None)); }
-        catch (IOException) { throw new InstallBusyException("another AFTERLIFE window or command is changing this game install"); }
+        catch (IOException) { throw new InstallBusyException(I18n.Text("another AFTERLIFE window or command is changing this game install")); }
     }
 
     public static string CanonicalRoot(string gameRoot)
@@ -230,16 +230,16 @@ public sealed class InstallCoordinator : IDisposable
     {
         var lib = new LibraryPaths(libraryRoot);
         var full = Path.GetFullPath(gameRoot);
-        if (!Directory.Exists(full)) throw new DirectoryNotFoundException($"game folder not found: {full}");
+        if (!Directory.Exists(full)) throw new DirectoryNotFoundException(I18n.Format($"game folder not found: {full}"));
         if (FolderRules.Overlap(full, lib.Root))
-            throw new InvalidOperationException("the library must not overlap with the game folder");
+            throw new InvalidOperationException(I18n.Text("the library must not overlap with the game folder"));
         lib.EnsureCreated();
         var store = AfterlifeStore.Open(lib.Database);
         var existing = store.GetMeta("game.root");
         if (existing is not null && !string.Equals(existing, full, StringComparison.OrdinalIgnoreCase))
         {
             store.Dispose();
-            throw new InvalidOperationException($"library already belongs to {existing}");
+            throw new InvalidOperationException(I18n.Format($"library already belongs to {existing}"));
         }
         store.SetMeta("game.root", full);
         if (store.GetProfile(ProfileState.ModsOffId) is null) store.SaveProfile(ProfileState.CreateModsOff());
@@ -259,7 +259,7 @@ public sealed class InstallCoordinator : IDisposable
     public static InstallCoordinator Open(string libraryRoot, IFileOps? fs = null, IGameEnvironment? env = null)
     {
         var lib = new LibraryPaths(libraryRoot);
-        if (!File.Exists(lib.Database)) throw new FileNotFoundException("no AFTERLIFE library here; run init first", lib.Database);
+        if (!File.Exists(lib.Database)) throw new FileNotFoundException(I18n.Text("no AFTERLIFE library here; run init first"), lib.Database);
         var c = new InstallCoordinator(lib, AfterlifeStore.Open(lib.Database), fs ?? new PhysicalFileOps(), env ?? new WindowsGameEnvironment());
         c.RestoreInterruptedDeletes();
         return c;
@@ -299,12 +299,12 @@ public sealed class InstallCoordinator : IDisposable
         var full = Path.GetFullPath(newRoot);
         if (string.Equals(full.TrimEnd(Path.DirectorySeparatorChar), GameRoot.TrimEnd(Path.DirectorySeparatorChar), StringComparison.OrdinalIgnoreCase)) return;
         if (!File.Exists(GamePath.Parse(WindowsGameEnvironment.ExeRelativePath).ToOsPath(full)))
-            throw new InvalidOperationException("Cyberpunk2077.exe not found in bin\\x64 of that folder");
+            throw new InvalidOperationException(I18n.Text("Cyberpunk2077.exe not found in bin\\x64 of that folder"));
         if (FolderRules.Overlap(full, Library.Root))
-            throw new InvalidOperationException("the library must not be inside the game folder, and the game must not be inside the library");
+            throw new InvalidOperationException(I18n.Text("the library must not be inside the game folder, and the game must not be inside the library"));
         using var _ = InstallLock.Acquire(Library, GameRoot);
-        if (Store.GetUnfinishedOperation() is not null) throw new InvalidOperationException("an operation did not finish; run recovery first");
-        if (_ctx.Env.IsGameRunning()) throw new InvalidOperationException("Cyberpunk 2077 is running; close it first");
+        if (Store.GetUnfinishedOperation() is not null) throw new InvalidOperationException(I18n.Text("an operation did not finish; run recovery first"));
+        if (_ctx.Env.IsGameRunning()) throw new InvalidOperationException(I18n.Text("Cyberpunk 2077 is running; close it first"));
         var ledger = Store.GetLedger();
         var moved = ledger.Count > 0 && ledger.Values.All(l =>
         {
@@ -312,9 +312,9 @@ public sealed class InstallCoordinator : IDisposable
             return _ctx.Fs.FileExists(os) && _ctx.Fs.Hash(os) == l.Hash;
         });
         if (ledger.Count > 0 && !moved)
-            throw new InvalidOperationException("mods are deployed in the current folder; select Mods off and apply first, then change the folder");
+            throw new InvalidOperationException(I18n.Text("mods are deployed in the current folder; select Mods off and apply first, then change the folder"));
         if (Store.GetBaseline(ModlistFormat.RelativePath) is not null && !moved)
-            throw new InvalidOperationException("AFTERLIFE still keeps modlist.txt of the current folder; select Mods off and apply first");
+            throw new InvalidOperationException(I18n.Text("AFTERLIFE still keeps modlist.txt of the current folder; select Mods off and apply first"));
         Store.SetMeta("game.root", full);
         _ctx.GameRoot = full;
         var fp = _ctx.Env.Fingerprint(full);
@@ -409,7 +409,7 @@ public sealed class InstallContext
         Store = store;
         Fs = fs;
         Env = env;
-        GameRoot = store.GetMeta("game.root") ?? throw new InvalidOperationException("library is not initialized");
+        GameRoot = store.GetMeta("game.root") ?? throw new InvalidOperationException(I18n.Text("library is not initialized"));
         Packages = new PackageLibrary(lib, store);
         Removed = new Quarantine(lib, fs);
         Hashes = new HashCache(fs);
@@ -437,7 +437,7 @@ public sealed class InstallContext
     /// <summary>Nothing may change the game while it runs or while an operation waits for recovery.</summary>
     internal void EnsureQuiet()
     {
-        if (Env.IsGameRunning()) throw new InvalidOperationException("Cyberpunk 2077 is running; close it first");
-        if (Store.GetUnfinishedOperation() is not null) throw new InvalidOperationException("an operation did not finish; run recovery first");
+        if (Env.IsGameRunning()) throw new InvalidOperationException(I18n.Text("Cyberpunk 2077 is running; close it first"));
+        if (Store.GetUnfinishedOperation() is not null) throw new InvalidOperationException(I18n.Text("an operation did not finish; run recovery first"));
     }
 }

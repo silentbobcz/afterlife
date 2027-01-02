@@ -51,7 +51,7 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
 
     public ExecutionResult Execute(string operationId, IProgress<DeployProgress>? progress = null)
     {
-        var op = store.GetOperation(operationId) ?? throw new InvalidOperationException($"unknown operation {operationId}");
+        var op = store.GetOperation(operationId) ?? throw new InvalidOperationException(I18n.Format($"unknown operation {operationId}"));
         var steps = store.GetSteps(operationId);
         store.SetOperationStatus(operationId, OperationStatus.Running);
         int applied = 0;
@@ -110,14 +110,14 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
             case StepKind.Replace:
             {
                 EnsureParentDirectories(gp);
-                var temp = rec.TempPath ?? throw new InvalidOperationException("missing temp path");
+                var temp = rec.TempPath ?? throw new InvalidOperationException(I18n.Text("missing temp path"));
                 if (fs.FileExists(temp)) fs.Delete(temp); // our own leftover from this operation (path recorded at plan time)
                 if (step.SourceContent is not null) fs.WriteToTemp(temp, Encoding.UTF8.GetBytes(step.SourceContent));
                 else fs.CopyToTemp(library.PackageFile(step.Owner!, step.SourceStoredPath!), temp);
                 if (fs.Hash(temp) != step.NewHash)
                 {
                     fs.Delete(temp);
-                    Fail(opId, step, "library content does not match its manifest");
+                    Fail(opId, step, I18n.Text("library content does not match its manifest"));
                 }
 
                 // Baseline for a taken-over modlist must exist before the file is touched.
@@ -126,7 +126,7 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
                 if (step.Baseline == BaselineAction.CaptureCurrent)
                 {
                     var bytes = fs.ReadAllBytes(target);
-                    if (ContentHash.Of(bytes) != step.ExpectedHash) { fs.Delete(temp); Fail(opId, step, "file changed since planning"); }
+                    if (ContentHash.Of(bytes) != step.ExpectedHash) { fs.Delete(temp); Fail(opId, step, I18n.Text("file changed since planning")); }
                     baseline = new BaselineInfo(true, step.ExpectedHash, Encoding.UTF8.GetString(bytes));
                 }
                 store.InTransaction(() =>
@@ -141,7 +141,7 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
                     catch (IOException)
                     {
                         if (fs.FileExists(temp)) fs.Delete(temp);
-                        Fail(opId, step, "a file appeared at the target after planning; nothing was overwritten");
+                        Fail(opId, step, I18n.Text("a file appeared at the target after planning; nothing was overwritten"));
                     }
                 }
                 else
@@ -150,7 +150,7 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
                     if (current != step.ExpectedHash)
                     {
                         fs.Delete(temp);
-                        Fail(opId, step, "file changed since planning; nothing was overwritten");
+                        Fail(opId, step, I18n.Text("file changed since planning; nothing was overwritten"));
                     }
                     fs.MoveReplace(temp, target);
                 }
@@ -175,7 +175,7 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
                     });
                     break;
                 }
-                if (current != step.ExpectedHash) Fail(opId, step, "file changed since planning; it was not deleted");
+                if (current != step.ExpectedHash) Fail(opId, step, I18n.Text("file changed since planning; it was not deleted"));
                 store.SetStepState(opId, step.Index, StepState.Prepared);
                 fs.Delete(target);
                 store.InTransaction(() =>
@@ -197,8 +197,8 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
                 break;
             case StepKind.Retag:
             {
-                var meta = fs.GetMeta(target) ?? throw new IntegrityException($"{step.Path} disappeared");
-                if (fs.Hash(target) != step.NewHash) Fail(opId, step, "file changed since planning");
+                var meta = fs.GetMeta(target) ?? throw new IntegrityException(I18n.Format($"{step.Path} disappeared"));
+                if (fs.Hash(target) != step.NewHash) Fail(opId, step, I18n.Text("file changed since planning"));
                 store.InTransaction(() =>
                 {
                     store.UpsertLedger(new LedgerEntry(gp.Value, step.Artifact, step.Owner ?? "afterlife", step.NewHash!, meta.Size, meta.MTimeTicks));
@@ -240,10 +240,10 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
             switch (s.Kind)
             {
                 case StepKind.Add or StepKind.Replace or StepKind.Retag:
-                    if (!fs.FileExists(os) || fs.Hash(os) != s.NewHash) return $"verification failed for {s.Path}";
+                    if (!fs.FileExists(os) || fs.Hash(os) != s.NewHash) return I18n.Format($"verification failed for {s.Path}");
                     break;
                 case StepKind.Remove:
-                    if (fs.FileExists(os)) return $"verification failed for {s.Path}";
+                    if (fs.FileExists(os)) return I18n.Format($"verification failed for {s.Path}");
                     break;
             }
         }
@@ -332,18 +332,18 @@ public sealed class DeploymentExecutor(AfterlifeStore store, LibraryPaths librar
                     {
                         // A takeover that never happened must not leave a baseline behind: we do not own the file.
                         if (s.Baseline is BaselineAction.CaptureAbsent or BaselineAction.CaptureCurrent) store.ClearBaseline(s.Path);
-                        store.SetStepState(operationId, s.Index, StepState.Failed, "not applied (recovered)");
+                        store.SetStepState(operationId, s.Index, StepState.Failed, I18n.Text("not applied (recovered)"));
                     });
                     break;
                 default:
                     unknown.Add(s.Path);
-                    store.SetStepState(operationId, s.Index, StepState.Failed, "unknown content found during recovery; left untouched");
+                    store.SetStepState(operationId, s.Index, StepState.Failed, I18n.Text("unknown content found during recovery; left untouched"));
                     break;
             }
         }
         SweepEmptyManagedDirs();
         store.SetOperationStatus(operationId, awaitFollowup ? OperationStatus.RecoveryRequired : OperationStatus.Recovered,
-            unknown.Count > 0 ? $"{Plural.Of(unknown.Count, "path")} with unknown content" : null);
+            unknown.Count > 0 ? I18n.Format($"{Plural.Of(unknown.Count, "path")} with unknown content") : null);
         return new RecoveryOutcome(operationId, report, unknown);
     }
 }

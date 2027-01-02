@@ -13,7 +13,7 @@ public sealed class ProfileService
 
     public void SelectProfile(string profileId)
     {
-        if (Store.GetProfile(profileId) is null) throw new InvalidOperationException($"unknown profile {profileId}");
+        if (Store.GetProfile(profileId) is null) throw new InvalidOperationException(I18n.Format($"unknown profile {profileId}"));
         Store.SetMeta("profile.selected", profileId);
     }
 
@@ -40,10 +40,10 @@ public sealed class ProfileService
     /// </summary>
     public void DeleteProfile(string profileId)
     {
-        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
-        if (p.IsSystemModsOff) throw new InvalidOperationException("Mods off cannot be deleted");
+        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException(I18n.Format($"unknown profile {profileId}"));
+        if (p.IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off cannot be deleted"));
         if (Store.GetLastGeneration()?.ProfileId == profileId && Store.GetLedger().Count > 0)
-            throw new InvalidOperationException($"{p.Name} is in the game now: select another profile and apply first");
+            throw new InvalidOperationException(I18n.Format($"{p.Name} is in the game now: select another profile and apply first"));
         if (SelectedProfile.Id == profileId)
         {
             var next = Store.GetLastGeneration()?.ProfileId is { } d && d != profileId && Store.GetProfile(d) is not null ? d : ProfileState.ModsOffId;
@@ -58,7 +58,7 @@ public sealed class ProfileService
     {
         var p = SelectedProfile;
         if (p.IsSystemModsOff)
-            throw new InvalidOperationException("Mods off cannot be edited; select or create another profile");
+            throw new InvalidOperationException(I18n.Text("Mods off cannot be edited; select or create another profile"));
         var updated = change(p);
         Store.SaveProfile(updated);
         return updated;
@@ -66,7 +66,7 @@ public sealed class ProfileService
 
     public ProfileState SetEnabled(string packageId, bool enabled)
     {
-        if (Store.GetPackage(packageId) is not { } pkg) throw new InvalidOperationException($"unknown package {packageId}");
+        if (Store.GetPackage(packageId) is not { } pkg) throw new InvalidOperationException(I18n.Format($"unknown package {packageId}"));
         ActivityLog.Write("profile", $"{(enabled ? "on " : "off")} {pkg.ModName} [{packageId}] in '{SelectedProfile.Name}'");
         var packages = Store.GetPackages().ToDictionary(x => x.PackageId);
         return UpdateSelected(p => Switch(p, pkg, enabled, packages));
@@ -96,12 +96,12 @@ public sealed class ProfileService
 
     public ProfileState SetEnabledMany(string profileId, IReadOnlyCollection<string> packageIds, bool enabled)
     {
-        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
-        if (p.IsSystemModsOff) throw new InvalidOperationException("Mods off cannot be edited; select or create another profile");
+        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException(I18n.Format($"unknown profile {profileId}"));
+        if (p.IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off cannot be edited; select or create another profile"));
         var packages = Store.GetPackages().ToDictionary(x => x.PackageId);
         foreach (var id in packageIds)
         {
-            if (!packages.TryGetValue(id, out var pkg)) throw new InvalidOperationException($"unknown package {id}");
+            if (!packages.TryGetValue(id, out var pkg)) throw new InvalidOperationException(I18n.Format($"unknown package {id}"));
             p = Switch(p, pkg, enabled, packages);
         }
         ActivityLog.Write("profile", $"{(enabled ? "on " : "off")} {Plural.Of(packageIds.Count, "mod")} in '{p.Name}': {string.Join(", ", packageIds)}");
@@ -112,12 +112,12 @@ public sealed class ProfileService
     /// <summary>A new name for a profile; Mods off keeps its name, two profiles cannot share one.</summary>
     public ProfileState RenameProfile(string profileId, string name)
     {
-        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
-        if (p.IsSystemModsOff) throw new InvalidOperationException("Mods off cannot be renamed");
+        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException(I18n.Format($"unknown profile {profileId}"));
+        if (p.IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off cannot be renamed"));
         name = name.Trim();
-        if (name.Length == 0) throw new InvalidOperationException("the name cannot be empty");
+        if (name.Length == 0) throw new InvalidOperationException(I18n.Text("the name cannot be empty"));
         if (Store.GetProfiles().Any(x => x.Id != profileId && string.Equals(x.Name, name, StringComparison.OrdinalIgnoreCase)))
-            throw new InvalidOperationException($"a profile {name} already exists");
+            throw new InvalidOperationException(I18n.Format($"a profile {name} already exists"));
         var q = p with { Name = name };
         Store.SaveProfile(q);
         return q;
@@ -132,8 +132,8 @@ public sealed class ProfileService
     /// </summary>
     public ProfileState Reorder(string profileId, IReadOnlyList<string> orderedPackageIds)
     {
-        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
-        if (p.IsSystemModsOff) throw new InvalidOperationException("Mods off cannot be edited; select or create another profile");
+        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException(I18n.Format($"unknown profile {profileId}"));
+        if (p.IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off cannot be edited; select or create another profile"));
         var packages = Store.GetPackages().ToDictionary(x => x.PackageId);
         var ordered = ProfileUpdates.Reorderable(p, orderedPackageIds, packages);
         var placed = ordered.ToHashSet(StringComparer.Ordinal);
@@ -166,8 +166,8 @@ public sealed class ProfileService
     /// <summary>Back to the game's default (alphabetical) archive order.</summary>
     public ProfileState ResetOrder(string profileId)
     {
-        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
-        if (p.IsSystemModsOff) throw new InvalidOperationException("Mods off cannot be edited; select or create another profile");
+        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException(I18n.Format($"unknown profile {profileId}"));
+        if (p.IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off cannot be edited; select or create another profile"));
         var q = p.WithArchiveOrder(ArchiveOrderSettings.Default);
         Store.SaveProfile(q);
         return q;
@@ -175,8 +175,8 @@ public sealed class ProfileService
 
     private ProfileState Editable(string profileId)
     {
-        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
-        if (p.IsSystemModsOff) throw new InvalidOperationException("Mods off cannot be edited; select or create another profile");
+        var p = Store.GetProfile(profileId) ?? throw new InvalidOperationException(I18n.Format($"unknown profile {profileId}"));
+        if (p.IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off cannot be edited; select or create another profile"));
         return p;
     }
 
@@ -196,7 +196,7 @@ public sealed class ProfileService
         var gone = new HashSet<string>(StringComparer.Ordinal);
         foreach (var id in packageIds)
         {
-            if (!byId.TryGetValue(id, out var pkg)) throw new InvalidOperationException($"unknown package {id}");
+            if (!byId.TryGetValue(id, out var pkg)) throw new InvalidOperationException(I18n.Format($"unknown package {id}"));
             if (pkg.LayerOfModId is not null) gone.Add(id);
             else if (!mods.Contains(pkg.ModId)) mods.Add(pkg.ModId);
         }
@@ -227,7 +227,7 @@ public sealed class ProfileService
         var q = p;
         foreach (var id in packageIds)
         {
-            if (!packages.TryGetValue(id, out var pkg)) throw new InvalidOperationException($"unknown package {id}");
+            if (!packages.TryGetValue(id, out var pkg)) throw new InvalidOperationException(I18n.Format($"unknown package {id}"));
             var isMod = pkg.LayerOfModId is null;
             if (isMod) q = q.WithoutRemoval(pkg.ModId);
             if (ProfileUpdates.Has(q, id) || (isMod && ProfileUpdates.Versions(q, pkg.ModId, packages).Count > 0)) continue;
@@ -250,10 +250,10 @@ public sealed class ProfileService
     {
         var p = Editable(profileId);
         var packages = Store.GetPackages().ToDictionary(x => x.PackageId);
-        if (!packages.TryGetValue(packageId, out var pkg)) throw new InvalidOperationException($"unknown package {packageId}");
-        if (pkg.LayerOfModId is not null) throw new InvalidOperationException("captured edits are not a version of a mod");
+        if (!packages.TryGetValue(packageId, out var pkg)) throw new InvalidOperationException(I18n.Format($"unknown package {packageId}"));
+        if (pkg.LayerOfModId is not null) throw new InvalidOperationException(I18n.Text("captured edits are not a version of a mod"));
         if (p.IsEnabled(packageId)) return p;
-        if (p.IsLocked(pkg.ModId)) throw new InvalidOperationException($"Unlock {pkg.ModName} in VERSION LOCKS before changing its version.");
+        if (p.IsLocked(pkg.ModId)) throw new InvalidOperationException(I18n.Format($"Unlock {pkg.ModName} in VERSION LOCKS before changing its version."));
         var others = ProfileUpdates.UsedVersions(p, pkg.ModId, packages).Where(id => id != packageId).ToList();
         var q = p;
         if (others.Count == 0)

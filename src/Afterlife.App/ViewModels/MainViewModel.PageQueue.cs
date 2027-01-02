@@ -16,10 +16,10 @@ public sealed partial class MainViewModel
     /// <summary>Marks a row as open on Nexus and opens its file page; the next one opens when the file has arrived.</summary>
     private static void OpenFilePage(CollectionProgressVm progress, string key, string name, string url)
     {
-        if (progress.Item(key) is { } row) { row.Status = "open on Nexus"; row.Tone = Tone.Info; }
+        if (progress.Item(key) is { } row) { row.Status = I18n.Text("open on Nexus"); row.Tone = Tone.Info; }
         progress.Current = name;
         progress.CurrentPercent = 0;
-        progress.StatusText = $"Click Mod Manager Download on the page for {name}. AFTERLIFE opens the next one by itself.";
+        progress.StatusText = I18n.Format($"Click Mod Manager Download on the page for {name}. AFTERLIFE opens the next one by itself.");
         AppLinks.Open(url);
     }
 
@@ -34,16 +34,16 @@ public sealed partial class MainViewModel
     /// <summary>Free account: the missing mods that name a Nexus file, one file page after another; they come in switched off.</summary>
     private void StartListQueue(IReadOnlyList<LoadListMod> missing, string path)
     {
-        if (LockedOffline("Getting mods from Nexus Mods")) return;
+        if (LockedOffline(I18n.Text("Getting mods from Nexus Mods"))) return;
         if (!SafeNxmRegistered())
         {
-            Say("Nexus lets free accounts download only on the website. Turn on Mod Manager Download links in Settings first; then Get from Nexus opens the pages of the missing mods one after another and the files come straight into AFTERLIFE.", Tone.Warn);
+            Say(I18n.Text("Nexus lets free accounts download only on the website. Turn on Mod Manager Download links in Settings first; then Get from Nexus opens the pages of the missing mods one after another and the files come straight into AFTERLIFE."), Tone.Warn);
             OpenSettings();
             return;
         }
         var queue = new NexusPageQueue(missing.Where(m => m.NexusModId is not null && m.NexusFileId is not null)
             .Select(m => (m.NexusModId!, m.NexusFileId!, m.Name + (m.Version is null ? "" : " " + m.Version))));
-        if (queue.Total == 0) { Say("None of the missing mods names a Nexus file. Open their pages from IMPORT ORDER.", Tone.Warn); return; }
+        if (queue.Total == 0) { Say(I18n.Text("None of the missing mods names a Nexus file. Open their pages from IMPORT ORDER."), Tone.Warn); return; }
 
         var progress = new CollectionProgressVm("load-list", Path.GetFileName(path))
         {
@@ -72,10 +72,10 @@ public sealed partial class MainViewModel
             if (p.Item(i.Key) is not { } row) continue;
             (row.Status, row.Tone) = i.State switch
             {
-                PageQueueState.PageOpened => ("open on Nexus", Tone.Info),
-                PageQueueState.Downloaded => ("in library", Tone.Ok),
-                PageQueueState.Skipped => i.Failed ? ("not added", Tone.Block) : ("skipped", Tone.Warn),
-                _ => ("waiting", Tone.Neutral),
+                PageQueueState.PageOpened => (I18n.Text("open on Nexus"), Tone.Info),
+                PageQueueState.Downloaded => (I18n.Text("in library"), Tone.Ok),
+                PageQueueState.Skipped => i.Failed ? (I18n.Text("not added"), Tone.Block) : (I18n.Text("skipped"), Tone.Warn),
+                _ => (I18n.Text("waiting"), Tone.Neutral),
             };
         }
         p.Total = q.Total;
@@ -94,7 +94,7 @@ public sealed partial class MainViewModel
         SyncListQueue();
         if (next is null) { FinishListQueue(); return; }
         OpenFilePage(w.Progress, next.Key, next.Name, next.PageUrl);
-        Say($"Missing mods: click Mod Manager Download on the page ({q.Position}/{q.Total}: {next.Name}). AFTERLIFE opens the next one by itself.", Tone.Info);
+        Say(I18n.Format($"Missing mods: click Mod Manager Download on the page ({q.Position}/{q.Total}: {next.Name}). AFTERLIFE opens the next one by itself."), Tone.Info);
     }
 
     private void FinishListQueue()
@@ -105,11 +105,11 @@ public sealed partial class MainViewModel
         p.CurrentPercent = 0;
         var rest = q.Total - q.Downloaded;
         p.StatusText = q.Downloaded == 0
-            ? "No file came in. Resume opens the skipped pages again."
-            : $"{q.Downloaded} of {Plural.Of(q.Total, "mod")} {Plural.Word(q.Total, "is", "are")} in the library, switched off. Load the list again to put {Plural.Word(q.Total, "it", "them")} in place."
-              + (rest > 0 ? $" Resume opens the {rest} skipped {Plural.Word(rest, "page")} again." : "");
-        Say(q.Downloaded == 0 ? "Missing mods: no file came in from Nexus."
-            : $"Missing mods: {q.Downloaded} of {q.Total} in the library. Load the list again to put them in place.", q.Downloaded == q.Total ? Tone.Ok : Tone.Warn);
+            ? I18n.Text("No file came in. Resume opens the skipped pages again.")
+            : I18n.Format($"{q.Downloaded} of {Plural.Of(q.Total, "mod")} {Plural.Word(q.Total, "is", "are")} in the library, switched off. Load the list again to put {Plural.Word(q.Total, "it", "them")} in place.")
+              + (rest > 0 ? I18n.Format($" Resume opens the {rest} skipped {Plural.Word(rest, "page")} again.") : "");
+        Say(q.Downloaded == 0 ? I18n.Text("Missing mods: no file came in from Nexus.")
+            : I18n.Format($"Missing mods: {q.Downloaded} of {q.Total} in the library. Load the list again to put them in place."), q.Downloaded == q.Total ? Tone.Ok : Tone.Warn);
         if (Overlay is null) Overlay = w;
     }
 
@@ -125,7 +125,7 @@ public sealed partial class MainViewModel
         q.Pause();
         SyncListQueue();
         w.Progress.Current = null;
-        w.Progress.StatusText = "Paused. A file from the page already open still comes in. Resume opens the next page.";
+        w.Progress.StatusText = I18n.Text("Paused. A file from the page already open still comes in. Resume opens the next page.");
     }
 
     private void ResumeListQueue()

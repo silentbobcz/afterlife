@@ -65,10 +65,10 @@ public sealed class BundleService
 
     public FomodConfig ReadFomod(string archiveFile, string configPath)
     {
-        var bytes = PackageLibrary.ReadEntry(archiveFile, configPath) ?? throw new ImportException("the installer description is missing in the archive");
+        var bytes = PackageLibrary.ReadEntry(archiveFile, configPath) ?? throw new ImportException(I18n.Text("the installer description is missing in the archive"));
         var text = DecodeXml(bytes);
         try { return Fomod.Parse(text); }
-        catch (System.Xml.XmlException ex) { throw new ImportException("the installer description cannot be read: " + ex.Message); }
+        catch (System.Xml.XmlException ex) { throw new ImportException(I18n.Text("the installer description cannot be read: ") + ex.Message); }
     }
 
     /// <summary>FOMOD texts are often UTF-16 with a BOM; otherwise UTF-8.</summary>

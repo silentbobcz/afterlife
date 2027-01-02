@@ -44,7 +44,7 @@ public sealed partial class MainViewModel
         // core mods as one block with a switch; never moves
         var core = rows.Where(r => r.IsCore && Real(r)).Select(r => r.PackageId).ToList();
         var coreOn = core.Count(selected.IsEnabled);
-        map[CoreChapter] = Marks(new CollectionChapterVm(ChapterKind.Core, CoreChapter, "CORE MODS", "Frameworks the other mods build on · always load first", coreOn, core.Count,
+        map[CoreChapter] = Marks(new CollectionChapterVm(ChapterKind.Core, CoreChapter, I18n.Text("CORE MODS"), I18n.Text("Frameworks the other mods build on · always load first"), coreOn, core.Count,
             canEdit && core.Count > 0, Folded(CoreChapter), new AsyncRelayCommand(() => SetCoreEnabledAsync(coreOn == 0)), null, Fold(CoreChapter)), r => r.Chapter == CoreChapter);
 
         foreach (var r in _collections)
@@ -55,7 +55,7 @@ public sealed partial class MainViewModel
             var key = CollectionChapterPrefix + r.Name;
             var block = BlockLayout.CollectionKey(slug);
             var (up, down) = StepCommands(block);
-            map[key] = Marks(new CollectionChapterVm(ChapterKind.Collection, slug, "COLLECTION", r.Name, on, ids.Count,
+            map[key] = Marks(new CollectionChapterVm(ChapterKind.Collection, slug, I18n.Text("COLLECTION"), r.Name, on, ids.Count,
                 canEdit && ids.Count > 0, Folded(key),
                 new AsyncRelayCommand(() => SetCollectionEnabledAsync(slug, on == 0)),
                 new RelayCommand(() => ManageCollection(key)), Fold(key))
@@ -67,8 +67,8 @@ public sealed partial class MainViewModel
         var familyOn = family.Count(selected.IsEnabled);
         var modsFolded = Folded(PlainChapter);
         var (mUp, mDown) = StepCommands(BlockLayout.ModsBlock);
-        map[PlainChapter] = Marks(new CollectionChapterVm(ChapterKind.Plain, PlainChapter, "MODS",
-            _layout.Categories.Count == 0 ? "Your mods outside collections" : $"Your mods outside collections · {_layout.Categories.Count} categor{(_layout.Categories.Count == 1 ? "y" : "ies")}",
+        map[PlainChapter] = Marks(new CollectionChapterVm(ChapterKind.Plain, PlainChapter, I18n.Text("MODS"),
+            _layout.Categories.Count == 0 ? I18n.Text("Your mods outside collections") : I18n.Format($"Your mods outside collections · {Afterlife.Core.Plural.Of(_layout.Categories.Count, "category", "categories")}"),
             familyOn, family.Count, canEdit && family.Count > 0, modsFolded, new AsyncRelayCommand(() => SetPlainEnabledAsync(familyOn == 0)), null, Fold(PlainChapter))
         {
             BlockKey = BlockLayout.ModsBlock, MoveUpCommand = mUp, MoveDownCommand = mDown,
@@ -82,7 +82,7 @@ public sealed partial class MainViewModel
             var on = ids.Count(selected.IsEnabled);
             var id = cat.Id;
             var (up, down) = StepCommands(BlockLayout.CategoryKey(id));
-            map[key] = Marks(new CollectionChapterVm(ChapterKind.Category, id, "CATEGORY", cat.Name, on, ids.Count,
+            map[key] = Marks(new CollectionChapterVm(ChapterKind.Category, id, I18n.Text("CATEGORY"), cat.Name, on, ids.Count,
                 canEdit && ids.Count > 0, modsFolded || Folded(key), new AsyncRelayCommand(() => SetChapterEnabledAsync(key, on == 0)), null, Fold(key))
             {
                 IsHidden = modsFolded, BlockKey = BlockLayout.CategoryKey(id), MoveUpCommand = up, MoveDownCommand = down, SortCommand = SortCommandOf(BlockLayout.CategoryKey(id), canEdit),
@@ -125,8 +125,8 @@ public sealed partial class MainViewModel
         if (all is null) { await RefreshAsync(); return; }
         await _host.RunAsync(c => c.SetEnabledMany(c.SelectedProfile.Id, all, on));
         await RefreshAsync();
-        Say(on ? $"{Plural.Of(all.Count, "mod")} switched on in the profile. Apply to put them in the game."
-               : $"{Plural.Of(all.Count, "mod")} switched off in the profile. Apply to remove them from the game.", Tone.Info);
+        Say(on ? I18n.Format($"{Plural.Of(all.Count, "mod")} switched on in the profile. Apply to put them in the game.")
+               : I18n.Format($"{Plural.Of(all.Count, "mod")} switched off in the profile. Apply to remove them from the game."), Tone.Info);
     });
 
     /// <summary>All mods of one category on or off; asks about requirements and dependents.</summary>
@@ -141,8 +141,8 @@ public sealed partial class MainViewModel
         if (all is null) { await RefreshAsync(); return; }
         await _host.RunAsync(c => c.SetEnabledMany(c.SelectedProfile.Id, all, on));
         await RefreshAsync();
-        Say(on ? $"{Plural.Of(all.Count, "mod")} switched on in the profile. Apply to put them in the game."
-               : $"{Plural.Of(all.Count, "mod")} switched off in the profile. Apply to remove them from the game.", Tone.Info);
+        Say(on ? I18n.Format($"{Plural.Of(all.Count, "mod")} switched on in the profile. Apply to put them in the game.")
+               : I18n.Format($"{Plural.Of(all.Count, "mod")} switched off in the profile. Apply to remove them from the game."), Tone.Info);
     });
 
     public const string CoreChapter = "CORE MODS";
@@ -169,8 +169,8 @@ public sealed partial class MainViewModel
         if (all is null) { await RefreshAsync(); return; }
         await _host.RunAsync(c => c.SetEnabledMany(c.SelectedProfile.Id, all, on));
         await RefreshAsync();
-        Say(on ? $"{Plural.Of(all.Count, "mod")} switched on in the profile. Apply to put them in the game."
-               : $"{Plural.Of(all.Count, "mod")} switched off in the profile. Apply to remove them from the game.", Tone.Info);
+        Say(on ? I18n.Format($"{Plural.Of(all.Count, "mod")} switched on in the profile. Apply to put them in the game.")
+               : I18n.Format($"{Plural.Of(all.Count, "mod")} switched off in the profile. Apply to remove them from the game."), Tone.Info);
     });
 
     /// <summary>
@@ -210,17 +210,17 @@ public sealed partial class MainViewModel
             var extra = SwitchOffPlanner.Unneeded(_overview, all);
             if (extra.Count > 0)
             {
-                var ask = new ConfirmVm("SWITCH OFF UNUSED MODS?",
-                    $"{r.Name} will be switched off. {(extra.Count == 1 ? "This mod outside the collection was needed only by it. Nothing else needs it now." : $"These {extra.Count} mods outside the collection were needed only by it. Nothing else needs them now.")} Core mods always stay on. Cancel leaves the collection on.",
-                    "SWITCH OFF", false, extra.Select(x => $"{x.Name}   · only needed by {x.NeededBy}").ToList(),
-                    extra.Count == 1 ? "Also switch off this mod" : $"Also switch off these {extra.Count} mods", false, "NOT NEEDED ANY MORE");
+                var ask = new ConfirmVm(I18n.Text("SWITCH OFF UNUSED MODS?"),
+                    I18n.Format($"{r.Name} will be switched off. {(extra.Count == 1 ? I18n.Text("This mod outside the collection was needed only by it. Nothing else needs it now.") : I18n.Format($"These {extra.Count} mods outside the collection were needed only by it. Nothing else needs them now."))} Core mods always stay on. Cancel leaves the collection on."),
+                    I18n.Text("SWITCH OFF"), false, extra.Select(x => I18n.Format($"{x.Name}   · only needed by {x.NeededBy}")).ToList(),
+                    extra.Count == 1 ? I18n.Text("Also switch off this mod") : I18n.Format($"Also switch off these {extra.Count} mods"), false, I18n.Text("NOT NEEDED ANY MORE"));
                 if (!await AskAsync(ask)) { await RefreshAsync(); return; }
                 if (ask.OptionChecked) all = all.Concat(extra.Select(x => x.PackageId)).Distinct().ToList();
             }
         }
         await _host.RunAsync(c => c.SetEnabledMany(c.SelectedProfile.Id, all, on));
         await RefreshAsync();
-        Say(on ? $"{r.Name}: {Plural.Of(all.Count, "mod")} switched on in the profile. Apply to put them in the game."
-               : $"{r.Name}: {Plural.Of(all.Count, "mod")} switched off in the profile. Apply to remove them from the game.", Tone.Info);
+        Say(on ? I18n.Format($"{r.Name}: {Plural.Of(all.Count, "mod")} switched on in the profile. Apply to put them in the game.")
+               : I18n.Format($"{r.Name}: {Plural.Of(all.Count, "mod")} switched off in the profile. Apply to remove them from the game."), Tone.Info);
     });
 }

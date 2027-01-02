@@ -113,7 +113,7 @@ public sealed partial class MainViewModel
         if (pausedUntil is { } rest)
         {
             // the request limit of Nexus Mods was reached: nothing is asked until it is back
-            if (asked) Say($"Nexus Mods reached its request limit for your key. Checks rest until {rest.LocalDateTime:t} and then go on by themselves.", Tone.Warn);
+            if (asked) Say(I18n.Format($"Nexus Mods reached its request limit for your key. Checks rest until {rest.LocalDateTime:t} and then go on by themselves."), Tone.Warn);
             return;
         }
         var items = linked.Select(m => new UpdateItem(m.Package.PackageId, NexusInfo.IdOf(m.Package).Id!,
@@ -157,7 +157,7 @@ public sealed partial class MainViewModel
         }
         if (due.Count == 0)
         {
-            if (asked) Say("All mods from Nexus are up to date.", Tone.Ok);
+            if (asked) Say(I18n.Text("All mods from Nexus are up to date."), Tone.Ok);
             return;
         }
         var groups = due.GroupBy(i => i.ModId).ToList(); // in the order of the plan: core mods, the profile, the rest
@@ -169,13 +169,13 @@ public sealed partial class MainViewModel
         for (var g = 0; g < groups.Count; g++)
         {
             var group = groups[g];
-            if (asked && groups.Count > 20) { PhaseTitle = $"CHECKING UPDATES · {g + 1} / {groups.Count}"; PhaseTone = Tone.Info; }
+            if (asked && groups.Count > 20) { PhaseTitle = I18n.Format($"CHECKING UPDATES · {g + 1} / {groups.Count}"); PhaseTone = Tone.Info; }
             NexusFiles files;
             // stop a little before the limit, so downloads and other actions still get through this hour
             var reserve = NexusLimits.Observed is { } q && now - q.At < TimeSpan.FromHours(1) && DateTimeOffset.UtcNow - q.At < TimeSpan.FromMinutes(5) && NexusLimits.ReserveReached(q);
             try
             {
-                if (reserve) throw new NexusException("the request reserve of Nexus Mods is reached") { RateLimited = true };
+                if (reserve) throw new NexusException(I18n.Text("the request reserve of Nexus Mods is reached")) { RateLimited = true };
                 files = await client.FilesAsync(group.Key);
             }
             catch (NexusException ex) when (ex.RateLimited)
@@ -217,9 +217,9 @@ public sealed partial class MainViewModel
             await _host.RunAsync(c => NexusLimits.Pause(c.Store, resume));
             if (foundFor.Count > 0) await RefreshAsync();
             var tooOften = NexusLimits.SettingsWarning(items.Count, settings.FullCheckDays, settings.CheckUpdatesHourly) is not null;
-            Say($"Nexus Mods reached its request limit for your key ({NexusLimits.PerHour} an hour, {NexusLimits.PerDay:N0} a day, for every program together). "
-                + $"{Plural.Of(unread, "mod")} {Plural.Word(unread, "waits", "wait")}; checks rest until {resume.LocalDateTime:t} and then go on by themselves."
-                + (tooOften ? $" The full read of every mod is set to every {Plural.Of(settings.FullCheckDays, "day")}, which is too often for {items.Count:N0} mods: raise it in Settings → UPDATES." : ""),
+            Say(I18n.Format($"Nexus Mods reached its request limit for your key ({NexusLimits.PerHour} an hour, {NexusLimits.PerDay:N0} a day, for every program together). ")
+                + I18n.Format($"{Plural.Of(unread, "mod")} {Plural.Word(unread, "waits", "wait")}; checks rest until {resume.LocalDateTime:t} and then go on by themselves.")
+                + (tooOften ? I18n.Format($" The full read of every mod is set to every {Plural.Of(settings.FullCheckDays, "day")}, which is too often for {items.Count:N0} mods: raise it in Settings → UPDATES.") : ""),
                 Tone.Warn);
             return;
         }
@@ -229,21 +229,21 @@ public sealed partial class MainViewModel
             if (!asked) return;
             // as many as the list shows: an update of a version only another profile uses is offered there
             var found = Mods.Count(m => m.HasUpdate && foundFor.Contains(m.PackageId));
-            var newer = found == 0 ? null : $"{Plural.Of(found, "mod")} {Plural.Word(found, "has", "have")} a newer version on Nexus";
+            var newer = found == 0 ? null : I18n.Format($"{Plural.Of(found, "mod")} {Plural.Word(found, "has", "have")} a newer version on Nexus");
             if (unread > 0)
-                Say($"{newer ?? "No newer versions found so far"}, but {Plural.Of(unread, "mod")} could not be checked ("
-                    + (limited ? "the request limit of Nexus Mods was reached; they come with the next check" : "Nexus Mods did not answer") + ").", Tone.Warn);
+                Say(I18n.Format($"{newer ?? I18n.Text("No newer versions found so far")}, but {Plural.Of(unread, "mod")} could not be checked (")
+                    + (limited ? I18n.Text("the request limit of Nexus Mods was reached; they come with the next check") : I18n.Text("Nexus Mods did not answer")) + ").", Tone.Warn);
             else
-                Say(newer is null ? "All mods from Nexus are up to date." : newer + ".", newer is null ? Tone.Ok : Tone.Info);
+                Say(newer is null ? I18n.Text("All mods from Nexus are up to date.") : newer + ".", newer is null ? Tone.Ok : Tone.Info);
         }
     }
 
     [RelayCommand]
-    private Task CheckUpdates() => LockedOffline("Checking for updates") ? Task.CompletedTask : RunUiAsync(() => CheckUpdatesAsync(UpdateRun.Manual));
+    private Task CheckUpdates() => LockedOffline(I18n.Text("Checking for updates")) ? Task.CompletedTask : RunUiAsync(() => CheckUpdatesAsync(UpdateRun.Manual));
 
     /// <summary>Reads the files of every linked mod, whatever the feed of changed mods says. One request per mod.</summary>
     [RelayCommand]
-    private Task CheckUpdatesFull() => LockedOffline("Checking for updates") ? Task.CompletedTask : RunUiAsync(() => CheckUpdatesAsync(UpdateRun.Full));
+    private Task CheckUpdatesFull() => LockedOffline(I18n.Text("Checking for updates")) ? Task.CompletedTask : RunUiAsync(() => CheckUpdatesAsync(UpdateRun.Full));
 
     /// <summary>
     /// The package of this Nexus mod in the library a file coming in is the next version of (another file than the
@@ -282,29 +282,29 @@ public sealed partial class MainViewModel
         if (updates.Count == 1)
         {
             var (file, older, nexusId, version) = updates[0];
-            replaceAll = await AskAsync(new ConfirmVm("NEWER VERSION OF A MOD YOU HAVE?",
-                $"{Path.GetFileName(file)} is a download of {older.ModName} (Nexus mod {nexusId}). Put it in place of {older.ModName} {older.Version}? The old version stays in the library, so you can go back to it.{UpdateScopeNote}",
-                "REPLACE OLD VERSION", false, [$"{older.ModName} {older.Version}   → {version ?? "new file"}"]) { CancelLabel = "Add as a separate mod" });
+            replaceAll = await AskAsync(new ConfirmVm(I18n.Text("NEWER VERSION OF A MOD YOU HAVE?"),
+                I18n.Format($"{Path.GetFileName(file)} is a download of {older.ModName} (Nexus mod {nexusId}). Put it in place of {older.ModName} {older.Version}? The old version stays in the library, so you can go back to it.{UpdateScopeNote}"),
+                I18n.Text("REPLACE OLD VERSION"), false, [$"{older.ModName} {older.Version}   → {version ?? I18n.Text("new file")}"]) { CancelLabel = I18n.Text("Add as a separate mod") });
         }
         else
         {
-            replaceAll = await AskAsync(new ConfirmVm($"NEWER VERSIONS OF {updates.Count} MODS YOU HAVE?",
-                $"{updates.Count} of the {files.Count} files are downloads of mods already in the library. Put each in place of the old version? The old versions stay in the library, so you can go back to them.{UpdateScopeNote} The other {Plural.Of(plain.Count, "file")} {Plural.Word(plain.Count, "is", "are")} imported as new {Plural.Word(plain.Count, "mod", "mods")} either way.",
-                $"REPLACE ALL ({updates.Count})", false,
-                updates.Select(u => $"{u.Older.ModName} {u.Older.Version}   → {u.Version ?? "new file"}   ({Path.GetFileName(u.File)})").ToList(),
-                linesTitle: "Replaced") { CancelLabel = "Add all as separate mods" });
+            replaceAll = await AskAsync(new ConfirmVm(I18n.Format($"NEWER VERSIONS OF {updates.Count} MODS YOU HAVE?"),
+                I18n.Format($"{updates.Count} of the {files.Count} files are downloads of mods already in the library. Put each in place of the old version? The old versions stay in the library, so you can go back to them.{UpdateScopeNote} The other {Plural.Of(plain.Count, "file")} {Plural.Word(plain.Count, "is", "are")} imported as new {Plural.Word(plain.Count, "mod", "mods")} either way."),
+                I18n.Format($"REPLACE ALL ({updates.Count})"), false,
+                updates.Select(u => $"{u.Older.ModName} {u.Older.Version}   → {u.Version ?? I18n.Text("new file")}   ({Path.GetFileName(u.File)})").ToList(),
+                linesTitle: I18n.Text("Replaced")) { CancelLabel = I18n.Text("Add all as separate mods") });
         }
         if (!replaceAll) { plain.AddRange(updates.Select(u => u.File)); return plain; }
         // cancelled: these files are not imported at all, the rest comes in as new mods
         var batch = await ChooseBatchAsync(updates.Select(u => u.Older.PackageId).Distinct().ToList());
-        if (batch is null) { Say("Update cancelled. No newer versions imported.", Tone.Info); return plain; }
+        if (batch is null) { Say(I18n.Text("Update cancelled. No newer versions imported."), Tone.Info); return plain; }
         foreach (var (file, older, nexusId, version) in updates)
         {
             var imported = await ImportFilesCoreAsync([file], new NexusSource(nexusId, null, older.ModName, version, older.ModId),
                 older.FomodChoices, enable: false, quiet: true);
             if (imported.Count == 1 && imported[0].PackageId != older.PackageId)
                 await ReplaceOlderAsync(older, imported[0], batch);
-            else batch.Notes.Add($"{Path.GetFileName(file)}: no replacement imported.");
+            else batch.Notes.Add(I18n.Format($"{Path.GetFileName(file)}: no replacement imported."));
         }
         await FinishUpdatesAsync(batch);
         return plain;

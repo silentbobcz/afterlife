@@ -67,7 +67,7 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
     public Action<string> DeleteTree { get; init; } = SafeTree.Delete;
 
     /// <summary>What a delete says when the package's folder refuses to be renamed.</summary>
-    public const string FolderInUse = "the mod's folder in the library is in use by another program; close that program and delete the mod again";
+    public static string FolderInUse => I18n.Text("the mod's folder in the library is in use by another program; close that program and delete the mod again");
 
     /// <summary>Renames a package folder (from, to); replaceable in tests (a folder another program holds).</summary>
     public Action<string, string> MoveFolder { get; set; } = Directory.Move;
@@ -76,7 +76,7 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
     {
         limits ??= ImportLimits.Default;
         var file = Path.GetFullPath(req.ArchivePath);
-        if (!File.Exists(file)) throw new ImportException($"file not found: {file}");
+        if (!File.Exists(file)) throw new ImportException(I18n.Format($"file not found: {file}"));
         if (IsInside(file, paths.Root)) { /* importing from downloads folder is fine */ }
         var ext = Path.GetExtension(file).ToLowerInvariant();
 
@@ -92,11 +92,11 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
             });
         }
 
-        if (!ArchiveExtensions.Contains(ext)) throw new ImportException($"unsupported file type '{ext}'; use .zip, .7z, .rar or .archive");
+        if (!ArchiveExtensions.Contains(ext)) throw new ImportException(I18n.Format($"unsupported file type '{ext}'; use .zip, .7z, .rar or .archive"));
 
         using var archive = OpenArchive(file);
         var entries = archive.Entries.Where(e => !e.IsDirectory).ToList();
-        if (entries.Any(e => e.IsEncrypted)) throw new ImportException("encrypted archives are not supported");
+        if (entries.Any(e => e.IsEncrypted)) throw new ImportException(I18n.Text("encrypted archives are not supported"));
         var infos = entries.Select(e => new ArchiveEntryInfo(e.Key ?? "", e.Size)).ToList();
         var result = ImportAnalyzer.Analyze(infos, req.Options, limits);
         if (result.Status != ImportStatus.Ok) return new ImportResult(result, null);
@@ -139,7 +139,7 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
                 foreach (var e in entries)
                     if (e.Key is not null) Take(e.Key, e.OpenEntryStream);
             }
-            if (written.Count != result.Mapped.Count) throw new ImportException("archive could not be read completely");
+            if (written.Count != result.Mapped.Count) throw new ImportException(I18n.Text("archive could not be read completely"));
             return written;
         });
     }
@@ -147,7 +147,7 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
     /// <summary>The same archive entry at a second target: a copy of the file that was just extracted.</summary>
     private static PackageFile CopyEntry(string stagingFiles, MappedEntry from, PackageFile stored, MappedEntry to, long budget)
     {
-        if (stored.Size > budget) throw new ImportException("archive expands beyond the size limit");
+        if (stored.Size > budget) throw new ImportException(I18n.Text("archive expands beyond the size limit"));
         var source = Path.Combine(stagingFiles, from.Target.Value.Replace('/', Path.DirectorySeparatorChar));
         var dest = Path.Combine(stagingFiles, to.Target.Value.Replace('/', Path.DirectorySeparatorChar));
         Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
@@ -211,7 +211,7 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
             while ((read = s.Read(buffer, 0, buffer.Length)) > 0)
             {
                 ms.Write(buffer, 0, read);
-                if (ms.Length > 16 * 1024 * 1024) throw new ImportException("file in the archive is too large");
+                if (ms.Length > 16 * 1024 * 1024) throw new ImportException(I18n.Text("file in the archive is too large"));
             }
             return ms.ToArray();
         }
@@ -222,11 +222,11 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
         try
         {
             var a = ArchiveFactory.OpenArchive(file);
-            if (!a.IsComplete) { a.Dispose(); throw new ImportException("multi-part archives are not supported"); }
+            if (!a.IsComplete) { a.Dispose(); throw new ImportException(I18n.Text("multi-part archives are not supported")); }
             return a;
         }
         catch (ImportException) { throw; }
-        catch (Exception ex) { throw new ImportException($"cannot read archive: {ex.Message}"); }
+        catch (Exception ex) { throw new ImportException(I18n.Format($"cannot read archive: {ex.Message}")); }
     }
 
     private static PackageFile WriteEntry(string stagingFiles, MappedEntry m, Stream source, long budget)
@@ -243,7 +243,7 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
             while ((read = source.Read(buffer, 0, buffer.Length)) > 0)
             {
                 size += read;
-                if (size > budget) throw new ImportException("archive expands beyond the size limit");
+                if (size > budget) throw new ImportException(I18n.Text("archive expands beyond the size limit"));
                 hasher.Append(buffer.AsSpan(0, read));
                 dst.Write(buffer, 0, read);
             }
@@ -293,7 +293,7 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
     /// <summary>Stores the current content of changed managed files as a local "user changes" layer of a mod.</summary>
     public PackageManifest CaptureLayer(string gameRoot, string basePackageId, IEnumerable<string> gamePaths, IFileOps fs)
     {
-        var basePkg = store.GetPackage(basePackageId) ?? throw new ImportException($"unknown package {basePackageId}");
+        var basePkg = store.GetPackage(basePackageId) ?? throw new ImportException(I18n.Format($"unknown package {basePackageId}"));
         paths.EnsureCreated();
         var packageId = "pkg-" + Guid.NewGuid().ToString("N")[..12];
         var staging = Path.Combine(paths.Staging, packageId);
@@ -361,12 +361,12 @@ public sealed class PackageLibrary(LibraryPaths paths, AfterlifeStore store)
     {
         if (RestorePoints.Protects(store, packageId)) throw new InvalidOperationException(RestorePoints.KeptReason);
         var referencedBy = store.GetProfiles().Where(p => p.Entries.Any(e => e.PackageId == packageId)).Select(p => p.Name).ToList();
-        if (referencedBy.Count > 0) throw new InvalidOperationException($"package is used by {Plural.Word(referencedBy.Count, "profile")}: {string.Join(", ", referencedBy)}");
-        if (store.GetPackagesInRecentGenerations(1).Contains(packageId)) throw new InvalidOperationException("still in the game; apply first, then delete");
+        if (referencedBy.Count > 0) throw new InvalidOperationException(I18n.Format($"package is used by {Plural.Word(referencedBy.Count, "profile")}: {string.Join(", ", referencedBy)}"));
+        if (store.GetPackagesInRecentGenerations(1).Contains(packageId)) throw new InvalidOperationException(I18n.Text("still in the game; apply first, then delete"));
         var unfinished = store.GetUnfinishedOperation();
         if (unfinished is not null && Json.Deserialize<DeploymentSnapshot>(unfinished.TargetSnapshotJson).IncludedPackages.Contains(packageId))
-            throw new InvalidOperationException("package is needed by an unfinished operation");
-        if (store.GetLedger().Values.Any(l => l.Owner == packageId)) throw new InvalidOperationException("package files are still deployed");
+            throw new InvalidOperationException(I18n.Text("package is needed by an unfinished operation"));
+        if (store.GetLedger().Values.Any(l => l.Owner == packageId)) throw new InvalidOperationException(I18n.Text("still in the game; apply first, then delete"));
 
         var root = paths.PackageRoot(packageId);
         var doomed = paths.DeletingRoot(packageId);

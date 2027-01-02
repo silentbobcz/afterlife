@@ -37,7 +37,7 @@ public static partial class OverviewBuilder
     /// </summary>
     private static string? NoOwnFilesText(PackageManifest p, Dictionary<string, PackageManifest> byId, Lookup lookup)
     {
-        if (p.Files.Count == 0) return "This mod has no files, so there is nothing to put into the game.";
+        if (p.Files.Count == 0) return I18n.Text("This mod has no files, so there is nothing to put into the game.");
         var owners = new List<string>();
         foreach (var f in p.Files)
         {
@@ -45,11 +45,11 @@ public static partial class OverviewBuilder
             if (owner == p.PackageId || (byId.TryGetValue(owner, out var source) && source.LayerOfModId == p.ModId)) return null;
             if (!owners.Contains(owner)) owners.Add(owner);
         }
-        if (owners.Count == 0) return "No file of this mod goes into the game in this profile, so there is nothing to apply for it.";
+        if (owners.Count == 0) return I18n.Text("No file of this mod goes into the game in this profile, so there is nothing to apply for it.");
         var names = string.Join(", ", owners.Take(3).Select(id => byId.TryGetValue(id, out var x) ? x.ModName : id))
-            + (owners.Count > 3 ? $" +{owners.Count - 3} more" : "");
-        return $"Every file of this mod comes from {names} in this profile (the chosen winner, or the same content), so it adds nothing of its own "
-            + "and has nothing to apply. The Conflicts tab lists the files.";
+            + (owners.Count > 3 ? I18n.Format($" +{owners.Count - 3} more") : "");
+        return I18n.Format($"Every file of this mod comes from {names} in this profile (the chosen winner, or the same content), so it adds nothing of its own ")
+            + I18n.Text("and has nothing to apply. The Conflicts tab lists the files.");
     }
 
     /// <summary>

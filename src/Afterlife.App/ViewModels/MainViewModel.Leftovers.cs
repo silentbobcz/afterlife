@@ -23,12 +23,12 @@ public sealed partial class MainViewModel
         var found = vm.Leftovers;
         if (found.Count == 0) return;
         var one = found.Count == 1;
-        var lines = found.Select(SettingsVm.LeftoverRow).Append($"Together {SettingsVm.Size(found.Sum(f => f.Bytes))}").ToList();
-        var ok = await AskAsync(new ConfirmVm("DELETE LEFTOVER FOLDERS?",
-            (one ? "This folder in the library belongs to no mod. No profile, no mod and no undo copy uses it. It is"
-                 : $"These {found.Count} folders in the library belong to no mod. No profile, no mod and no undo copy uses them. They are")
-            + " deleted for good, not moved to the Recycle Bin. Your mods, profiles and the game stay as they are.",
-            $"DELETE {Plural.Of(found.Count, "FOLDER", "FOLDERS")}", danger: true, lines));
+        var lines = found.Select(SettingsVm.LeftoverRow).Append(I18n.Format($"Together {SettingsVm.Size(found.Sum(f => f.Bytes))}")).ToList();
+        var ok = await AskAsync(new ConfirmVm(I18n.Text("DELETE LEFTOVER FOLDERS?"),
+            (one ? I18n.Text("This folder in the library belongs to no mod. No profile, no mod and no undo copy uses it. It is")
+                 : I18n.Format($"These {found.Count} folders in the library belong to no mod. No profile, no mod and no undo copy uses them. They are"))
+            + I18n.Text(" deleted for good, not moved to the Recycle Bin. Your mods, profiles and the game stay as they are."),
+            I18n.Format($"DELETE {Plural.Of(found.Count, "FOLDER", "FOLDERS")}"), danger: true, lines));
         if (!ok) return;
         try
         {
@@ -46,16 +46,16 @@ public sealed partial class MainViewModel
     /// <summary>The status line after a deletion: how many went, how much space, and why the rest stayed.</summary>
     private static (string Text, Tone Tone) LeftoverReport(LeftoverDeletion r)
     {
-        var freed = $"{SettingsVm.Size(r.Freed)} freed";
+        var freed = I18n.Format($"{SettingsVm.Size(r.Freed)} freed");
         if (r.Kept.Count == 0)
             return r.Deleted.Count == 0
-                ? ("The leftover folders were gone already; nothing was deleted.", Tone.Info)
-                : ($"Deleted {Plural.Of(r.Deleted.Count, "leftover folder")} · {freed}.", Tone.Ok);
-        var text = $"Deleted {r.Deleted.Count} of {Plural.Of(r.Deleted.Count + r.Kept.Count, "leftover folder")} · {freed}.";
+                ? (I18n.Text("The leftover folders were gone already; nothing was deleted."), Tone.Info)
+                : (I18n.Format($"Deleted {Plural.Of(r.Deleted.Count, "leftover folder")} · {freed}."), Tone.Ok);
+        var text = I18n.Format($"Deleted {r.Deleted.Count} of {Plural.Of(r.Deleted.Count + r.Kept.Count, "leftover folder")} · {freed}.");
         var inUse = r.Kept.Count(k => k.InUse);
-        if (inUse > 0) text += $" {inUse} {(inUse == 1 ? "is" : "are")} in use by another program; close it and try again.";
+        if (inUse > 0) text += I18n.Format($" {inUse} {(inUse == 1 ? I18n.Text("is") : I18n.Text("are"))} in use by another program; close it and try again.");
         var other = r.Kept.Where(k => !k.InUse).ToList();
-        if (other.Count > 0) text += $" {other.Count} left alone: {other[0].Reason}.";
+        if (other.Count > 0) text += I18n.Format($" {other.Count} left alone: {other[0].Reason}.");
         return (text, Tone.Warn);
     }
 }

@@ -49,7 +49,8 @@ public partial class MainWindow
                 if (e.Key == Key.Home) ResetPanel(grip);
                 else if (e.Key is Key.Left or Key.Right)
                 {
-                    if (ResizePanel(grip, e.Key == Key.Left ? -8 : 8)) SavePanels();
+                    var left = e.Key == Key.Left;
+                    if (ResizePanel(grip, left == (FlowDirection == FlowDirection.LeftToRight) ? -8 : 8)) SavePanels();
                 }
                 else return;
                 e.Handled = true;
@@ -119,7 +120,7 @@ public partial class MainWindow
         if (e.Parameter is SettingsVm settings)
         {
             settings.MessageTone = saved ? Tone.Ok : Tone.Warn;
-            settings.Message = saved ? "Window size and panel widths restored." : "Layout reset for this session. Could not save panel widths.";
+            settings.Message = saved ? I18n.Text("Window size and panel widths restored.") : I18n.Text("Layout reset for this session. Could not save panel widths.");
         }
     }
 

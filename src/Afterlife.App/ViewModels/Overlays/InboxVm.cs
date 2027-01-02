@@ -22,17 +22,17 @@ public sealed partial class DetectedGroupVm : ObservableObject
     public string Name => Mod.Name;
     public string KindLabel => Mod.Kind switch
     {
-        DetectedKind.Archive => "Archive",
+        DetectedKind.Archive => I18n.Text("Archive"),
         DetectedKind.Redscript => "redscript",
-        DetectedKind.Tweak => "Tweak",
-        DetectedKind.Input => "Input",
-        DetectedKind.CetMod => "CET mod",
-        DetectedKind.Red4extPlugin => "RED4ext plugin",
+        DetectedKind.Tweak => I18n.Text("Tweak"),
+        DetectedKind.Input => I18n.Text("Input"),
+        DetectedKind.CetMod => I18n.Text("CET mod"),
+        DetectedKind.Red4extPlugin => I18n.Text("RED4ext plugin"),
         DetectedKind.Redmod => "REDmod",
-        DetectedKind.Framework => "Core mod",
-        _ => "File",
+        DetectedKind.Framework => I18n.Text("Core mod"),
+        _ => I18n.Text("File"),
     };
-    public string Summary => $"{Mod.Files.Count} file{(Mod.Files.Count == 1 ? "" : "s")} · {InboxVm.FormatSize(Mod.TotalSize)}";
+    public string Summary => I18n.Format($"{Afterlife.Core.Plural.Of(Mod.Files.Count, "file")} · {InboxVm.FormatSize(Mod.TotalSize)}");
     public bool Removable => Mod.Removable;
     public string? Note => Mod.Note;
     public IReadOnlyList<LineVm> Files { get; }
@@ -44,7 +44,7 @@ public sealed partial class DetectedGroupVm : ObservableObject
 public sealed record RemovedBatchVm(RemovedBatch Batch, ICommand Restore)
 {
     public string Label => Batch.Label;
-    public string Detail => $"{Plural.Of(Batch.Pending, "file")} · removed {Batch.RemovedAt.LocalDateTime:g}";
+    public string Detail => I18n.Format($"{Plural.Of(Batch.Pending, "file")} · removed {Batch.RemovedAt.LocalDateTime:g}");
 }
 
 /// <summary>
@@ -60,8 +60,8 @@ public sealed partial class InboxVm : OverlayVm
         _main = main;
     }
 
-    public override string Title => "SCAN MANUAL MODS";
-    public string Hint => "Mods installed outside AFTERLIFE, grouped by name and folder. They stay untouched unless you remove them here. Removing moves the files into the library, so it can always be undone.";
+    public override string Title => I18n.Text("SCAN MANUAL MODS");
+    public string Hint => I18n.Text("Mods installed outside AFTERLIFE, grouped by name and folder. They stay untouched unless you remove them here. Removing moves the files into the library, so it can always be undone.");
     public ObservableCollection<DetectedGroupVm> Groups { get; } = new();
     public ObservableCollection<RemovedBatchVm> Removed { get; } = new();
 
@@ -69,7 +69,7 @@ public sealed partial class InboxVm : OverlayVm
     [ObservableProperty] private bool _isEmpty;
     [ObservableProperty] private bool _hasRemoved;
     [ObservableProperty] private bool _isScanning;
-    [ObservableProperty] private string _scanLine = "> folder scan ready";
+    [ObservableProperty] private string _scanLine = I18n.Text("> folder scan ready");
     [ObservableProperty] private IReadOnlyList<Controls.ScanFolder> _folders = MainViewModel.ScanFoldersOf([]);
 
     public void Update(InstallOverview o)
@@ -86,7 +86,7 @@ public sealed partial class InboxVm : OverlayVm
         foreach (var b in o.RemovedBatches) Removed.Add(new RemovedBatchVm(b, new AsyncRelayCommand(() => _main.RestoreRemovedAsync(b))));
         var mods = o.Detected.Count(d => !d.IsFramework);
         var fw = o.Detected.Count(d => d.IsFramework);
-        Summary = $"{mods} mod{(mods == 1 ? "" : "s")} · {fw} core mod{(fw == 1 ? "" : "s")} · {o.Unmanaged.Count} file{(o.Unmanaged.Count == 1 ? "" : "s")}";
+        Summary = I18n.Format($"{Afterlife.Core.Plural.Of(mods, "mod")} · {Afterlife.Core.Plural.Of(fw, "core mod")} · {Afterlife.Core.Plural.Of(o.Unmanaged.Count, "file")}");
         IsEmpty = o.Detected.Count == 0;
         HasRemoved = Removed.Count > 0;
         Folders = MainViewModel.ScanFoldersOf(o.Unmanaged.Select(u => u.Path));
@@ -102,17 +102,17 @@ public sealed partial class InboxVm : OverlayVm
         {
             // reading the folders and rebuilding the list can hold the window for a moment, which froze the sweep
             // half way; so read first, then play one whole sweep over the fresh counts and end with the result
-            ScanLine = "> reading the game folders …";
+            ScanLine = I18n.Text("> reading the game folders …");
             await _main.RescanAsync();
             IsScanning = false;
             IsScanning = true; // restarts the sweep from the first folder
             foreach (var step in MainViewModel.ScanBuckets.Select(b => b.Label))
             {
-                ScanLine = $"> probing {step} …";
+                ScanLine = I18n.Format($"> probing {step} …");
                 await Task.Delay(170);
             }
             await Task.Delay(250);
-            ScanLine = $"> scan complete · {Summary}";
+            ScanLine = I18n.Format($"> scan complete · {Summary}");
         }
         finally { IsScanning = false; }
     }

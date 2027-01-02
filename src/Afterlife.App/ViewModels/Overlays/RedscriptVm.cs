@@ -67,7 +67,7 @@ public sealed partial class RedscriptVm : OverlayVm
         CloseCommand = new RelayCommand(() => _tcs.TrySetResult(null));
     }
 
-    public override string Title => "REDSCRIPT ERROR";
+    public override string Title => I18n.Text("REDSCRIPT ERROR");
     public string Message { get; }
     public string LogLine { get; }
     /// <summary>The sentence under FROM YOUR LIBRARY (another one when the selected profile is Mods off).</summary>
@@ -80,22 +80,22 @@ public sealed partial class RedscriptVm : OverlayVm
     public Task<IReadOnlyList<string>?> Result => _tcs.Task;
 
     public string LibraryClosing =>
-        "AFTERLIFE only switches the mods off in this profile. Nothing is deleted; you can switch them on again at any time. Apply the changes, then launch the game again.";
+        I18n.Text("AFTERLIFE only switches the mods off in this profile. Nothing is deleted; you can switch them on again at any time. Apply the changes, then launch the game again.");
 
     public string ForeignNote =>
-        "AFTERLIFE did not install these files, so it does not switch them off. Update the mod they came from, or move its folder out of r6\\scripts while the game is closed.";
+        I18n.Text("AFTERLIFE did not install these files, so it does not switch them off. Update the mod they came from, or move its folder out of r6\\scripts while the game is closed.");
 
     public string ForeignHint =>
-        "“Scan manual mods” in the left panel can add these scripts to your library, so AFTERLIFE can switch them off next time.";
+        I18n.Text("“Scan manual mods” in the left panel can add these scripts to your library, so AFTERLIFE can switch them off next time.");
 
     public string AiNote =>
-        "Not sure what to do? Copy this text into an AI chat or a forum post. Nothing is sent anywhere; your user name is removed from the paths.";
+        I18n.Text("Not sure what to do? Copy this text into an AI chat or a forum post. Nothing is sent anywhere; your user name is removed from the paths.");
 
     public int CheckedCount => Library.Count(c => c.CanSwitchOff && c.SwitchOff);
 
-    public string SwitchOffLabel => "SWITCH OFF " + Plural.Of(CheckedCount, "MOD", "MODS");
+    public string SwitchOffLabel => I18n.Text("SWITCH OFF ") + Plural.Of(CheckedCount, "MOD", "MODS");
 
-    public string? SwitchOffTip => CheckedCount == 0 ? "Check the mods to switch off" : null;
+    public string? SwitchOffTip => CheckedCount == 0 ? I18n.Text("Check the mods to switch off") : null;
 
     private void OnCheckedChanged()
     {
@@ -117,7 +117,7 @@ public sealed partial class RedscriptVm : OverlayVm
 
 public sealed class RuntimeReviewVm(Afterlife.Infrastructure.RuntimeReview review, Action copy) : OverlayVm
 {
-    public override string Title => "RED4EXT AND CET LOGS";
+    public override string Title => I18n.Text("RED4EXT AND CET LOGS");
     public string Local { get; } = review.Local;
     public string Preview { get; } = review.Preview;
     public ICommand CopyCommand { get; } = new RelayCommand(copy);

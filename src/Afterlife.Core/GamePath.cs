@@ -32,31 +32,31 @@ public readonly struct GamePath : IEquatable<GamePath>, IComparable<GamePath>
     {
         path = default;
         error = null;
-        if (string.IsNullOrWhiteSpace(raw)) { error = "empty path"; return false; }
+        if (string.IsNullOrWhiteSpace(raw)) { error = I18n.Text("empty path"); return false; }
 
         var s = raw.Replace('\\', '/');
         if (!s.IsNormalized(NormalizationForm.FormC)) s = s.Normalize(NormalizationForm.FormC);
 
-        if (s.StartsWith('/')) { error = "absolute path"; return false; }
-        if (s.Length >= 2 && s[1] == ':') { error = "drive-qualified path"; return false; }
-        if (s.Length > MaxLength) { error = $"path longer than {MaxLength} characters"; return false; }
+        if (s.StartsWith('/')) { error = I18n.Text("absolute path"); return false; }
+        if (s.Length >= 2 && s[1] == ':') { error = I18n.Text("drive-qualified path"); return false; }
+        if (s.Length > MaxLength) { error = I18n.Format($"path longer than {MaxLength} characters"); return false; }
 
         foreach (var seg in s.Split('/'))
         {
-            if (seg.Length == 0) { error = "empty path segment"; return false; }
-            if (seg == "." || seg == "..") { error = "path traversal segment"; return false; }
+            if (seg.Length == 0) { error = I18n.Text("empty path segment"); return false; }
+            if (seg == "." || seg == "..") { error = I18n.Text("path traversal segment"); return false; }
             foreach (var ch in seg)
             {
-                if (ch < 0x20) { error = "control character in path"; return false; }
+                if (ch < 0x20) { error = I18n.Text("control character in path"); return false; }
                 if (InvalidChars.IndexOf(ch) >= 0)
                 {
-                    error = ch == ':' ? "alternate data stream or drive marker" : $"invalid character '{ch}'";
+                    error = ch == ':' ? I18n.Text("alternate data stream or drive marker") : I18n.Format($"invalid character '{ch}'");
                     return false;
                 }
             }
-            if (seg.EndsWith('.') || seg.EndsWith(' ')) { error = "segment ends with dot or space"; return false; }
+            if (seg.EndsWith('.') || seg.EndsWith(' ')) { error = I18n.Text("segment ends with dot or space"); return false; }
             var stem = seg.Split('.')[0].TrimEnd();
-            if (ReservedNames.Contains(stem)) { error = $"reserved Windows name '{stem}'"; return false; }
+            if (ReservedNames.Contains(stem)) { error = I18n.Format($"reserved Windows name '{stem}'"); return false; }
         }
 
         path = new GamePath(s);
@@ -64,7 +64,7 @@ public readonly struct GamePath : IEquatable<GamePath>, IComparable<GamePath>
     }
 
     public static GamePath Parse(string raw) =>
-        TryCreate(raw, out var p, out var e) ? p : throw new ArgumentException($"Invalid game path '{raw}': {e}");
+        TryCreate(raw, out var p, out var e) ? p : throw new ArgumentException(I18n.Format($"Invalid game path '{raw}': {e}"));
 
     public string FileName => Value[(Value.LastIndexOf('/') + 1)..];
 

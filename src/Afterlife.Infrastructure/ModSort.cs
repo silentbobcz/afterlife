@@ -14,11 +14,11 @@ public static class ModSort
 {
     public static string Label(ListSort sort) => sort switch
     {
-        ListSort.Name => "NAME",
-        ListSort.Added => "NEWEST",
-        ListSort.State => "STATE",
-        ListSort.Size => "SIZE",
-        _ => "LOAD ORDER",
+        ListSort.Name => I18n.Text("NAME"),
+        ListSort.Added => I18n.Text("NEWEST"),
+        ListSort.State => I18n.Text("STATE"),
+        ListSort.Size => I18n.Text("SIZE"),
+        _ => I18n.Text("LOAD ORDER"),
     };
 
     public static ListSort Next(ListSort sort) => sort == ListSort.Size ? ListSort.LoadOrder : sort + 1;

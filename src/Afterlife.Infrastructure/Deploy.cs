@@ -19,7 +19,7 @@ public sealed class DeployService
     /// <param name="rescan">false: reuse the last scan of the game folder when only profiles changed (see <see cref="ScanService.CachedScan"/>).</param>
     public PreviewResult Preview(string? profileId = null, PlanDecisions? decisions = null, bool rescan = true)
     {
-        var profile = profileId is null ? SelectedProfile : Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
+        var profile = profileId is null ? SelectedProfile : Store.GetProfile(profileId) ?? throw new InvalidOperationException(I18n.Format($"unknown profile {profileId}"));
         var scan = rescan ? _ctx.Scanner.Scan() : _ctx.Scanner.CachedScan();
         var snapshot = BuildSnapshot(profile, scan);
         return MakePreview(snapshot, scan, decisions, verifyContents: false);
@@ -50,11 +50,11 @@ public sealed class DeployService
     private List<Issue> EnvironmentIssues(string? recoveringId)
     {
         var list = new List<Issue>();
-        if (_env.IsGameRunning()) list.Add(new Issue(IssueKind.GameRunning, Severity.Blocking, "Cyberpunk 2077 is running; close it before changing mods"));
+        if (_env.IsGameRunning()) list.Add(new Issue(IssueKind.GameRunning, Severity.Blocking, I18n.Text("Cyberpunk 2077 is running; close it before changing mods")));
         var unfinished = Store.GetUnfinishedOperation();
         if (unfinished is not null && unfinished.Id != recoveringId)
-            list.Add(new Issue(IssueKind.RecoveryRequired, Severity.Blocking, $"an operation did not finish ({unfinished.Status}); run recovery first"));
-        if (BuildChanged(out var fp)) list.Add(new Issue(IssueKind.BuildChanged, Severity.Warning, $"game updated to {fp?.Display ?? "unknown"}; review before modded launch"));
+            list.Add(new Issue(IssueKind.RecoveryRequired, Severity.Blocking, I18n.Format($"an operation did not finish ({unfinished.Status}); run recovery first")));
+        if (BuildChanged(out var fp)) list.Add(new Issue(IssueKind.BuildChanged, Severity.Warning, I18n.Format($"game updated to {fp?.Display ?? "unknown"}; review before modded launch")));
         return list;
     }
 
@@ -77,7 +77,7 @@ public sealed class DeployService
         using var _ = InstallLock.Acquire(Library, GameRoot);
         progress?.Report(new DeployProgress(DeployPhase.Preparing, 0, 0));
         _ctx.Hashes.Clear(); // a plan that is carried out is built from the disk, not from memory
-        var profile = profileId is null ? SelectedProfile : Store.GetProfile(profileId) ?? throw new InvalidOperationException($"unknown profile {profileId}");
+        var profile = profileId is null ? SelectedProfile : Store.GetProfile(profileId) ?? throw new InvalidOperationException(I18n.Format($"unknown profile {profileId}"));
         var scan = _ctx.Scanner.Scan();
         var preview = MakePreview(BuildSnapshot(profile, scan), scan, decisions);
         ActivityLog.Plan($"apply profile {preview.Snapshot.ProfileId} ({Plural.Of(preview.Snapshot.IncludedPackages.Count, "mod")} included, {preview.Snapshot.ExcludedPackages.Count} held back)", preview.Plan);
@@ -118,9 +118,9 @@ public sealed class DeployService
         {
             if (clock.ElapsedMilliseconds < nextCheck) return null;
             nextCheck = clock.ElapsedMilliseconds + 250;
-            if (_env.IsGameRunning()) return "the game was started during deployment";
+            if (_env.IsGameRunning()) return I18n.Text("the game was started during deployment");
             var fp = _env.Fingerprint(GameRoot);
-            if (fp != fpBefore) return "the game files changed during deployment";
+            if (fp != fpBefore) return I18n.Text("the game files changed during deployment");
             return null;
         });
         return executor.Execute(opId, progress);
@@ -139,8 +139,8 @@ public sealed class DeployService
         foreach (var g in steps.GroupBy(s => ledger.TryGetValue(GamePath.Parse(s.Path).Key, out var le) ? le.Owner : s.Owner ?? "?"))
         {
             var paths = g.Select(s => GamePath.Parse(s.Path)).ToList();
-            var r = _ctx.Removed.Remove(GameRoot, paths, $"Changed files of {names.GetValueOrDefault(g.Key, g.Key)}", keepInGame: true);
-            if (r.Skipped.Count > 0) throw new InvalidOperationException($"{r.Skipped[0]} could not be saved to the library; nothing was changed");
+            var r = _ctx.Removed.Remove(GameRoot, paths, I18n.Format($"Changed files of {names.GetValueOrDefault(g.Key, g.Key)}"), keepInGame: true);
+            if (r.Skipped.Count > 0) throw new InvalidOperationException(I18n.Format($"{r.Skipped[0]} could not be saved to the library; nothing was changed"));
             ActivityLog.Write("removed", $"changed files of {names.GetValueOrDefault(g.Key, g.Key)}: saved {Plural.Of(r.Moved, "file")} to the library (batch {r.BatchId ?? "-"})\n" + string.Join("\n", paths.Select(p => p.Value)));
         }
     }
@@ -150,9 +150,9 @@ public sealed class DeployService
     public (RecoveryOutcome Outcome, ApplyResult Followup) Recover(RecoveryChoice choice, IProgress<DeployProgress>? progress = null)
     {
         using var _ = InstallLock.Acquire(Library, GameRoot);
-        var op = Store.GetUnfinishedOperation() ?? throw new InvalidOperationException("nothing to recover");
+        var op = Store.GetUnfinishedOperation() ?? throw new InvalidOperationException(I18n.Text("nothing to recover"));
         if (_env.IsGameRunning())
-            return (new RecoveryOutcome(op.Id, [], []), new ApplyResult(null, null, "Close Cyberpunk 2077 and try recovery again."));
+            return (new RecoveryOutcome(op.Id, [], []), new ApplyResult(null, null, I18n.Text("Close Cyberpunk 2077 and try recovery again.")));
         var executor = new DeploymentExecutor(Store, Library, GameRoot, _fs);
         var outcome = executor.Recover(op.Id, awaitFollowup: true);
         _ctx.Hashes.Clear();
@@ -172,10 +172,10 @@ public sealed class DeployService
         if (!preview.CanApply)
         {
             var reasons = preview.Plan.Blockers.Concat(preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking)).ToList();
-            var alternative = choice == RecoveryChoice.Finish ? "RETURN TO PREVIOUS" : "FINISH";
+            var alternative = choice == RecoveryChoice.Finish ? I18n.Text("RETURN TO PREVIOUS") : I18n.Text("FINISH");
             return (outcome, new ApplyResult(preview, null,
-                $"Recovery is still pending. Fix the problem and retry, or try {alternative}. " +
-                string.Join(" · ", reasons.Take(3).Select(i => i.Message)) + (reasons.Count > 3 ? $" (+{reasons.Count - 3} more)" : "")));
+                I18n.Format($"Recovery is still pending. Fix the problem and retry, or try {alternative}. ") +
+                string.Join(" · ", reasons.Take(3).Select(i => i.Message)) + (reasons.Count > 3 ? I18n.Format($" (+{reasons.Count - 3} more)") : "")));
         }
         var exec = Run(preview.Snapshot, preview.Plan, progress, recoveringId: op.Id);
         return (outcome, new ApplyResult(preview, exec, exec.Status == OperationStatus.Verified ? "recovered" : exec.Error ?? exec.Status.ToString()));
@@ -204,16 +204,16 @@ public sealed class DeployService
     public RedModResult DeployRedMods(bool force = false)
     {
         var mods = DeployedRedMods();
-        if (mods.Count == 0) return new RedModResult(RedModOutcome.NoRedMods, mods, "no REDmods in the game");
+        if (mods.Count == 0) return new RedModResult(RedModOutcome.NoRedMods, mods, I18n.Text("no REDmods in the game"));
         var tool = GamePath.Parse(RedModTool).ToOsPath(GameRoot);
         if (!_fs.FileExists(tool))
             return new RedModResult(RedModOutcome.ToolMissing, mods,
-                "REDmod is not installed: add the free REDmod DLC (Steam: DLC page, GOG: Galaxy → Manage installation, Epic: add-ons). The game starts without the REDmods.");
+                I18n.Text("REDmod is not installed: add the free REDmod DLC (Steam: DLC page, GOG: Galaxy → Manage installation, Epic: add-ons). The game starts without the REDmods."));
         var ledger = Store.GetLedger().Values.Where(l => l.Path.StartsWith("mods/", StringComparison.OrdinalIgnoreCase)).OrderBy(l => l.Path, StringComparer.OrdinalIgnoreCase);
         var signature = ContentHash.Of(string.Join("\n", mods) + "|" + string.Join("\n", ledger.Select(l => l.Path + ":" + l.Hash)) + "|" + (_env.Fingerprint(GameRoot)?.FileVersion ?? ""));
         var cache = GamePath.Parse("r6/cache/modded").ToOsPath(GameRoot);
         if (!force && Store.GetMeta(RedModSignatureKey) == signature && Directory.Exists(cache))
-            return new RedModResult(RedModOutcome.UpToDate, mods, "REDmods already deployed");
+            return new RedModResult(RedModOutcome.UpToDate, mods, I18n.Text("REDmods already deployed"));
         Directory.CreateDirectory(Library.Staging);
         var list = Path.Combine(Library.Staging, "redmod-load-order.txt");
         File.WriteAllLines(list, mods);
@@ -223,14 +223,14 @@ public sealed class DeployService
         if (code == 0)
         {
             Store.SetMeta(RedModSignatureKey, signature);
-            return new RedModResult(RedModOutcome.Deployed, mods, $"REDmod deployed {Plural.Of(mods.Count, "mod")}");
+            return new RedModResult(RedModOutcome.Deployed, mods, I18n.Format($"REDmod deployed {Plural.Of(mods.Count, "mod")}"));
         }
         Store.SetMeta(RedModSignatureKey, "");
         var logPath = GamePath.Parse(RedModLog).ToOsPath(GameRoot);
         string tail = "";
         try { if (File.Exists(logPath)) tail = string.Join(" ", File.ReadLines(logPath).TakeLast(3)); } catch (IOException) { }
         return new RedModResult(RedModOutcome.Failed, mods,
-            (code is null ? "REDmod did not finish in 15 minutes" : $"REDmod failed (exit code {code})") + (tail.Length == 0 ? "" : ": " + tail));
+            (code is null ? I18n.Text("REDmod did not finish in 15 minutes") : I18n.Format($"REDmod failed (exit code {code})")) + (tail.Length == 0 ? "" : ": " + tail));
     }
 
     public Process LaunchGame(string arguments = "--launcher-skip", bool allowChangedBuild = false)
@@ -238,15 +238,15 @@ public sealed class DeployService
         var issues = EnvironmentIssues();
         if (issues.Any(i => i.Severity == Severity.Blocking)) throw new InvalidOperationException(string.Join("; ", issues.Select(i => i.Message)));
         if (!allowChangedBuild && issues.Any(i => i.Kind == IssueKind.BuildChanged))
-            throw new InvalidOperationException("the game was updated; review and acknowledge the build before a modded launch");
+            throw new InvalidOperationException(I18n.Text("the game was updated; review and acknowledge the build before a modded launch"));
         var last = Store.GetLastGeneration();
         if (last is null || last.ProfileId != SelectedProfile.Id)
-            throw new InvalidOperationException("the selected profile is not deployed yet");
+            throw new InvalidOperationException(I18n.Text("the selected profile is not deployed yet"));
         var exe = GamePath.Parse(WindowsGameEnvironment.ExeRelativePath).ToOsPath(GameRoot);
         _ctx.Scanner.InvalidateScan(); // the game and its mods write settings, logs and caches while it runs
         var psi = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe)! };
         foreach (var a in arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries)) psi.ArgumentList.Add(a);
-        return Process.Start(psi) ?? throw new InvalidOperationException("could not start the game");
+        return Process.Start(psi) ?? throw new InvalidOperationException(I18n.Text("could not start the game"));
     }
 
     public StatusReport Status()

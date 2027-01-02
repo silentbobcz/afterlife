@@ -61,4 +61,4 @@ Manual mods stay in place. A crash with only core mods, inconsistent results or 
 
 More in the [FAQ](../FAQ.md).
 
-Next: [Contents](../USER-GUIDE.md)
+Next: [Languages and translation credits](languages.md)

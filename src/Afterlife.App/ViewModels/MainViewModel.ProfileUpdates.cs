@@ -16,7 +16,7 @@ public sealed partial class MainViewModel
 
     /// <summary>A sentence for the questions before an update, so the answer is given knowing what changes.</summary>
     private string UpdateScopeNote => UpdateProfile() is { } p
-        ? $" If another profile uses the old version too, you choose next which profiles get the new one; without that only {p.Name} changes."
+        ? I18n.Format($" If another profile uses the old version too, you choose next which profiles get the new one; without that only {p.Name} changes.")
         : "";
 
     /// <summary>The package the update leads to, when the library already has it (another profile was updated first).</summary>
@@ -33,7 +33,7 @@ public sealed partial class MainViewModel
 
     /// <summary>"profile CORE 2.50" or "profiles A, B".</summary>
     private static string ProfileNames(IReadOnlyList<string> names) =>
-        names.Count == 0 ? "no profile" : $"{Plural.Word(names.Count, "profile")} {string.Join(", ", names)}";
+        names.Count == 0 ? I18n.Text("no profile") : $"{Plural.Word(names.Count, "profile")} {string.Join(", ", names)}";
 
     /// <summary>
     /// After a profile changed its version of a mod: every older version some profile still uses is offered the newest

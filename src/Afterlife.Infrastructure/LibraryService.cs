@@ -19,7 +19,7 @@ public sealed class LibraryService
     /// <summary>Shown name of a mod in AFTERLIFE; files in the game do not change. Empty = back to the original name.</summary>
     public PackageManifest RenamePackage(string packageId, string? name)
     {
-        var p = Store.GetPackage(packageId) ?? throw new InvalidOperationException($"unknown package {packageId}");
+        var p = Store.GetPackage(packageId) ?? throw new InvalidOperationException(I18n.Format($"unknown package {packageId}"));
         var key = "name.original:" + packageId;
         var original = Store.GetMeta(key) ?? p.ModName;
         var target = string.IsNullOrWhiteSpace(name) ? original : name.Trim();
@@ -89,7 +89,7 @@ public sealed class LibraryService
     {
         var all = others.Append(keepId).ToHashSet(StringComparer.Ordinal);
         if (all.Overlaps(ProtectedFromMerge()))
-            throw new InvalidOperationException("These copies are protected by a version lock, a restore point or Crash Hunter.");
+            throw new InvalidOperationException(I18n.Text("These copies are protected by a version lock, a restore point or Crash Hunter."));
         var keepMod = Store.GetPackage(keepId) is { LayerOfModId: null } keep ? keep.ModId : null;
         Store.InTransaction(() =>
         {
@@ -138,9 +138,9 @@ public sealed class LibraryService
 
     private void Replace(string oldId, string newId, IReadOnlyCollection<string>? profileIds)
     {
-        if (Store.GetPackage(newId) is null) throw new InvalidOperationException($"unknown package {newId}");
+        if (Store.GetPackage(newId) is null) throw new InvalidOperationException(I18n.Format($"unknown package {newId}"));
         var modId = Store.GetPackage(oldId)?.ModId;
-        var only = profileIds?.Select(id => Store.GetProfile(id) ?? throw new InvalidOperationException($"unknown profile {id}")).ToList();
+        var only = profileIds?.Select(id => Store.GetProfile(id) ?? throw new InvalidOperationException(I18n.Format($"unknown profile {id}"))).ToList();
         ActivityLog.Write("update", $"{Store.GetPackage(oldId)?.ModName ?? oldId} [{oldId}] → [{newId}] "
             + (only is null ? "in every profile and collection" : $"only in the {Plural.Word(only.Count, "profile")} {string.Join(", ", only.Select(p => p.Name))}"));
         Store.InTransaction(() =>
@@ -183,7 +183,7 @@ public sealed class LibraryService
     {
         if (RestorePoints.Protects(Store, packageId)) throw new InvalidOperationException(RestorePoints.KeptReason);
         var wanted = Store.GetProfiles().Where(p => p.IsEnabled(packageId)).Select(p => p.Name).ToList();
-        if (wanted.Count > 0) throw new InvalidOperationException($"switch it off first in: {string.Join(", ", wanted)}");
+        if (wanted.Count > 0) throw new InvalidOperationException(I18n.Format($"switch it off first in: {string.Join(", ", wanted)}"));
         string[] ids = [packageId];
         var before = ProfilesHolding(ids);
         foreach (var p in before) Store.SaveProfile(p.WithoutEntry(packageId));
@@ -239,11 +239,11 @@ public sealed class LibraryService
         {
             var deployedId = Store.GetLastGeneration()?.ProfileId;
             target = (deployedId is null ? null : Store.GetProfile(deployedId)) ?? target;
-            if (target.IsSystemModsOff) throw new InvalidOperationException("select the profile these edits belong to, then capture them");
+            if (target.IsSystemModsOff) throw new InvalidOperationException(I18n.Text("select the profile these edits belong to, then capture them"));
         }
         var ledger = Store.GetLedger();
         var byOwner = paths.Select(p => GamePath.Parse(p))
-            .GroupBy(p => ledger.TryGetValue(p.Key, out var le) ? le.Owner : throw new InvalidOperationException($"{p} is not managed"));
+            .GroupBy(p => ledger.TryGetValue(p.Key, out var le) ? le.Owner : throw new InvalidOperationException(I18n.Format($"{p} is not managed")));
         PackageManifest? last = null;
         foreach (var g in byOwner)
         {
@@ -253,7 +253,7 @@ public sealed class LibraryService
             SaveLayerAndRetag(q, layer);
             last = layer;
         }
-        return last ?? throw new InvalidOperationException("nothing to capture");
+        return last ?? throw new InvalidOperationException(I18n.Text("nothing to capture"));
     }
 
     private void SaveLayerAndRetag(ProfileState profile, PackageManifest layer)
@@ -296,7 +296,7 @@ public sealed class LibraryService
             catch (InvalidOperationException ex)
             {
                 // still in the game: it stays switched off everywhere, so the next apply lets it go
-                kept.Add((name, ex.Message.Contains("deployed") ? "still in the game; apply first, then delete" : ex.Message));
+                kept.Add((name, ex.Message));
             }
             catch (IOException ex) { kept.Add((name, ex.Message)); inUse.Add(id); } // its folder is in use: the package stays in the library
         }
@@ -316,7 +316,7 @@ public sealed class LibraryService
             {
                 if (Store.GetPackage(entry.PackageId) is not { } p || !profile.IsLocked(p.ModId)) continue;
                 ids.Remove(entry.PackageId);
-                kept.Add((p.ModName, $"locked in {profile.Name}. Unlock it in VERSION LOCKS before deleting it."));
+                kept.Add((p.ModName, I18n.Format($"locked in {profile.Name}. Unlock it in VERSION LOCKS before deleting it.")));
             }
         return kept;
     }
@@ -370,7 +370,7 @@ public sealed class LibraryService
             // The profile can already point at tomorrow's versions. Remove only from the last verified selection.
             var keep = deployedSnap.IncludedPackages.Where(id => !ids.Contains(id)).ToList();
             if (keep.Count > 0 && (deployedProfile is null || deployedProfile.IsSystemModsOff))
-                return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "apply a profile before deleting from this deployment"))).ToList(), null);
+                return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], I18n.Text("apply a profile before deleting from this deployment")))).ToList(), null);
             var target = deployedProfile is null || deployedProfile.IsSystemModsOff
                 ? ProfileState.CreateModsOff()
                 : deployedProfile with
@@ -400,7 +400,7 @@ public sealed class LibraryService
                     if (Store.GetPackage(item.PackageId!) is { } pkg) lost.UnionWith(pkg.Provides);
                 }
                 if (excluded.Count > 0)
-                    return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "review and apply the pending profile first to avoid removing unrelated mods"))).ToList(), null);
+                    return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], I18n.Text("review and apply the pending profile first to avoid removing unrelated mods")))).ToList(), null);
             }
             // A mod being deleted changed its own files (settings, saves): keep the changed copies in Removed and go on.
             var changed = preview.Plan.Blockers.Where(b => b.Kind == IssueKind.ModifiedManagedFile && b.Path is not null && b.PackageId is not null && ids.Contains(b.PackageId)).ToList();
@@ -416,12 +416,12 @@ public sealed class LibraryService
                 preview = _ctx.Deployer.MakePreview(_ctx.Deployer.BuildSnapshot(target, scan), scan, null);
             }
             if (!preview.CanApply)
-                return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "could not be taken out of the game: " +
+                return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], I18n.Text("could not be taken out of the game: ") +
                     string.Join("; ", preview.Plan.Blockers.Concat(preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking)).Select(i => i.Message))))).ToList(), null);
             // Even a mod whose every file lost a conflict must leave the recorded deployment.
             exec = _ctx.Deployer.Run(preview.Snapshot, preview.Plan, progress);
             if (exec.Status != OperationStatus.Verified)
-                return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], "taking it out of the game did not finish; run recovery"))).ToList(), exec);
+                return new DeleteOutcome([], kept.Concat(ids.Select(id => (names[id], I18n.Text("taking it out of the game did not finish; run recovery")))).ToList(), exec);
         }
         DropFromProfiles();
 
@@ -563,8 +563,8 @@ public sealed class LibraryService
     /// <param name="nexusFileId">The exact file on Nexus when it is known; a link to another mod forgets the old file.</param>
     public PackageManifest LinkToNexus(string packageId, string nexusModId, string? nexusFileId = null)
     {
-        var p = Store.GetPackage(packageId) ?? throw new InvalidOperationException($"unknown package {packageId}");
-        if (nexusModId.Length == 0 || !nexusModId.All(char.IsDigit)) throw new InvalidOperationException("a Nexus mod id is a number, for example 107");
+        var p = Store.GetPackage(packageId) ?? throw new InvalidOperationException(I18n.Format($"unknown package {packageId}"));
+        if (nexusModId.Length == 0 || !nexusModId.All(char.IsDigit)) throw new InvalidOperationException(I18n.Text("a Nexus mod id is a number, for example 107"));
         var fileId = nexusFileId ?? (p.NexusModId == nexusModId ? p.NexusFileId : null);
         var q = p with { NexusModId = nexusModId, NexusFileId = fileId, Origin = p.Origin == PackageOrigin.Captured ? p.Origin : PackageOrigin.Nexus };
         Store.UpdatePackage(q);
@@ -583,7 +583,7 @@ public sealed class LibraryService
     public long PurgeStorage(bool removed, bool downloads, bool temp)
     {
         using var _ = InstallLock.Acquire(Library, GameRoot);
-        if (Store.GetUnfinishedOperation() is not null) throw new InvalidOperationException("finish or undo the interrupted change first");
+        if (Store.GetUnfinishedOperation() is not null) throw new InvalidOperationException(I18n.Text("finish or undo the interrupted change first"));
         long freed = 0;
         if (removed) freed += Removed.PurgeAll();
         if (downloads) freed += Afterlife.Infrastructure.Storage.Empty(Library.Downloads);

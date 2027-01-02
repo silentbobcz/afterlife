@@ -1,0 +1,22 @@
+<ListBox x:Class="Afterlife.App.Views.LanguageList"
+         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+         xmlns:loc="clr-namespace:Afterlife.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+         Style="{StaticResource PlainList}"
+         ItemsSource="{Binding Choices}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+         IsSynchronizedWithCurrentItem="False" AutomationProperties.Name="{loc:Tr t318655cea4}"
+         TextSearch.TextPath="Name" ScrollViewer.VerticalScrollBarVisibility="Auto">
+    <ListBox.ItemContainerStyle>
+        <Style TargetType="ListBoxItem" BasedOn="{StaticResource RowItem}">
+            <Setter Property="BorderBrush" Value="{StaticResource C}" />
+        </Style>
+    </ListBox.ItemContainerStyle>
+    <ListBox.ItemTemplate>
+        <DataTemplate>
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource TranslationBadge}" />
+                <TextBlock Style="{StaticResource Body}" FontSize="15" Language="{Binding Code, ConverterCulture=en-US}"
+                           Text="{Binding Name}" HorizontalAlignment="Left" VerticalAlignment="Center" FlowDirection="LeftToRight" />
+            </DockPanel>
+        </DataTemplate>
+    </ListBox.ItemTemplate>
+</ListBox>

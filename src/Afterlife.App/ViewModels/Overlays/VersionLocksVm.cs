@@ -17,16 +17,16 @@ public sealed partial class VersionLocksVm : OverlayVm
         CloseCommand = new RelayCommand(() => { if (!Saving) _done.TrySetResult(true); });
     }
 
-    public override string Title => "VERSION LOCKS";
+    public override string Title => I18n.Text("VERSION LOCKS");
     public string Profile { get; }
     public Task<bool> Result => _done.Task;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Empty)), NotifyPropertyChangedFor(nameof(CountLabel))]
     private List<LockedVersion> _rows;
     public bool Empty => Rows.Count == 0;
-    public string CountLabel => Rows.Count == 1 ? "1 LOCKED MOD" : $"{Rows.Count} LOCKED MODS";
+    public string CountLabel => Rows.Count == 1 ? I18n.Text("1 LOCKED MOD") : I18n.Format($"{Rows.Count} LOCKED MODS");
     [ObservableProperty] private bool _saving;
     [ObservableProperty] private LockedVersion? _last;
-    [ObservableProperty] private string _message = "To lock a mod, open MOD DETAILS → LOCK VERSION.";
+    [ObservableProperty] private string _message = I18n.Text("To lock a mod, open MOD DETAILS → LOCK VERSION.");
 
     [RelayCommand]
     private Task Unlock(LockedVersion row) => Change(row, false);
@@ -42,7 +42,7 @@ public sealed partial class VersionLocksVm : OverlayVm
         {
             Rows = await _change(row, locked);
             Last = locked ? null : row;
-            Message = $"{row.Name} {(locked ? "locked again" : "unlocked")}.";
+            Message = $"{row.Name} {(locked ? I18n.Text("locked again") : I18n.Text("unlocked"))}.";
         }
         catch (InvalidOperationException ex) { Message = ex.Message; }
         finally { Saving = false; }

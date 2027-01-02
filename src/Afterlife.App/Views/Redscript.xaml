@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:loc="clr-namespace:Afterlife.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:Afterlife.App.ViewModels">
     <!-- REDSCRIPT ERROR: the mods the game's script log names (MainViewModel.Redscript.cs). Cards as in "Files changed
          outside AFTERLIFE", the text to copy as in EXPORT LIST, the footer as in a confirmation. -->
@@ -26,10 +26,10 @@
                     </ItemsControl>
                     <TextBlock Margin="0,4,0,0" Style="{StaticResource Meta}" Text="{Binding Note}" Visibility="{Binding Note, Converter={StaticResource NullToVis}}" />
                 </StackPanel>
-                <CheckBox Grid.Column="1" Margin="12,2,0,0" VerticalAlignment="Top" Style="{StaticResource PlainCheck}" Content="Switch off"
+                <CheckBox Grid.Column="1" Margin="12,2,0,0" VerticalAlignment="Top" Style="{StaticResource PlainCheck}" Content="{loc:Tr t73b18d522c}"
                           IsChecked="{Binding SwitchOff}" IsEnabled="{Binding CanSwitchOff}"
                           Visibility="{Binding IsLibrary, Converter={StaticResource BoolToVis}}" />
-                <Button Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top" Style="{StaticResource LinkButton}" Command="{Binding OpenFolderCommand}" Content="Open folder"
+                <Button Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top" Style="{StaticResource LinkButton}" Command="{Binding OpenFolderCommand}" Content="{loc:Tr t6a9084025c}"
                         Visibility="{Binding OpenFolderCommand, Converter={StaticResource NullToVis}}" />
             </Grid>
         </Border>
@@ -38,18 +38,18 @@
     <DataTemplate DataType="{x:Type vm:RuntimeReviewVm}">
         <StackPanel Width="640">
             <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap"
-                       Text="A matching path identifies the mod that supplied the file. Check its dependencies and reproduce the problem before attributing a crash." />
-            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Text="LOCAL EVIDENCE" />
+                       Text="{loc:Tr t8ff5d89c60}" />
+            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Text="{loc:Tr t65b8ae9d53}" />
             <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding Local, Mode=OneWay}" Height="152"
-                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Local evidence" />
-            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Text="CLIPBOARD PREVIEW" />
+                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{loc:Tr t529a5f7bd2}" />
+            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Text="{loc:Tr t96abb5bcee}" />
             <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding Preview, Mode=OneWay}" Height="154"
-                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Clipboard preview" />
+                     IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{loc:Tr tdfa294786b}" />
             <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" TextWrapping="Wrap"
-                       Text="Only the preview is copied. It omits paths, raw log text and custom names. Nothing is sent." />
+                       Text="{loc:Tr te82f9e05e7}" />
             <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CloseCommand}" Content="Close" Margin="0,0,18,0" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding CopyCommand}" Content="COPY SUMMARY" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CloseCommand}" Content="{loc:Tr t7d9eb7acb1}" Margin="0,0,18,0" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding CopyCommand}" Content="{loc:Tr t3ad9aabab4}" />
             </StackPanel>
         </StackPanel>
     </DataTemplate>
@@ -63,14 +63,14 @@
                 <StackPanel>
                     <!-- FROM YOUR LIBRARY -->
                     <StackPanel Visibility="{Binding HasLibrary, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Margin="0,16,0,4" Style="{StaticResource MonoLabel}" Text="FROM YOUR LIBRARY" />
+                        <TextBlock Margin="0,16,0,4" Style="{StaticResource MonoLabel}" Text="{loc:Tr t87cc0053ea}" />
                         <TextBlock Style="{StaticResource Meta}" Text="{Binding LibraryNote}" />
                         <ItemsControl ItemsSource="{Binding Library}" ItemTemplate="{StaticResource RedscriptCard}" Focusable="False" />
                         <TextBlock Margin="0,14,0,0" Style="{StaticResource Meta}" Text="{Binding LibraryClosing}" />
                     </StackPanel>
                     <!-- NOT IN YOUR LIBRARY -->
                     <StackPanel Visibility="{Binding HasForeign, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Margin="0,16,0,4" Style="{StaticResource MonoLabel}" Text="NOT IN YOUR LIBRARY" />
+                        <TextBlock Margin="0,16,0,4" Style="{StaticResource MonoLabel}" Text="{loc:Tr t68b390f357}" />
                         <TextBlock Style="{StaticResource Meta}" Text="{Binding ForeignNote}" />
                         <ItemsControl ItemsSource="{Binding Foreign}" ItemTemplate="{StaticResource RedscriptCard}" Focusable="False" />
                         <TextBlock Margin="0,8,0,0" Style="{StaticResource Meta}" Text="{Binding ForeignHint}" />
@@ -78,20 +78,20 @@
                 </StackPanel>
             </ScrollViewer>
             <!-- ASK AN AI: read only; COPY puts it on the clipboard, nothing is sent -->
-            <TextBlock Margin="0,16,0,4" Style="{StaticResource MonoLabel}" Text="ASK AN AI" />
+            <TextBlock Margin="0,16,0,4" Style="{StaticResource MonoLabel}" Text="{loc:Tr t709702efb3}" />
             <TextBlock Style="{StaticResource Meta}" Text="{Binding AiNote}" />
             <TextBox Margin="0,8,0,0" Style="{StaticResource DarkTextBox}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Text="{Binding AiPrompt, Mode=OneWay}"
                      IsReadOnly="True" Height="160" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AcceptsReturn="True"
-                     AutomationProperties.Name="Text for an AI chat" />
-            <Button Margin="0,12,0,0" HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}" Command="{Binding CopyCommand}" Content="COPY" />
+                     AutomationProperties.Name="{loc:Tr t33c0cf8159}" />
+            <Button Margin="0,12,0,0" HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}" Command="{Binding CopyCommand}" Content="{loc:Tr tdc26bc50ab}" />
             <!-- footer: SWITCH OFF n MODS when the library has culprits, otherwise only CLOSE -->
             <StackPanel Margin="0,20,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CloseCommand}" Content="Close" Margin="0,0,18,0"
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CloseCommand}" Content="{loc:Tr t7d9eb7acb1}" Margin="0,0,18,0"
                         Visibility="{Binding HasLibrary, Converter={StaticResource BoolToVis}}" />
                 <Button Style="{StaticResource PrimaryButton}" Command="{Binding SwitchOffCommand}" Content="{Binding SwitchOffLabel}" MinWidth="150"
                         ToolTip="{Binding SwitchOffTip}" ToolTipService.ShowOnDisabled="True"
                         Visibility="{Binding HasLibrary, Converter={StaticResource BoolToVis}}" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding CloseCommand}" Content="CLOSE" MinWidth="150"
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding CloseCommand}" Content="{loc:Tr tf13a1ed0cf}" MinWidth="150"
                         Visibility="{Binding HasLibrary, Converter={StaticResource InverseBoolToVis}}" />
             </StackPanel>
         </StackPanel>

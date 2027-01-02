@@ -31,7 +31,7 @@ public static class NexusKeyStore
 
     public static void Save(string key)
     {
-        if (AppEdition.Offline) throw new InvalidOperationException("AFTERLIFE Offline does not use a Nexus Mods API key");
+        if (AppEdition.Offline) throw new InvalidOperationException(I18n.Text("AFTERLIFE Offline does not use a Nexus Mods API key"));
         Directory.CreateDirectory(AppSettings.SettingsDirectory);
         var data = ProtectedData.Protect(Encoding.UTF8.GetBytes(key.Trim()), Entropy, DataProtectionScope.CurrentUser);
         var tmp = FilePath + ".tmp";

@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
         });
         if (changed.Count == 0)
         {
-            batch.Notes.Add($"{newer.ModName} {newer.Version} in the library. No profile changed.");
+            batch.Notes.Add(I18n.Format($"{newer.ModName} {newer.Version} in the library. No profile changed."));
             return;
         }
         var layout = _layout.IsNew(older.PackageId) ? _layout.AddNew([newer.PackageId]) : _layout;
@@ -31,7 +31,7 @@ public sealed partial class MainViewModel
             layout = layout.Assign([newer.PackageId], cat);
         if (!ReferenceEquals(layout, _layout)) await SaveLayoutAsync(layout);
         var label = $"{older.ModName} {older.Version}";
-        batch.Changes.Add((older.PackageId, $"{label} → {newer.Version} in {string.Join(", ", changed.Select(p => p.Name))}",
+        batch.Changes.Add((older.PackageId, I18n.Format($"{label} → {newer.Version} in {string.Join(", ", changed.Select(p => p.Name))}"),
             label, changed.Select(p => p.Id).ToList()));
         await RefreshAsync();
     }
@@ -53,8 +53,8 @@ public sealed partial class MainViewModel
                 lines.AddRange(NoticeLines);
             }
             lines.Insert(0, !batch.Changes.Any(r => r.Changed.Contains(current.Status.Selected.Id))
-                ? "Other profiles updated. The selected profile was left alone."
-                : current.PendingChanges > 0 || current.MembershipChanged || !deployed ? "Profile updated. Apply when ready." : "Profile updated.");
+                ? I18n.Text("Other profiles updated. The selected profile was left alone.")
+                : current.PendingChanges > 0 || current.MembershipChanged || !deployed ? I18n.Text("Profile updated. Apply when ready.") : I18n.Text("Profile updated."));
             var inGame = current.Mods.Where(m => m.InGame).Select(m => m.Package.PackageId).ToHashSet();
             var oldIds = batch.Changes.Select(r => r.OldId).Distinct().ToList();
             var drop = await SurplusVersionsAsync(oldIds, inGame);
@@ -62,12 +62,12 @@ public sealed partial class MainViewModel
             {
                 var r = await _host.RunAsync(c => c.DeleteFromLibrary(drop));
                 await RefreshAsync();
-                if (r.Deleted.Count > 0) lines.Add($"{r.Deleted.Count} unused versions beyond the last {OldVersions.KeptBack} removed.");
-                lines.AddRange(r.Kept.Select(k => $"{k.Name}: old version kept ({k.Reason})"));
+                if (r.Deleted.Count > 0) lines.Add(I18n.Format($"{r.Deleted.Count} unused versions beyond the last {OldVersions.KeptBack} removed."));
+                lines.AddRange(r.Kept.Select(k => I18n.Format($"{k.Name}: old version kept ({k.Reason})")));
             }
         }
         lines.InsertRange(Math.Min(lines.Count, 1), batch.Notes);
-        if (lines.Count > 12) lines.Insert(0, "Full report in the activity log.");
+        if (lines.Count > 12) lines.Insert(0, I18n.Text("Full report in the activity log."));
         if (lines.Count > 0) SayLines(lines, warning ? Tone.Warn : batch.Changes.Count == 0 ? Tone.Info : Tone.Ok);
     }
 }

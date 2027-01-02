@@ -2,6 +2,10 @@
 
 A short tour under the hood, for the curious and for contributors.
 
+## Languages
+
+The first-run picker and Settings share a local [language catalog](../tools/Review/README.md). XAML resolves stable IDs with `TrExtension`. C# uses `I18n.Text` or `I18n.Format` before inserting user data. `AppSettings.StartupLanguage` recognizes existing and portable installs. [Translator guide](guide/languages.md).
+
 ## Three places
 
 | Place | What lives there | Who writes it |

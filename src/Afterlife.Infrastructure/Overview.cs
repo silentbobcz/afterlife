@@ -65,9 +65,9 @@ public sealed record CoreModStatus(string Capability, string Name, string? Versi
     public string SourceLabel => Source switch
     {
         CoreSource.InGame => "AFTERLIFE",
-        CoreSource.Library => "LIBRARY",
-        CoreSource.Manual => "MANUAL",
-        _ => Optional ? "OPTIONAL" : "MISSING",
+        CoreSource.Library => I18n.Text("LIBRARY"),
+        CoreSource.Manual => I18n.Text("MANUAL"),
+        _ => Optional ? I18n.Text("OPTIONAL") : I18n.Text("MISSING"),
     };
 }
 
@@ -258,7 +258,7 @@ public static partial class OverviewBuilder
             var other = stillOn.FirstOrDefault(m => m.Package.PackageId != id
                 && (m.Requirements.Any(r => r.ProviderPackageId == id)
                     || (nexusId is not null && m.RequirementLinks.Any(r => !r.External && r.ModId == nexusId))));
-            var why = other is not null ? $"also needed by {other.Package.ModName}" : "another mod still needs it";
+            var why = other is not null ? I18n.Format($"also needed by {other.Package.ModName}") : I18n.Text("another mod still needs it");
             result.Add(new InactiveRequirement(id, c.Package.ModName, by, why));
         }
         return result;
@@ -389,36 +389,36 @@ public static partial class OverviewBuilder
     {
         // Priority: safety blockers → outside change awaiting decision → pending operation → normal state.
         if (issues.FirstOrDefault(i => i.Kind == IssueKind.MissingPackage && i.PackageId == p.PackageId) is { } damaged)
-            return (ModState.HeldBack, "× LIBRARY DAMAGED", Tone.Block, damaged.Message);
+            return (ModState.HeldBack, I18n.Text("× LIBRARY DAMAGED"), Tone.Block, damaged.Message);
         if (wanted && issues.Any(i => i.Kind == IssueKind.MissingRequirement && i.Severity == Severity.Blocking))
-            return (ModState.MissingRequirement, "× MISSING REQUIREMENT", Tone.Block, "Wanted in this profile, but held back until its requirement is available.");
+            return (ModState.MissingRequirement, I18n.Text("× MISSING REQUIREMENT"), Tone.Block, I18n.Text("Wanted in this profile, but held back until its requirement is available."));
         var foreign = issues.Where(i => i.Kind == IssueKind.ForeignFileAtTarget && i.Path is not null).Select(i => i.Path!).Distinct().ToList();
         if (foreign.Count > 0)
-            return (ModState.FileInTheWay, "× FILE IN THE WAY", Tone.Block,
-                $"{Plural.Of(foreign.Count, "file")} at this mod's paths {Plural.Word(foreign.Count, "is", "are")} already in the game and {Plural.Word(foreign.Count, "was", "were")} not written by AFTERLIFE "
-                + $"(for example left from a manual install): {string.Join(", ", foreign.Take(3))}{(foreign.Count > 3 ? $" +{foreign.Count - 3} more" : "")}. "
-                + "Nothing was overwritten. REPLACE moves them aside (restorable in Scan manual mods); DISCARD IMPORT keeps them and drops this mod.");
+            return (ModState.FileInTheWay, I18n.Text("× FILE IN THE WAY"), Tone.Block,
+                I18n.Format($"{Plural.Of(foreign.Count, "file")} at this mod's paths {Plural.Word(foreign.Count, "is", "are")} already in the game and {Plural.Word(foreign.Count, "was", "were")} not written by AFTERLIFE ")
+                + I18n.Format($"(for example left from a manual install): {string.Join(", ", foreign.Take(3))}{(foreign.Count > 3 ? I18n.Format($" +{foreign.Count - 3} more") : "")}. ")
+                + I18n.Text("Nothing was overwritten. REPLACE moves them aside (restorable in Scan manual mods); DISCARD IMPORT keeps them and drops this mod."));
         if (issues.Any(i => i.Kind == IssueKind.ModifiedManagedFile))
-            return (ModState.ChangedOutside, "! CHANGED OUTSIDE", Tone.Warn, "Some of this mod's files were changed outside AFTERLIFE. They stay as they are; when the mod is updated or switched off, APPLY asks whether to keep or discard them, and a copy goes to the library.");
+            return (ModState.ChangedOutside, I18n.Text("! CHANGED OUTSIDE"), Tone.Warn, I18n.Text("Some of this mod's files were changed outside AFTERLIFE. They stay as they are; when the mod is updated or switched off, APPLY asks whether to keep or discard them, and a copy goes to the library."));
         if (wanted && issues.Any(i => i.Kind == IssueKind.FileConflict))
-            return (ModState.Conflict, "! CONFLICT · DECIDE", Tone.Warn, "Another mod provides the same file. Choose which one wins on the Conflicts tab.");
+            return (ModState.Conflict, I18n.Text("! CONFLICT · DECIDE"), Tone.Warn, I18n.Text("Another mod provides the same file. Choose which one wins on the Conflicts tab."));
         if (wanted && !included && p.LayerOfModId is not null)
-            return (ModState.UserLayerInactive, "– WAITING FOR MOD", Tone.Neutral, "Your captured edits apply only while their mod is enabled.");
+            return (ModState.UserLayerInactive, I18n.Text("– WAITING FOR MOD"), Tone.Neutral, I18n.Text("Your captured edits apply only while their mod is enabled."));
         if (wanted && !included)
-            return (ModState.HeldBack, "! HELD BACK", Tone.Warn, "Wanted in this profile, but not deployable right now.");
+            return (ModState.HeldBack, I18n.Text("! HELD BACK"), Tone.Warn, I18n.Text("Wanted in this profile, but not deployable right now."));
         if (wanted && noOwnFiles is not null)
-            return (ModState.NoOwnFiles, "– NO FILES OF ITS OWN", Tone.Neutral, noOwnFiles);
+            return (ModState.NoOwnFiles, I18n.Text("– NO FILES OF ITS OWN"), Tone.Neutral, noOwnFiles);
         if (wanted && included && !inGame && steps.Count > 0)
-            return (ModState.PendingAdd, "+ PENDING · APPLY", Tone.Info, "Will be added to the game when you apply.");
+            return (ModState.PendingAdd, I18n.Text("+ PENDING · APPLY"), Tone.Info, I18n.Text("Will be added to the game when you apply."));
         if (wanted && included && steps.Count > 0)
-            return (ModState.PendingUpdate, "↻ PENDING · APPLY", Tone.Info, "Changes for this mod are ready; apply to update the game.");
+            return (ModState.PendingUpdate, I18n.Text("↻ PENDING · APPLY"), Tone.Info, I18n.Text("Changes for this mod are ready; apply to update the game."));
         if (!wanted && inGame && !ownsNothing)
-            return (ModState.PendingRemoval, "− PENDING REMOVAL", Tone.Info, modsOff
-                ? "Mods off removes every managed file when you apply."
-                : "Will be removed from the game when you apply.");
+            return (ModState.PendingRemoval, I18n.Text("− PENDING REMOVAL"), Tone.Info, modsOff
+                ? I18n.Text("Mods off removes every managed file when you apply.")
+                : I18n.Text("Will be removed from the game when you apply."));
         if (wanted && included)
-            return (ModState.Deployed, "✓ DEPLOYED", Tone.Ok, "In the game and verified after the last apply.");
-        return (ModState.Off, "– OFF", Tone.Neutral, "In the library, not in this profile.");
+            return (ModState.Deployed, I18n.Text("✓ DEPLOYED"), Tone.Ok, I18n.Text("In the game and verified after the last apply."));
+        return (ModState.Off, I18n.Text("– OFF"), Tone.Neutral, I18n.Text("In the library, not in this profile."));
     }
 
     private static List<RequirementStatus> Requirements(PackageManifest p, ProfileState profile, Lookup lookup,
@@ -446,8 +446,8 @@ public static partial class OverviewBuilder
                 s = new(r.Capability, name, "not in library", Tone.Block, null, true);
             var nexusId = FrameworkCatalog.Find(r.Capability)?.NexusModId;
             var onPage = nexusId is not null && page is not null && page.Requirements.Any(x => x.ModId == nexusId);
-            var source = r.Origin switch { "nexus" => "Nexus page", "content" => "scripts", _ => "files" };
-            if (onPage && source != "Nexus page") source += " · Nexus page";
+            var source = r.Origin switch { "nexus" => I18n.Text("Nexus page"), "content" => I18n.Text("scripts"), _ => I18n.Text("files") };
+            if (onPage && source != I18n.Text("Nexus page")) source += I18n.Text(" · Nexus page");
             list.Add(s with { Source = source, NexusUrl = nexusId is null ? null : $"https://www.nexusmods.com/{NxmLink.Cyberpunk}/mods/{nexusId}" });
         }
         return list;
@@ -480,7 +480,7 @@ public static partial class OverviewBuilder
             var deployed = byId.Values.FirstOrDefault(p => p.Provides.Contains(contract.Capability) && ledgerOwners.ContainsKey(p.PackageId));
             if (deployed is not null) list.Add(new FrameworkStatus(name, deployed.Version, Tone.Ok));
             else if (external.Contains(contract.Capability))
-                list.Add(new FrameworkStatus(name, externalVersions.TryGetValue(contract.Capability, out var v) && v is not null ? $"{v} · manual" : "manual", Tone.Neutral));
+                list.Add(new FrameworkStatus(name, externalVersions.TryGetValue(contract.Capability, out var v) && v is not null ? I18n.Format($"{v} · manual") : "manual", Tone.Neutral));
         }
         return list;
     }
@@ -538,32 +538,32 @@ public static partial class OverviewBuilder
 
     private static (bool, string) LaunchState(StatusReport status, PreviewResult preview, bool membershipChanged)
     {
-        if (status.Unfinished is not null) return (false, "finish recovery first");
-        if (preview.EnvironmentIssues.Any(i => i.Kind == IssueKind.GameRunning)) return (false, "the game is already running");
-        if (status.Fingerprint is null) return (false, "game executable not found");
-        if (status.LastGeneration?.ProfileId != status.Selected.Id) return (false, "apply this profile first");
-        if (!preview.Plan.IsNoop || membershipChanged) return (false, "apply pending changes first");
-        if (status.BuildChanged) return (false, "game updated · review before modded launch");
-        return (true, status.Selected.IsSystemModsOff ? "vanilla game, no managed mods" : $"{status.Selected.Name} is in the game");
+        if (status.Unfinished is not null) return (false, I18n.Text("finish recovery first"));
+        if (preview.EnvironmentIssues.Any(i => i.Kind == IssueKind.GameRunning)) return (false, I18n.Text("the game is already running"));
+        if (status.Fingerprint is null) return (false, I18n.Text("game executable not found"));
+        if (status.LastGeneration?.ProfileId != status.Selected.Id) return (false, I18n.Text("apply this profile first"));
+        if (!preview.Plan.IsNoop || membershipChanged) return (false, I18n.Text("apply pending changes first"));
+        if (status.BuildChanged) return (false, I18n.Text("game updated · review before modded launch"));
+        return (true, status.Selected.IsSystemModsOff ? I18n.Text("vanilla game, no managed mods") : I18n.Format($"{status.Selected.Name} is in the game"));
     }
 
     public static string Summary(Plan plan, DeploymentSnapshot? snapshot = null)
     {
-        if (plan.IsNoop) return "Game matches this profile";
+        if (plan.IsNoop) return I18n.Text("Game matches this profile");
         var add = plan.Steps.Count(s => s.Kind == StepKind.Add);
         var rep = plan.Steps.Count(s => s.Kind == StepKind.Replace);
         var rem = plan.Steps.Count(s => s.Kind == StepKind.Remove);
         var meta = plan.Steps.Count(s => s.Kind is StepKind.Forget or StepKind.Retag);
         var parts = new List<string>();
-        if (add > 0) parts.Add($"{add} add");
-        if (rep > 0) parts.Add($"{rep} replace");
-        if (rem > 0) parts.Add($"{rem} remove");
-        if (meta > 0 && parts.Count == 0) parts.Add($"{meta} bookkeeping");
+        if (add > 0) parts.Add(I18n.Format($"{add} add"));
+        if (rep > 0) parts.Add(I18n.Format($"{rep} replace"));
+        if (rem > 0) parts.Add(I18n.Format($"{rem} remove"));
+        if (meta > 0 && parts.Count == 0) parts.Add(I18n.Format($"{meta} bookkeeping"));
         // files of mods held back (their framework is off) are removed too; say so, or the removes look like too much
         var heldBack = snapshot is null ? 0 : snapshot.Issues.Count(i => i.Kind == IssueKind.MissingRequirement && i.Severity == Severity.Blocking
             && plan.Steps.Any(s => s.Kind == StepKind.Remove && s.Owner == i.PackageId));
-        if (heldBack > 0) parts.Add($"{heldBack} mod{(heldBack == 1 ? "" : "s")} held back");
-        return $"{plan.Steps.Count} file change{(plan.Steps.Count == 1 ? "" : "s")} ready: {string.Join(" · ", parts)}";
+        if (heldBack > 0) parts.Add(I18n.Format($"{Afterlife.Core.Plural.Of(heldBack, "mod")} held back"));
+        return I18n.Format($"{Afterlife.Core.Plural.Of(plan.Steps.Count, "file change")} ready: {string.Join(" · ", parts)}");
     }
 
     /// <summary>
@@ -583,10 +583,10 @@ public static partial class OverviewBuilder
             var rep = g.Count(s => s.Kind == StepKind.Replace);
             var rem = g.Count(s => s.Kind == StepKind.Remove);
             string why;
-            if (id == "afterlife") why = "archive order (modlist.txt)";
-            else if (held.TryGetValue(id, out var issue)) why = $"held back · {issue.Message}";
-            else if (included.Contains(id)) why = add > 0 && rem == 0 && rep == 0 ? "switched on" : rep > 0 ? "new content" : "in profile";
-            else why = nameOf(id) is null ? "no longer in the library" : "switched off";
+            if (id == "afterlife") why = I18n.Text("archive order (modlist.txt)");
+            else if (held.TryGetValue(id, out var issue)) why = I18n.Format($"held back · {issue.Message}");
+            else if (included.Contains(id)) why = add > 0 && rem == 0 && rep == 0 ? I18n.Text("switched on") : rep > 0 ? I18n.Text("new content") : I18n.Text("in profile");
+            else why = nameOf(id) is null ? I18n.Text("no longer in the library") : I18n.Text("switched off");
             list.Add(new PlanGroup(id, nameOf(id) ?? id, add, rep, rem, why));
         }
         return list.OrderByDescending(x => x.Remove + x.Replace + x.Add).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -596,5 +596,5 @@ public static partial class OverviewBuilder
 /// <summary>One mod in the plan with its counts and the reason for the changes.</summary>
 public sealed record PlanGroup(string PackageId, string Name, int Add, int Replace, int Remove, string Why)
 {
-    public string Counts => string.Join(" · ", new[] { Add > 0 ? $"{Add} add" : null, Replace > 0 ? $"{Replace} replace" : null, Remove > 0 ? $"{Remove} remove" : null }.Where(x => x is not null));
+    public string Counts => string.Join(" · ", new[] { Add > 0 ? I18n.Format($"{Add} add") : null, Replace > 0 ? I18n.Format($"{Replace} replace") : null, Remove > 0 ? I18n.Format($"{Remove} remove") : null }.Where(x => x is not null));
 }

@@ -18,11 +18,11 @@ public sealed partial class MainViewModel
 
     private void StopFailedImport(CollectionProgressVm progress, CollectionItem item)
     {
-        if (progress.Item(item.Key) is { } row) { row.Status = "not imported"; row.Tone = Tone.Block; }
+        if (progress.Item(item.Key) is { } row) { row.Status = I18n.Text("not imported"); row.Tone = Tone.Block; }
         progress.Failed++;
         progress.IsRunning = false;
         progress.Current = null;
-        progress.StatusText = $"{item.Name}: import failed or was cancelled. Resume retries the saved archive if available.";
+        progress.StatusText = I18n.Format($"{item.Name}: import failed or was cancelled. Resume retries the saved archive if available.");
         Say(progress.StatusText, Tone.Warn);
     }
 

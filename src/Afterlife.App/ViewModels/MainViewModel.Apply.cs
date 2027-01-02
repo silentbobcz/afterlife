@@ -27,28 +27,28 @@ public sealed partial class MainViewModel
         added -= swapped;
         removed -= Math.Min(swapped, removed);
         var lines = new List<string>();
-        if (swapped > 0) lines.Add($"↻ {Plural.Of(swapped, "mod")} in another version");
-        if (added > 0) lines.Add($"+ {Plural.Of(added, "mod")} into the game");
-        if (removed > 0) lines.Add($"− {Plural.Of(removed, "mod")} out of the game");
+        if (swapped > 0) lines.Add(I18n.Format($"↻ {Plural.Of(swapped, "mod")} in another version"));
+        if (added > 0) lines.Add(I18n.Format($"+ {Plural.Of(added, "mod")} into the game"));
+        if (removed > 0) lines.Add(I18n.Format($"− {Plural.Of(removed, "mod")} out of the game"));
         // mods held back because a framework they need is off lose their files too; name the reason
         var heldBack = _overview.Preview.Snapshot.Issues
             .Where(i => i.Kind == IssueKind.MissingRequirement && i.Severity == Severity.Blocking && i.PackageId is not null
                         && _overview.Preview.Plan.Steps.Any(s => s.Kind == StepKind.Remove && s.Owner == i.PackageId))
             .GroupBy(i => i.Capability ?? "?").ToList();
         foreach (var g in heldBack)
-            lines.Add($"− {Plural.Of(g.Count(), "mod")} held back: {Capabilities.DisplayName(g.Key)} is off, so their files leave the game too");
-        if (_overview.OrderIsCustom) lines.Add("load order from the list (modlist.txt)");
+            lines.Add(I18n.Format($"− {Plural.Of(g.Count(), "mod")} held back: {Capabilities.DisplayName(g.Key)} is off, so their files leave the game too"));
+        if (_overview.OrderIsCustom) lines.Add(I18n.Text("load order from the list (modlist.txt)"));
         lines.AddRange(TwinWarnings()); // two versions of one mod would go into the game
-        foreach (var n in LeavingCore().Select(c => c.Name)) lines.Add($"{n}: files it made itself (logs, settings) go to the library, restorable");
+        foreach (var n in LeavingCore().Select(c => c.Name)) lines.Add(I18n.Format($"{n}: files it made itself (logs, settings) go to the library, restorable"));
         var msg = IsModsOff
-            ? "Every mod AFTERLIFE put in the game will be taken out. Manually installed mods stay."
-            : $"Load {name} to the deck? Only files AFTERLIFE knows are written; every file is verified afterwards.";
+            ? I18n.Text("Every mod AFTERLIFE put in the game will be taken out. Manually installed mods stay.")
+            : I18n.Format($"Load {name} to the deck? Only files AFTERLIFE knows are written; every file is verified afterwards.");
         lines.AddRange(_overview.ReviewLines.Skip(1));
         var compare = _overview.Mods.FirstOrDefault(m => m.Wanted && m.Patch.Support != GameSupport.Supported
             && _modRows?.VersionsOf(m.Package.ModId).Count > 1 && !_overview.Status.Selected.IsLocked(m.Package.ModId));
-        var dialog = new ConfirmVm(IsModsOff ? "SWITCH THE GAME TO MODS OFF?" : $"LOAD {name.ToUpperInvariant()} TO THE DECK?",
-            msg + " " + GameDetails, IsModsOff ? "MODS OFF" : "LOAD TO DECK", lines: lines, linesTitle: "CHANGES AND FILE CHECKS")
-            { CancelLabel = compare is null ? "Cancel" : "Compare files", AbortLabel = compare is null ? null : "Cancel" };
+        var dialog = new ConfirmVm(IsModsOff ? I18n.Text("SWITCH THE GAME TO MODS OFF?") : I18n.Format($"LOAD {name.ToUpperInvariant()} TO THE DECK?"),
+            msg + " " + GameDetails, IsModsOff ? I18n.Text("MODS OFF") : I18n.Text("LOAD TO DECK"), lines: lines, linesTitle: I18n.Text("CHANGES AND FILE CHECKS"))
+            { CancelLabel = compare is null ? I18n.Text("Cancel") : I18n.Text("Compare files"), AbortLabel = compare is null ? null : I18n.Text("Cancel") };
         if (!await AskAsync(dialog))
         {
             if (!dialog.Aborted && compare != null && Mods.FirstOrDefault(m => m.PackageId == compare.Package.PackageId) is { } row)
@@ -85,9 +85,9 @@ public sealed partial class MainViewModel
             try
             {
                 var r = await _host.RunAsync(c => c.CleanLeftovers(cap));
-                if (r is { Moved: > 0 }) lines.Add($"{Capabilities.DisplayName(cap)}: moved {Plural.Of(r.Moved, "file")} it made itself to the library (restore in Scan manual mods).");
+                if (r is { Moved: > 0 }) lines.Add(I18n.Format($"{Capabilities.DisplayName(cap)}: moved {Plural.Of(r.Moved, "file")} it made itself to the library (restore in Scan manual mods)."));
             }
-            catch (Exception ex) when (IsExpected(ex)) { lines.Add($"{Capabilities.DisplayName(cap)}: its own files stayed in the game ({ex.Message})."); }
+            catch (Exception ex) when (IsExpected(ex)) { lines.Add(I18n.Format($"{Capabilities.DisplayName(cap)}: its own files stayed in the game ({ex.Message}).")); }
         }
         return lines;
     }
@@ -98,7 +98,7 @@ public sealed partial class MainViewModel
         IsOperating = true;
         CanApply = false;
         CanLaunch = false;
-        BeginBreach($"WRITING · {SelectedProfile?.Name}", _overview?.PendingChanges ?? 0);
+        BeginBreach(I18n.Format($"WRITING · {SelectedProfile?.Name}"), _overview?.PendingChanges ?? 0);
         SetPhase(DeployPhase.Preparing, 0, 0);
         try
         {
@@ -107,19 +107,19 @@ public sealed partial class MainViewModel
             if (r.Succeeded)
             {
                 SetPhase(DeployPhase.Done, 0, 0);
-                EndBreach(true, r.Execution is null ? "nothing to write" : $"{Plural.Of(r.Execution.StepsApplied, "change")} verified");
-                var done = new List<string> { r.Message == "already deployed" ? "The game already matches this profile." : "Done. The game matches the profile and every file was verified." };
+                EndBreach(true, r.Execution is null ? I18n.Text("nothing to write") : I18n.Format($"{Plural.Of(r.Execution.StepsApplied, "change")} verified"));
+                var done = new List<string> { r.Message == "already deployed" ? I18n.Text("The game already matches this profile.") : I18n.Text("Done. The game matches the profile and every file was verified.") };
                 done.AddRange(await CleanLeftoversAsync(leaving));
                 await FixerAfterApplyAsync();
-                if (await _host.RunAsync(CrashHunter.FinishReturn)) done.Add("Crash Hunter · original profile restored.");
+                if (await _host.RunAsync(CrashHunter.FinishReturn)) done.Add(I18n.Text("Crash Hunter · original profile restored."));
                 SayLines(done, Tone.Ok);
                 ScanCompleted?.Invoke();
             }
             else if (r.Execution is not null)
             {
                 PhaseFailed();
-                EndBreach(false, "recovery needed");
-                Say("The change did not finish: " + r.Message, Tone.Block);
+                EndBreach(false, I18n.Text("recovery needed"));
+                Say(I18n.Text("The change did not finish: ") + r.Message, Tone.Block);
             }
             else
             {
@@ -128,16 +128,16 @@ public sealed partial class MainViewModel
                 var modified = r.Preview?.Plan.Blockers.Where(b => b.Kind == IssueKind.ModifiedManagedFile && b.Path is not null).ToList() ?? [];
                 if (modified.Count > 0 && decisions.DiscardChangesPathKeys.Count == 0)
                 {
-                    string NameOf(string? id) => _overview?.Mods.FirstOrDefault(m => m.Package.PackageId == id)?.Package.ModName ?? "Other files";
+                    string NameOf(string? id) => _overview?.Mods.FirstOrDefault(m => m.Package.PackageId == id)?.Package.ModName ?? I18n.Text("Other files");
                     var items = await AskAsync(new DecisionsVm(modified.Select(b => (b.Path!, NameOf(b.PackageId)))));
-                    if (items is null) { Say("Nothing was changed.", Tone.Neutral); return; }
+                    if (items is null) { Say(I18n.Text("Nothing was changed."), Tone.Neutral); return; }
                     var keep = items.Where(i => i.Keep).Select(i => i.Path).ToList();
                     var discard = items.Where(i => !i.Keep).Select(i => GamePath.Parse(i.Path).Key).ToHashSet();
                     if (keep.Count > 0) await _host.RunAsync(c => c.CaptureChanges(keep));
                     await ApplyCoreAsync(new PlanDecisions(discard));
                     return;
                 }
-                Say("Nothing was changed: " + r.Message.Replace("blocked: ", ""), Tone.Block);
+                Say(I18n.Text("Nothing was changed: ") + r.Message.Replace("blocked: ", ""), Tone.Block);
             }
         }
         catch (InstallBusyException ex)
@@ -149,7 +149,7 @@ public sealed partial class MainViewModel
         catch
         {
             PhaseFailed();
-            EndBreach(false, "stopped");
+            EndBreach(false, I18n.Text("stopped"));
             throw;
         }
         finally
@@ -168,16 +168,16 @@ public sealed partial class MainViewModel
     private Task RecoverAsync(RecoveryChoice choice) => RunUiAsync(async () =>
     {
         IsOperating = true;
-        BeginBreach(choice == RecoveryChoice.Finish ? "RECOVERY · finishing" : "RECOVERY · returning", 0);
+        BeginBreach(choice == RecoveryChoice.Finish ? I18n.Text("RECOVERY · finishing") : I18n.Text("RECOVERY · returning"), 0);
         try
         {
             var progress = DeployProgressSink();
             var (outcome, follow) = await _host.RunAsync(c => c.Recover(choice, progress));
-            EndBreach(follow.Succeeded && outcome.UnknownPaths.Count == 0, follow.Succeeded ? "state verified" : "needs attention");
+            EndBreach(follow.Succeeded && outcome.UnknownPaths.Count == 0, follow.Succeeded ? I18n.Text("state verified") : I18n.Text("needs attention"));
             if (outcome.UnknownPaths.Count > 0)
-                Say($"Recovered the record, but {Plural.Of(outcome.UnknownPaths.Count, "file")} {Plural.Word(outcome.UnknownPaths.Count, "has unknown content and was", "have unknown content and were")} left untouched: {string.Join(", ", outcome.UnknownPaths.Take(3))}. Check them in Inbox.", Tone.Warn);
-            else if (follow.Succeeded) { SetPhase(DeployPhase.Done, 0, 0); Say("Recovered. The game is in a known, verified state.", Tone.Ok); }
-            else { PhaseFailed(); Say("Recovery needs attention: " + follow.Message, Tone.Block); }
+                Say(I18n.Format($"Recovered the record, but {Plural.Of(outcome.UnknownPaths.Count, "file")} {Plural.Word(outcome.UnknownPaths.Count, "has unknown content and was", "have unknown content and were")} left untouched: {string.Join(", ", outcome.UnknownPaths.Take(3))}. Check them in Inbox."), Tone.Warn);
+            else if (follow.Succeeded) { SetPhase(DeployPhase.Done, 0, 0); Say(I18n.Text("Recovered. The game is in a known, verified state."), Tone.Ok); }
+            else { PhaseFailed(); Say(I18n.Text("Recovery needs attention: ") + follow.Message, Tone.Block); }
         }
         finally
         {
@@ -192,9 +192,9 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task LaunchAnyway() => RunUiAsync(async () =>
     {
-        var ok = await AskAsync(new ConfirmVm("LAUNCH ANYWAY?",
-            "The game was updated since you last reviewed it. Mods may crash or behave oddly until they are updated. Nothing will be switched off.",
-            "LAUNCH ANYWAY"));
+        var ok = await AskAsync(new ConfirmVm(I18n.Text("LAUNCH ANYWAY?"),
+            I18n.Text("The game was updated since you last reviewed it. Mods may crash or behave oddly until they are updated. Nothing will be switched off."),
+            I18n.Text("LAUNCH ANYWAY")));
         if (ok) await LaunchCoreAsync(true);
     });
 
@@ -206,7 +206,7 @@ public sealed partial class MainViewModel
         string? note = null;
         if (mods.Count > 0)
         {
-            Say($"Deploying {Plural.Of(mods.Count, "REDmod")}… this can take a few minutes the first time.", Tone.Info);
+            Say(I18n.Format($"Deploying {Plural.Of(mods.Count, "REDmod")}… this can take a few minutes the first time."), Tone.Info);
             IsOperating = true;
             RedModResult r;
             try { r = await _host.RunAsync(c => c.DeployRedMods()); }
@@ -214,7 +214,7 @@ public sealed partial class MainViewModel
             if (r.LaunchModded) args += " -modded";
             else if (r.Outcome == RedModOutcome.Failed)
             {
-                var go = await AskAsync(new ConfirmVm("REDMOD DEPLOY FAILED", r.Message + " Start the game without the REDmods?", "START WITHOUT REDMODS", false,
+                var go = await AskAsync(new ConfirmVm(I18n.Text("REDMOD DEPLOY FAILED"), r.Message + I18n.Text(" Start the game without the REDmods?"), I18n.Text("START WITHOUT REDMODS"), false,
                     mods.Select(m => "mods/" + m).ToList(), null, true, "REDMODS"));
                 if (!go) { Say(r.Message, Tone.Block); return; }
             }
@@ -222,16 +222,16 @@ public sealed partial class MainViewModel
         }
         await _host.RunAsync(c => c.LaunchGame(args, allowChangedBuild));
         _redscriptLaunchedAt = DateTimeOffset.UtcNow; // the script log of this session is checked on return (MainViewModel.Redscript.cs)
-        if (note is null) Say("Wake up, choom. The game is starting.", Tone.Ok);
-        else SayLines(["Wake up, choom. The game is starting.", note], Tone.Ok);
+        if (note is null) Say(I18n.Text("Wake up, choom. The game is starting."), Tone.Ok);
+        else SayLines([I18n.Text("Wake up, choom. The game is starting."), note], Tone.Ok);
     });
 
     [RelayCommand]
     private Task AcknowledgeBuild() => RunUiAsync(async () =>
     {
-        var ok = await AskAsync(new ConfirmVm("MARK BUILD AS REVIEWED?",
-            "Confirm that you checked your mods for the new game version (for example on their Nexus pages). This only removes the warning; nothing else changes.",
-            "MARK AS REVIEWED"));
+        var ok = await AskAsync(new ConfirmVm(I18n.Text("MARK BUILD AS REVIEWED?"),
+            I18n.Text("Confirm that you checked your mods for the new game version (for example on their Nexus pages). This only removes the warning; nothing else changes."),
+            I18n.Text("MARK AS REVIEWED")));
         if (!ok) return;
         await _host.RunAsync(c => c.AcknowledgeBuild());
         await RefreshAsync();
@@ -241,7 +241,7 @@ public sealed partial class MainViewModel
     private Task SwitchToModsOff() => RunUiAsync(async () =>
     {
         if (_overview != null && FileReview.RemovalAdvice(_overview.Mods) is { Count: > 0 } advice &&
-            !await AskAsync(new ConfirmVm("BEFORE MODS OFF", "Check location instructions before taking these files out.", "MODS OFF", lines: advice))) return;
+            !await AskAsync(new ConfirmVm(I18n.Text("BEFORE MODS OFF"), I18n.Text("Check location instructions before taking these files out."), I18n.Text("MODS OFF"), lines: advice))) return;
         await _host.RunAsync(c => c.SelectProfile(ProfileState.ModsOffId));
         await RefreshAsync();
         await ApplyCoreAsync(PlanDecisions.None);

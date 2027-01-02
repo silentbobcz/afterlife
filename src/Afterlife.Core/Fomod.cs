@@ -183,8 +183,8 @@ public static class Fomod
     public static FomodConfig Parse(string xml)
     {
         var doc = XDocument.Parse(xml, LoadOptions.None);
-        var root = doc.Root ?? throw new FormatException("empty ModuleConfig.xml");
-        var name = Child(root, "moduleName")?.Value.Trim() ?? "Installer";
+        var root = doc.Root ?? throw new FormatException(I18n.Text("empty ModuleConfig.xml"));
+        var name = Child(root, "moduleName")?.Value.Trim() ?? I18n.Text("Installer");
         var image = Attr(Child(root, "moduleImage"), "path");
         var required = Files(Child(root, "requiredInstallFiles"));
         var steps = new List<FomodStep>();
@@ -202,7 +202,7 @@ public static class Fomod
                 }
                 groups.Add(new FomodGroup(Attr(g, "name") ?? "", GroupType(Attr(g, "type")), plugins));
             }
-            steps.Add(new FomodStep(Attr(s, "name") ?? "Options", Condition(Child(s, "visible")), groups));
+            steps.Add(new FomodStep(Attr(s, "name") ?? I18n.Text("Options"), Condition(Child(s, "visible")), groups));
         }
         var patterns = Children(Child(Child(root, "conditionalFileInstalls"), "patterns"), "pattern")
             .Select(p => new FomodPattern(Condition(Child(p, "dependencies")) ?? new FomodCondition(false, []), Files(Child(p, "files")))).ToList();

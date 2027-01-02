@@ -22,6 +22,9 @@ public partial class MainWindow : Window
 
     internal MainWindow(string? startLink, string layoutFile)
     {
+        Language = System.Windows.Markup.XmlLanguage.GetLanguage(Languages.Current.Code);
+        FlowDirection = Language.GetEquivalentCulture().TextInfo.IsRightToLeft
+            ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         InitializeComponent();
         // size the window to the work area before it is shown, so CenterScreen centres the size it really gets
         FitMinimumToScreen(SystemParameters.WorkArea);
@@ -401,6 +404,11 @@ public partial class MainWindow : Window
                  && Keyboard.FocusedElement is not (TextBox or ComboBoxItem or MenuItem or ComboBox { IsDropDownOpen: true })
                  && _vm.ClearSelectionByEscape())
         {
+            e.Handled = true;
+        }
+        else if (e.Key == Key.L && Keyboard.Modifiers == ModifierKeys.Control && _vm.Overlay is null or SettingsVm)
+        {
+            _vm.OpenLanguagesCommand.Execute(null);
             e.Handled = true;
         }
         else if (e.Key == Key.A && Keyboard.Modifiers == ModifierKeys.Control && _vm.Overlay is null && Keyboard.FocusedElement is not TextBox)

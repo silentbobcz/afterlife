@@ -1,0 +1,15 @@
+<Button x:Class="Afterlife.App.Views.LanguageShortcut"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:loc="clr-namespace:Afterlife.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource AccentButton}" Command="{Binding OpenLanguagesCommand}"
+        Padding="10,0" ToolTip="{loc:Tr t9b1775d79e}" AutomationProperties.Name="{loc:Tr t318655cea4}"
+        AutomationProperties.AcceleratorKey="Ctrl+L">
+    <Button.Resources>
+        <ResourceDictionary Source="LanguageFlags.xaml" />
+    </Button.Resources>
+    <StackPanel Orientation="Horizontal" FlowDirection="LeftToRight" VerticalAlignment="Center">
+        <Image x:Name="Flag" Width="24" Height="15" VerticalAlignment="Center" />
+        <TextBlock x:Name="Code" Margin="8,0" VerticalAlignment="Center" />
+        <TextBlock Text="Ctrl+L" Style="{StaticResource Mono}" Foreground="{StaticResource C}" VerticalAlignment="Center" />
+    </StackPanel>
+</Button>

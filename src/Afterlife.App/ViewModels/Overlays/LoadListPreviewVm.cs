@@ -54,15 +54,15 @@ public sealed partial class LoadListPreviewVm : OverlayVm
         CanDownload = canDownload;
         PageByPage = pageByPage;
         var count = doc.Mods.Count();
-        Subtitle = $"{fileName} · {count} mod{(count == 1 ? "" : "s")}" + (doc.MadeBy is { } v ? $" · made by AFTERLIFE {v}" : "");
-        IntoProfile = "Into profile: " + profile;
+        Subtitle = I18n.Format($"{fileName} · {Afterlife.Core.Plural.Of(count, "mod")}") + (doc.MadeBy is { } v ? I18n.Format($" · made by AFTERLIFE {v}") : "");
+        IntoProfile = I18n.Text("Into profile: ") + profile;
         Plan = plan(new LoadListOptions());
         ShowUnlock = Plan.LockedKept.Count > 0;
         Groups = BuildGroups(Plan);
         CloseCommand = new RelayCommand(() => _tcs.TrySetResult(LoadListAction.None));
     }
 
-    public override string Title => "IMPORT ORDER FROM A LIST";
+    public override string Title => I18n.Text("IMPORT ORDER FROM A LIST");
     public string Subtitle { get; }
     public string IntoProfile { get; }
     public Task<LoadListAction> Result => _tcs.Task;
@@ -100,9 +100,9 @@ public sealed partial class LoadListPreviewVm : OverlayVm
         get
         {
             var notes = new List<string>();
-            if (Plan.SectionOrderNote) notes.Add("Categories always load after the mods without a category.");
-            if (Plan.TakesOwnOrder) notes.Add("This profile still uses the game's default order (by archive file name); the import gives it its own order, as the first drag does.");
-            notes.Add("Categories are shared by all profiles. Nothing changes in the game until you press APPLY.");
+            if (Plan.SectionOrderNote) notes.Add(I18n.Text("Categories always load after the mods without a category."));
+            if (Plan.TakesOwnOrder) notes.Add(I18n.Text("This profile still uses the game's default order (by archive file name); the import gives it its own order, as the first drag does."));
+            notes.Add(I18n.Text("Categories are shared by all profiles. Nothing changes in the game until you press APPLY."));
             return notes;
         }
     }
@@ -115,11 +115,11 @@ public sealed partial class LoadListPreviewVm : OverlayVm
     /// <summary>Not Premium: Nexus allows downloads only on the website, so the pages open one after another.</summary>
     public bool PageByPage { get; }
 
-    public string DownloadLabel => PageByPage ? "Get from Nexus, page by page" : "Get from Nexus";
+    public string DownloadLabel => PageByPage ? I18n.Text("Get from Nexus, page by page") : I18n.Text("Get from Nexus");
 
     public string DownloadTip => PageByPage
-        ? "Open the Nexus page of each missing mod that names a file, one after another: click Mod Manager Download there and the file comes in switched off. Then load this list again"
-        : "Download the missing mods that name a Nexus file, then load this list again";
+        ? I18n.Text("Open the Nexus page of each missing mod that names a file, one after another: click Mod Manager Download there and the file comes in switched off. Then load this list again")
+        : I18n.Text("Download the missing mods that name a Nexus file, then load this list again");
 
     /// <summary>The collection to add from Nexus when <see cref="LoadListAction.AddCollection"/> is the result.</summary>
     public LoadListSection? CollectionToAdd { get; private set; }
@@ -142,36 +142,36 @@ public sealed partial class LoadListPreviewVm : OverlayVm
     {
         static IReadOnlyList<LoadListItemVm> Names(IEnumerable<string> names) => names.Select(n => new LoadListItemVm(n)).ToList();
         var groups = new List<LoadListGroupVm>();
-        if (p.Moved.Count > 0) groups.Add(new LoadListGroupVm(Count(p.Moved.Count, "mod changes place", "mods change place"), Names(p.Moved), Tone.Info));
+        if (p.Moved.Count > 0) groups.Add(new LoadListGroupVm(Count(p.Moved.Count, I18n.Text("mod changes place"), I18n.Text("mods change place")), Names(p.Moved), Tone.Info));
         if (p.SwitchOn.Count > 0 || p.SwitchOff.Count > 0)
-            groups.Add(new LoadListGroupVm($"{p.SwitchOn.Count} switched on, {p.SwitchOff.Count} switched off",
-                Names(p.SwitchOnNames.Select(n => "on   " + n).Concat(p.SwitchOffNames.Select(n => "off  " + n))), Tone.Info));
+            groups.Add(new LoadListGroupVm(I18n.Format($"{p.SwitchOn.Count} switched on, {p.SwitchOff.Count} switched off"),
+                Names(p.SwitchOnNames.Select(n => I18n.Text("on   ") + n).Concat(p.SwitchOffNames.Select(n => I18n.Text("off  ") + n))), Tone.Info));
         if (p.NewCategories.Count > 0)
-            groups.Add(new LoadListGroupVm(Count(p.NewCategories.Count, "new category", "new categories") + ": " + string.Join(", ", p.NewCategories), Names(p.NewCategories), Tone.Info));
+            groups.Add(new LoadListGroupVm(Count(p.NewCategories.Count, I18n.Text("new category"), I18n.Text("new categories")) + ": " + string.Join(", ", p.NewCategories), Names(p.NewCategories), Tone.Info));
         if (p.CategoryMoves.Count > 0)
-            groups.Add(new LoadListGroupVm(Count(p.CategoryMoves.Count, "mod moves to another category", "mods move to another category") + " (in every profile)", Names(p.CategoryMoves)));
+            groups.Add(new LoadListGroupVm(Count(p.CategoryMoves.Count, I18n.Text("mod moves to another category"), I18n.Text("mods move to another category")) + I18n.Text(" (in every profile)"), Names(p.CategoryMoves)));
         if (p.CutNames.Count > 0)
-            groups.Add(new LoadListGroupVm(Count(p.CutNames.Count, "category name is", "category names are") + $" cut to {BlockLayout.MaxNameLength} characters", Names(p.CutNames), Tone.Warn));
+            groups.Add(new LoadListGroupVm(Count(p.CutNames.Count, I18n.Text("category name is"), I18n.Text("category names are")) + I18n.Format($" cut to {BlockLayout.MaxNameLength} characters"), Names(p.CutNames), Tone.Warn));
         if (p.OtherVersions.Count > 0)
         {
             var first = p.OtherVersions[0];
-            groups.Add(new LoadListGroupVm(Count(p.OtherVersions.Count, "other version", "other versions") + $": {first.Package.Name} ({first.Line.Version} in the list, {first.Package.Version} here)"
+            groups.Add(new LoadListGroupVm(Count(p.OtherVersions.Count, I18n.Text("other version"), I18n.Text("other versions")) + I18n.Format($": {first.Package.Name} ({first.Line.Version} in the list, {first.Package.Version} here)")
                     + (p.OtherVersions.Count > 1 ? " …" : ""),
-                Names(p.OtherVersions.Select(m => $"{m.Package.Name} ({m.Line.Version} in the list, {m.Package.Version} here)")), Tone.Warn));
+                Names(p.OtherVersions.Select(m => I18n.Format($"{m.Package.Name} ({m.Line.Version} in the list, {m.Package.Version} here)"))), Tone.Warn));
         }
         // a match by name only can be a different mod with the same name: every one on its own line, open
         if (p.NameOnly.Count > 0)
-            groups.Add(new LoadListGroupVm(Count(p.NameOnly.Count, "mod", "mods") + " matched by name only – check they are the right ones",
-                Names(p.NameOnly.Select(m => $"{m.Package.Name} {m.Package.Version} – matched by name only (line {m.Line.Line})")), Tone.Warn, open: true));
+            groups.Add(new LoadListGroupVm(Count(p.NameOnly.Count, I18n.Text("mod"), I18n.Text("mods")) + I18n.Text(" matched by name only – check they are the right ones"),
+                Names(p.NameOnly.Select(m => I18n.Format($"{m.Package.Name} {m.Package.Version} – matched by name only (line {m.Line.Line})"))), Tone.Warn, open: true));
         if (p.Missing.Count > 0)
         {
             var items = p.Missing.Select(m =>
             {
                 var where = m.NexusModId is { } id ? "   " + NexusPage(id) : "";
                 ICommand? open = _online && m.NexusModId is { } mod ? new RelayCommand(() => AppLinks.Open(NexusPage(mod))) : null;
-                return new LoadListItemVm($"{m.Name}{(m.Version is null ? "" : " " + m.Version)} (line {m.Line}){where}", open, open is null ? null : "Page ↗");
+                return new LoadListItemVm(I18n.Format($"{m.Name}{(m.Version is null ? "" : " " + m.Version)} (line {m.Line}){where}"), open, open is null ? null : I18n.Text("Page ↗"));
             }).ToList();
-            groups.Add(new LoadListGroupVm(Count(p.Missing.Count, "missing in the library", "missing in the library") + ": " + string.Join(", ", p.Missing.Take(3).Select(m => m.Name)) + (p.Missing.Count > 3 ? " …" : ""),
+            groups.Add(new LoadListGroupVm(Count(p.Missing.Count, I18n.Text("missing in the library"), I18n.Text("missing in the library")) + ": " + string.Join(", ", p.Missing.Take(3).Select(m => m.Name)) + (p.Missing.Count > 3 ? " …" : ""),
                 items, Tone.Warn));
         }
         if (p.MissingCollections.Count > 0)
@@ -179,22 +179,22 @@ public sealed partial class LoadListPreviewVm : OverlayVm
             var items = p.MissingCollections.Select(s =>
             {
                 ICommand? add = _online && s.Slug is not null ? new RelayCommand(() => AddCollection(s)) : null;
-                return new LoadListItemVm($"{s.Name} → category {LoadListPlanner.CutName(LoadListPlanner.CollectionCategoryName(s.Name))}", add, add is null ? null : "Add collection from Nexus…");
+                return new LoadListItemVm(I18n.Format($"{s.Name} → category {LoadListPlanner.CutName(LoadListPlanner.CollectionCategoryName(s.Name))}"), add, add is null ? null : I18n.Text("Add collection from Nexus…"));
             }).ToList();
-            groups.Add(new LoadListGroupVm(Count(p.MissingCollections.Count, "collection is", "collections are") + " not in your library – its mods go to a category", items, Tone.Warn, open: true));
+            groups.Add(new LoadListGroupVm(Count(p.MissingCollections.Count, I18n.Text("collection is"), I18n.Text("collections are")) + I18n.Text(" not in your library – its mods go to a category"), items, Tone.Warn, open: true));
         }
         if (p.LockedKept.Count > 0)
-            groups.Add(new LoadListGroupVm(Count(p.LockedKept.Count, "collection keeps", "collections keep") + " the curator's order",
-                Names(p.LockedKept.Select(n => $"{n}: order locked, kept as the curator set it"))));
+            groups.Add(new LoadListGroupVm(Count(p.LockedKept.Count, I18n.Text("collection keeps"), I18n.Text("collections keep")) + I18n.Text(" the curator's order"),
+                Names(p.LockedKept.Select(n => I18n.Format($"{n}: order locked, kept as the curator set it")))));
         if (p.StayOutside.Count > 0)
-            groups.Add(new LoadListGroupVm(Count(p.StayOutside.Count, "mod stays", "mods stay") + " where the library has it (collections come from Nexus)", Names(p.StayOutside)));
+            groups.Add(new LoadListGroupVm(Count(p.StayOutside.Count, I18n.Text("mod stays"), I18n.Text("mods stay")) + I18n.Text(" where the library has it (collections come from Nexus)"), Names(p.StayOutside)));
         if (p.NotInProfile.Count > 0)
-            groups.Add(new LoadListGroupVm(Count(p.NotInProfile.Count, "mod was", "mods were") + " removed from this profile – not brought back (ADD in the mod list does that)", Names(p.NotInProfile)));
+            groups.Add(new LoadListGroupVm(Count(p.NotInProfile.Count, I18n.Text("mod was"), I18n.Text("mods were")) + I18n.Text(" removed from this profile – not brought back (ADD in the mod list does that)"), Names(p.NotInProfile)));
         if (p.Duplicates.Count > 0)
-            groups.Add(new LoadListGroupVm(Count(p.Duplicates.Count, "line is", "lines are") + " skipped: the mod is listed twice", Names(p.Duplicates.Select(d => $"Line {d.Line}: {d.Name}"))));
+            groups.Add(new LoadListGroupVm(Count(p.Duplicates.Count, I18n.Text("line is"), I18n.Text("lines are")) + I18n.Text(" skipped: the mod is listed twice"), Names(p.Duplicates.Select(d => I18n.Format($"Line {d.Line}: {d.Name}")))));
         if (p.NotInList.Count > 0)
-            groups.Add(new LoadListGroupVm(Count(p.NotInList.Count, "mod here is", "mods here are") + " not in the list – "
-                + (Options.SwitchOffOthers ? "switched off" : p.NotInList.Count == 1 ? "it stays where it is" : "they stay where they are"), Names(p.NotInList)));
+            groups.Add(new LoadListGroupVm(Count(p.NotInList.Count, I18n.Text("mod here is"), I18n.Text("mods here are")) + I18n.Text(" not in the list – ")
+                + (Options.SwitchOffOthers ? I18n.Text("switched off") : p.NotInList.Count == 1 ? I18n.Text("it stays where it is") : I18n.Text("they stay where they are")), Names(p.NotInList)));
         return groups;
     }
 }
@@ -213,7 +213,7 @@ public sealed partial class LoadListQueueVm : OverlayVm
         LoadAgainCommand = loadAgain;
     }
 
-    public override string Title => "IMPORT ORDER · MISSING MODS";
+    public override string Title => I18n.Text("IMPORT ORDER · MISSING MODS");
     public string Subtitle { get; }
     public CollectionProgressVm Progress { get; }
     public ICommand SkipCommand { get; }

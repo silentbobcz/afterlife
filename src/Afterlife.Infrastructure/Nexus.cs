@@ -344,11 +344,11 @@ public sealed partial class NexusClient : IDisposable
         using var req = NexusHttp.ApiRequest(HttpMethod.Post, GraphQl, await CredentialAsync(ct), _appVersion, new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
         HttpResponseMessage resp;
         try { resp = await Http.SendAsync(req, ct); }
-        catch (HttpRequestException ex) { throw new NexusException("Nexus Mods is not reachable: " + ex.Message); }
+        catch (HttpRequestException ex) { throw new NexusException(I18n.Text("Nexus Mods is not reachable: ") + ex.Message); }
         using (resp)
         {
             var text = await resp.Content.ReadAsStringAsync(ct);
-            if (!resp.IsSuccessStatusCode) throw new NexusException($"Nexus Mods answered {(int)resp.StatusCode}");
+            if (!resp.IsSuccessStatusCode) throw new NexusException(I18n.Format($"Nexus Mods answered {(int)resp.StatusCode}"));
             using var doc = JsonDocument.Parse(text);
             return CollectionLogic.FromGraphQl(link.Slug, doc.RootElement);
         }
@@ -475,7 +475,7 @@ public sealed partial class NexusClient : IDisposable
         var body = JsonSerializer.Serialize(new { query, variables = new { modId, gameId = CyberpunkGameId } });
         using var req = NexusHttp.ApiRequest(HttpMethod.Post, GraphQl, await CredentialAsync(ct), _appVersion, new StringContent(body, System.Text.Encoding.UTF8, "application/json"));
         using var resp = await Http.SendAsync(req, ct);
-        if (!resp.IsSuccessStatusCode) throw new NexusException($"Nexus Mods answered {(int)resp.StatusCode}");
+        if (!resp.IsSuccessStatusCode) throw new NexusException(I18n.Format($"Nexus Mods answered {(int)resp.StatusCode}"));
         using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync(ct));
         return NexusPageDetails.Parse(doc.RootElement, modId);
     }
@@ -528,7 +528,7 @@ public sealed partial class NexusClient : IDisposable
     {
         using var req = NexusHttp.DownloadRequest(uri);
         using var resp = await NexusHttp.Downloads.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, ct);
-        if (!resp.IsSuccessStatusCode) throw new NexusException($"download failed ({(int)resp.StatusCode})");
+        if (!resp.IsSuccessStatusCode) throw new NexusException(I18n.Format($"download failed ({(int)resp.StatusCode})"));
         var total = resp.Content.Headers.ContentLength;
         Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
         var tmp = destination + ".part";
@@ -553,8 +553,8 @@ public sealed partial class NexusClient : IDisposable
         using var req = NexusHttp.ApiRequest(HttpMethod.Get, path, await CredentialAsync(ct), _appVersion);
         HttpResponseMessage resp;
         try { resp = await Http.SendAsync(req, ct); }
-        catch (HttpRequestException ex) { throw new NexusException("Nexus Mods is not reachable: " + ex.Message); }
-        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { throw new NexusException("Nexus Mods did not answer in time"); }
+        catch (HttpRequestException ex) { throw new NexusException(I18n.Text("Nexus Mods is not reachable: ") + ex.Message); }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { throw new NexusException(I18n.Text("Nexus Mods did not answer in time")); }
         using (resp)
         {
             NexusLimits.Observe(NexusLimits.Parse(resp.Headers, DateTimeOffset.UtcNow));
@@ -562,15 +562,15 @@ public sealed partial class NexusClient : IDisposable
             if (!resp.IsSuccessStatusCode)
                 throw new NexusException((int)resp.StatusCode switch
                 {
-                    401 => "Nexus Mods did not accept the login; log in again or paste your key again in Settings",
-                    403 => "Nexus Mods refused the download. Free accounts download with the Mod Manager Download button on the website",
-                    404 => "Nexus Mods does not know this file",
-                    410 => "the download link expired; click Mod Manager Download again",
-                    429 => "Nexus Mods rate limit reached; try again later",
-                    var c => $"Nexus Mods answered {c}",
+                    401 => I18n.Text("Nexus Mods did not accept the login; log in again or paste your key again in Settings"),
+                    403 => I18n.Text("Nexus Mods refused the download. Free accounts download with the Mod Manager Download button on the website"),
+                    404 => I18n.Text("Nexus Mods does not know this file"),
+                    410 => I18n.Text("the download link expired; click Mod Manager Download again"),
+                    429 => I18n.Text("Nexus Mods rate limit reached; try again later"),
+                    var c => I18n.Format($"Nexus Mods answered {c}"),
                 }) { RateLimited = (int)resp.StatusCode == 429, NotFound = (int)resp.StatusCode == 404 };
             try { return JsonDocument.Parse(body); }
-            catch (JsonException) { throw new NexusException("unexpected answer from Nexus Mods"); }
+            catch (JsonException) { throw new NexusException(I18n.Text("unexpected answer from Nexus Mods")); }
         }
     }
 

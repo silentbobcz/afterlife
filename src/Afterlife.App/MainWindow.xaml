@@ -1,8 +1,9 @@
 <Window x:Class="Afterlife.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="clr-namespace:Afterlife.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:Afterlife.App.Controls"
         xmlns:vm="clr-namespace:Afterlife.App.ViewModels"
+        xmlns:views="clr-namespace:Afterlife.App.Views"
         xmlns:fx="clr-namespace:Afterlife.App.Controls"
         Title="{Binding WindowTitle}"
         Width="1680" Height="960" MinWidth="1612" MinHeight="910"
@@ -76,10 +77,10 @@
                                           Data="M1,4.2 H9 V10 H1 Z M2.3,4.2 V3 A2.7,2.7 0 0 1 7.7,3 V4.2 H6.4 V3 A1.4,1.4 0 0 0 3.6,3 V4.2 Z" />
                                 </Grid>
                                 <StackPanel VerticalAlignment="Center" Margin="4,0,0,0" Visibility="{Binding CanMove, Converter={StaticResource BoolToVis}}">
-                                    <Button Style="{StaticResource TinyIconButton}" Height="11" Command="{Binding MoveUpCommand}" ToolTip="Move up (loads earlier)" AutomationProperties.Name="Move up">
+                                    <Button Style="{StaticResource TinyIconButton}" Height="11" Command="{Binding MoveUpCommand}" ToolTip="{loc:Tr td2ecc5612b}" AutomationProperties.Name="{loc:Tr tc66feb5eb8}">
                                         <Path Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="8" Height="5" Stretch="Fill" Data="M0,5 L4,0 L8,5 Z" />
                                     </Button>
-                                    <Button Style="{StaticResource TinyIconButton}" Height="11" Command="{Binding MoveDownCommand}" ToolTip="Move down (loads later)" AutomationProperties.Name="Move down">
+                                    <Button Style="{StaticResource TinyIconButton}" Height="11" Command="{Binding MoveDownCommand}" ToolTip="{loc:Tr t3ecfd28e03}" AutomationProperties.Name="{loc:Tr t40bb50da16}">
                                         <Path Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="8" Height="5" Stretch="Fill" Data="M0,0 L8,0 L4,5 Z" />
                                     </Button>
                                 </StackPanel>
@@ -120,15 +121,15 @@
                                 <!-- new category inside MODS -->
                                 <Button Style="{StaticResource SortSectionButton}" />
                                 <!-- NEW only: empties NEW into the end of MODS -->
-                                <Button Style="{StaticResource SmallButton}" Content="MOVE ALL TO MODS" Command="{Binding MoveAllCommand}"
+                                <Button Style="{StaticResource SmallButton}" Content="{loc:Tr tb62ea98bc2}" Command="{Binding MoveAllCommand}"
                                         Foreground="{StaticResource G}" BorderBrush="{StaticResource G}" Background="{StaticResource GTint}"
-                                        ToolTip="Put every mod of NEW at the end of MODS without a category, in its current order"
-                                        AutomationProperties.Name="Move all to MODS"
+                                        ToolTip="{loc:Tr ta4faac417f}"
+                                        AutomationProperties.Name="{loc:Tr te56a37cde3}"
                                         Visibility="{Binding MoveAllCommand, Converter={StaticResource NullToVis}}" />
-                                <Button Style="{StaticResource SmallButton}" Content="+ CATEGORY" Command="{Binding AddCategoryCommand}"
-                                        ToolTip="New category inside MODS; its mods load after the mods without a category"
+                                <Button Style="{StaticResource SmallButton}" Content="{loc:Tr ta0f667f7b5}" Command="{Binding AddCategoryCommand}"
+                                        ToolTip="{loc:Tr tbd95187e24}"
                                         Visibility="{Binding AddCategoryCommand, Converter={StaticResource NullToVis}}" />
-                                <Button Margin="6,0,0,0" Style="{StaticResource LinkButton}" FontSize="12" Content="Manage ›" VerticalAlignment="Center"
+                                <Button Margin="6,0,0,0" Style="{StaticResource LinkButton}" FontSize="12" Content="{loc:Tr te6724d4ed8}" VerticalAlignment="Center"
                                         Command="{Binding ManageCommand}" Visibility="{Binding ManageCommand, Converter={StaticResource NullToVis}}" />
                             </StackPanel>
                             <CheckBox Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource WantToggle}"
@@ -175,10 +176,10 @@
                                           Data="M1,4.2 H9 V10 H1 Z M2.3,4.2 V3 A2.7,2.7 0 0 1 7.7,3 V4.2 H6.4 V3 A1.4,1.4 0 0 0 3.6,3 V4.2 Z" />
                                 </Grid>
                                 <StackPanel VerticalAlignment="Center" Margin="4,0,0,0" Visibility="{Binding CanMove, Converter={StaticResource BoolToVis}}">
-                                    <Button Style="{StaticResource TinyIconButton}" Height="11" Command="{Binding MoveUpCommand}" ToolTip="Move up (loads earlier)" AutomationProperties.Name="Move up">
+                                    <Button Style="{StaticResource TinyIconButton}" Height="11" Command="{Binding MoveUpCommand}" ToolTip="{loc:Tr td2ecc5612b}" AutomationProperties.Name="{loc:Tr tc66feb5eb8}">
                                         <Path Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="8" Height="5" Stretch="Fill" Data="M0,5 L4,0 L8,5 Z" />
                                     </Button>
-                                    <Button Style="{StaticResource TinyIconButton}" Height="11" Command="{Binding MoveDownCommand}" ToolTip="Move down (loads later)" AutomationProperties.Name="Move down">
+                                    <Button Style="{StaticResource TinyIconButton}" Height="11" Command="{Binding MoveDownCommand}" ToolTip="{loc:Tr t3ecfd28e03}" AutomationProperties.Name="{loc:Tr t40bb50da16}">
                                         <Path Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Width="8" Height="5" Stretch="Fill" Data="M0,0 L8,0 L4,5 Z" />
                                     </Button>
                                 </StackPanel>
@@ -189,7 +190,7 @@
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Style="{StaticResource MonoLabel}" Foreground="{StaticResource V}" FontWeight="Bold" Text="{Binding Label}" VerticalAlignment="Center" Margin="0,0,8,0" />
                                     <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource T}" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
-                                               Background="Transparent" MouseLeftButtonDown="OnCategoryNameMouseDown" ToolTip="Double-click to rename" />
+                                               Background="Transparent" MouseLeftButtonDown="OnCategoryNameMouseDown" ToolTip="{loc:Tr t2836c1fad7}" />
                                     <TextBlock Style="{StaticResource Meta}" FontSize="11.5" Margin="12,0,0,0" VerticalAlignment="Center" Text="{Binding EmptyHint}"
                                                Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}" />
                                 </StackPanel>
@@ -220,9 +221,9 @@
                                 </StackPanel>
                                 <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
                                     <Button Style="{StaticResource SortSectionButton}" Margin="0,0,12,0" />
-                                    <Button Style="{StaticResource QuietLinkButton}" FontSize="11.5" Content="Rename" Command="{Binding RenameCommand}" Margin="0,0,12,0" />
-                                    <Button Style="{StaticResource QuietLinkButton}" FontSize="11.5" Content="Remove" Command="{Binding RemoveCommand}"
-                                            ToolTip="Remove the category; its mods go back to MODS (nothing is deleted)" />
+                                    <Button Style="{StaticResource QuietLinkButton}" FontSize="11.5" Content="{loc:Tr t3064d79a29}" Command="{Binding RenameCommand}" Margin="0,0,12,0" />
+                                    <Button Style="{StaticResource QuietLinkButton}" FontSize="11.5" Content="{loc:Tr tc3812fc4ac}" Command="{Binding RemoveCommand}"
+                                            ToolTip="{loc:Tr t8cb2dfd768}" />
                                 </StackPanel>
                                 <CheckBox Grid.Column="5" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource WantToggle}"
                                           IsChecked="{Binding IsOn, Mode=OneWay}" Command="{Binding ToggleCommand}" IsEnabled="{Binding CanToggle}"
@@ -270,22 +271,22 @@
                 </Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- logo without any frame; only the EDDIES glitch of the mark -->
-                    <Image Source="{StaticResource BrandImage}" Height="66" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" fx:Fx.Loop="Mark" />
+                    <Image Source="{StaticResource BrandImage}" FlowDirection="LeftToRight" Height="66" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality" fx:Fx.Loop="Mark" />
                     <StackPanel Margin="18,0,0,0" VerticalAlignment="Center">
-                        <fx:GlitchTitle Text="AFTERLIFE" Size="46" Spacing="5" AutomationProperties.Name="AFTERLIFE" />
+                        <fx:GlitchTitle FlowDirection="LeftToRight" Text="AFTERLIFE" Size="46" Spacing="5" AutomationProperties.Name="AFTERLIFE" />
                         <StackPanel Orientation="Horizontal" Margin="2,4,0,0">
-                            <TextBlock Text="MOD MANAGER FOR CYBERPUNK 2077" Style="{StaticResource MonoLabel}" FontSize="11" fx:Fx.Decode="True"
-                                       AutomationProperties.Name="Mod manager for Cyberpunk 2077" />
+                            <TextBlock Text="{loc:Tr t2bffa44bee}" Style="{StaticResource MonoLabel}" FontSize="11" fx:Fx.Decode="True"
+                                       AutomationProperties.Name="{loc:Tr tb68c528e87}" />
                             <Rectangle Width="7" Height="12" Margin="6,0,0,0" Fill="{StaticResource C}" VerticalAlignment="Center" fx:Fx.Loop="Blink" />
                         </StackPanel>
                         <!-- AFTERLIFE Offline: the edition under the name; a click explains what waits for Nexus Mods -->
                         <Button Margin="2,6,0,0" HorizontalAlignment="Left" Cursor="Hand" Command="{Binding OpenOfflineInfoCommand}" ToolTip="{Binding LockedNote}"
-                                Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="Offline edition: what waits for Nexus Mods">
+                                Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{loc:Tr t4596633fd7}">
                             <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
                             <Border BorderThickness="1" BorderBrush="{StaticResource O}" Padding="6,1">
                                 <StackPanel Orientation="Horizontal">
                                     <ContentControl Template="{StaticResource LockIcon}" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}" />
-                                    <TextBlock Style="{StaticResource Mono}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource O}" Text="OFFLINE EDITION" />
+                                    <TextBlock Style="{StaticResource Mono}" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource O}" Text="{loc:Tr t6d0d4f9cd3}" />
                                 </StackPanel>
                             </Border>
                         </Button>
@@ -315,16 +316,16 @@
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Rectangle Width="6" Height="6" Fill="{StaticResource G}" Margin="0,0,8,0" VerticalAlignment="Center" fx:Fx.Loop="Pulse" />
-                                    <TextBlock Style="{StaticResource MonoLabel}" Text="GAME" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                    <TextBlock Style="{StaticResource MonoLabel}" Text="{loc:Tr t1fd5f5a768}" VerticalAlignment="Center" Margin="0,0,10,0" />
                                 </StackPanel>
                                 <TextBlock Grid.Column="1" Style="{StaticResource Mono}" FontWeight="Bold" VerticalAlignment="Center">
-                                    <Run Text="{Binding GameVersion, Mode=OneWay, TargetNullValue=?}" Foreground="{StaticResource Y}" /><Run Text="  ·  build " Foreground="{StaticResource T2}" /><Run Text="{Binding GameBuild, Mode=OneWay}" Foreground="{StaticResource TagText}" />
+                                    <Run Text="{Binding GameVersion, Mode=OneWay, TargetNullValue=?}" Foreground="{StaticResource Y}" /><Run Text="{loc:Tr tf6ccd786e0}" Foreground="{StaticResource T2}" /><Run Text="{Binding GameBuild, Mode=OneWay}" Foreground="{StaticResource TagText}" />
                                 </TextBlock>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource O}" Text="! BUILD CHANGED" Margin="0,0,12,0"
+                                    <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource O}" Text="{loc:Tr t38d133bb3c}" Margin="0,0,12,0"
                                                Visibility="{Binding BuildChanged, Converter={StaticResource BoolToVis}}" fx:Fx.Loop="Flicker" />
                                     <c:AppUpdateMark Margin="0,0,12,0" VerticalAlignment="Center" />
-                                    <Button Cursor="Hand" Command="{Binding OpenNexusStatusCommand}" ToolTip="Nexus Mods account (Settings)" AutomationProperties.Name="{Binding NexusBadge}">
+                                    <Button Cursor="Hand" Command="{Binding OpenNexusStatusCommand}" ToolTip="{loc:Tr t71b10aaebe}" AutomationProperties.Name="{Binding NexusBadge}">
                                         <Button.Template><ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate></Button.Template>
                                         <Border BorderThickness="1" Padding="6,1" BorderBrush="{Binding NexusTone, Converter={StaticResource ToneBrush}}">
                                             <StackPanel Orientation="Horizontal">
@@ -349,12 +350,12 @@
                                     <ColumnDefinition Width="76" />
                                     <ColumnDefinition Width="40" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="1" Style="{StaticResource MonoLabel}" FontSize="10" Text="CORE MOD" />
-                                <TextBlock Grid.Column="2" Style="{StaticResource MonoLabel}" FontSize="10" Text="VERSION" />
-                                <TextBlock Grid.Column="3" Style="{StaticResource MonoLabel}" FontSize="10" Text="SOURCE" />
-                                <TextBlock Grid.Column="7" Style="{StaticResource MonoLabel}" FontSize="10" Text="CORE MOD" />
-                                <TextBlock Grid.Column="8" Style="{StaticResource MonoLabel}" FontSize="10" Text="VERSION" />
-                                <TextBlock Grid.Column="9" Style="{StaticResource MonoLabel}" FontSize="10" Text="SOURCE" />
+                                <TextBlock Grid.Column="1" Style="{StaticResource MonoLabel}" FontSize="10" Text="{loc:Tr t4269eba654}" />
+                                <TextBlock Grid.Column="2" Style="{StaticResource MonoLabel}" FontSize="10" Text="{loc:Tr t7b60b8e351}" />
+                                <TextBlock Grid.Column="3" Style="{StaticResource MonoLabel}" FontSize="10" Text="{loc:Tr t56ccd012fa}" />
+                                <TextBlock Grid.Column="7" Style="{StaticResource MonoLabel}" FontSize="10" Text="{loc:Tr t4269eba654}" />
+                                <TextBlock Grid.Column="8" Style="{StaticResource MonoLabel}" FontSize="10" Text="{loc:Tr t7b60b8e351}" />
+                                <TextBlock Grid.Column="9" Style="{StaticResource MonoLabel}" FontSize="10" Text="{loc:Tr t56ccd012fa}" />
                             </Grid>
                             <Rectangle Height="1" Fill="{StaticResource Line2}" Margin="0,0,0,4" />
                             <ItemsControl x:Name="CoreList" ItemsSource="{Binding CoreMods}" Focusable="False">
@@ -397,7 +398,7 @@
                                                 </Button>
                                             </StackPanel>
                                             <TextBlock Grid.Column="3" Style="{StaticResource Mono}" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" Text="{Binding Source}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
-                                            <Button Grid.Column="4" Style="{StaticResource LinkButton}" FontSize="11" Content="GET ›" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                            <Button Grid.Column="4" Style="{StaticResource LinkButton}" FontSize="11" Content="{loc:Tr t6846534082}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                                     Command="{Binding DataContext.OpenNexusPageCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding NexusUrl}"
                                                     Visibility="{Binding CanGet, Converter={StaticResource BoolToVis}}" ToolTip="{Binding NexusUrl}" />
                                         </Grid>
@@ -409,7 +410,7 @@
                 </c:CutBorder>
                 <!-- the list legend lives behind a vertical GUIDE tab right after CORE MODS -->
                 <Button Grid.Column="2" Margin="8,0,0,0" VerticalAlignment="Stretch" Command="{Binding OpenGuideCommand}" Cursor="Hand"
-                        ToolTip="Quick guide: what the columns, colours, marks and blocks mean" AutomationProperties.Name="Quick guide"
+                        ToolTip="{loc:Tr t616c185c08}" AutomationProperties.Name="{loc:Tr taa4fdddea5}"
                         FocusVisualStyle="{StaticResource FocusRing}">
                     <Button.Template>
                         <ControlTemplate TargetType="Button">
@@ -421,7 +422,7 @@
                                         <TextBlock x:Name="Q" Text="?" FontFamily="{StaticResource MonoFont}" FontWeight="Bold" FontSize="11" Foreground="{StaticResource C}"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Grid>
-                                    <TextBlock x:Name="Label" Text="GUIDE" FontFamily="{StaticResource MonoFont}" FontWeight="Bold" FontSize="11" Foreground="{StaticResource T2}"
+                                    <TextBlock x:Name="Label" Text="{loc:Tr t865e00469c}" FontFamily="{StaticResource MonoFont}" FontWeight="Bold" FontSize="11" Foreground="{StaticResource T2}"
                                                HorizontalAlignment="Center">
                                         <TextBlock.LayoutTransform>
                                             <RotateTransform Angle="90" />
@@ -471,17 +472,17 @@
                         <StackPanel DockPanel.Dock="Top">
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Style="{StaticResource SmallAccentButton}" Command="{Binding OpenCompareCommand}"
-                                        Content="⇄  COMPARE" ToolTip="Compare the selected profile with another profile" AutomationProperties.Name="Compare profiles" />
-                                <TextBlock Style="{StaticResource PanelTitle}" Text="PROFILES" fx:Fx.Decode="True" VerticalAlignment="Center" />
+                                        Content="{loc:Tr tc332ff2696}" ToolTip="{loc:Tr tdd3246b0c4}" AutomationProperties.Name="{loc:Tr t03253070cf}" />
+                                <TextBlock Style="{StaticResource PanelTitle}" Text="{loc:Tr t3e77bfe515}" fx:Fx.Decode="True" VerticalAlignment="Center" />
                             </DockPanel>
-                            <TextBlock Margin="0,4,0,14" Style="{StaticResource Meta}" Text="Choose what runs in the game" />
+                            <TextBlock Margin="0,4,0,14" Style="{StaticResource Meta}" Text="{loc:Tr tb420dbcf23}" />
                         </StackPanel>
 
                         <StackPanel DockPanel.Dock="Bottom">
                             <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,4,0,12" />
                             <!-- download history -->
                             <Button Margin="0,0,0,8" Style="{StaticResource LinkButton}" Command="{Binding OpenDownloadsCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                    AutomationProperties.Name="Download history" ToolTip="Mods you downloaded from Nexus Mods">
+                                    AutomationProperties.Name="{loc:Tr tb8ff5cac3f}" ToolTip="{loc:Tr tcebcf24306}">
                                 <c:CutBorder Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" AccentBrush="{StaticResource M}" CutTopLeft="False" CutTopRight="True" Cut="8" Padding="12,8">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
@@ -492,8 +493,8 @@
                                         <Path Width="14" Height="14" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0" Fill="{StaticResource M}"
                                               Data="M6,0 H10 V7 H14 L8,13 L2,7 H6 Z M0,15 H16 V17 H0 Z" />
                                         <StackPanel Grid.Column="1">
-                                            <TextBlock Foreground="{StaticResource T}" FontSize="14" FontWeight="SemiBold" Text="Download history" />
-                                            <TextBlock Foreground="{StaticResource T2}" FontSize="12" Text="from Nexus Mods" />
+                                            <TextBlock Foreground="{StaticResource T}" FontSize="14" FontWeight="SemiBold" Text="{loc:Tr tb8ff5cac3f}" />
+                                            <TextBlock Foreground="{StaticResource T2}" FontSize="12" Text="{loc:Tr t45ede3f075}" />
                                         </StackPanel>
                                         <TextBlock Grid.Column="2" VerticalAlignment="Center" Style="{StaticResource Mono}" Foreground="{StaticResource T3}" Text="›" FontSize="16" />
                                     </Grid>
@@ -502,16 +503,17 @@
                             <ContentControl Template="{StaticResource ToolsMenu}" Focusable="False" IsTabStop="False" />
                             <!-- settings are a clear button, not a footer link -->
                             <Button Margin="0,10,0,0" Style="{StaticResource AccentButton}" MinHeight="40" HorizontalAlignment="Stretch" Command="{Binding OpenSettingsCommand}"
-                                    AutomationProperties.Name="Settings: game folder, library, Nexus Mods key">
+                                    AutomationProperties.Name="{loc:Tr t3d4e9c733a}">
                                 <Viewbox StretchDirection="DownOnly">
-                                <Grid Width="220">
+                                <Grid MinWidth="220">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
                                         <Path Width="15" Height="15" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,10,0"
                                               Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                                               Data="M7,0 H9 L9.6,2.2 L11.6,3 L13.6,1.9 L15,3.3 L13.9,5.3 L14.7,7.3 L16,7.9 V9.9 L14.7,10.5 L13.9,12.5 L15,14.5 L13.6,15.9 L11.6,14.8 L9.6,15.6 L9,17.8 H7 L6.4,15.6 L4.4,14.8 L2.4,15.9 L1,14.5 L2.1,12.5 L1.3,10.5 L0,9.9 V7.9 L1.3,7.3 L2.1,5.3 L1,3.3 L2.4,1.9 L4.4,3 L6.4,2.2 Z M8,5.9 A3,3 0 1 0 8,11.9 A3,3 0 1 0 8,5.9 Z" />
-                                        <TextBlock Text="SETTINGS" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:Tr t02f6ea1281}" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" />
                                     </StackPanel>
-                                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource T3}" Text="game · library · Nexus" />
+                                    <TextBlock Grid.Column="1" Margin="8,0,0,0" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource T3}" Text="{loc:Tr t33c8a6c022}" />
                                 </Grid>
                                 </Viewbox>
                             </Button>
@@ -528,12 +530,14 @@
                                 </TextBlock.Style>
                             </TextBlock>
                             <Button Style="{StaticResource PrimaryButton}" MinHeight="52" HorizontalAlignment="Stretch" Command="{Binding LaunchCommand}" IsEnabled="{Binding CanLaunch}"
-                                    AutomationProperties.Name="Jack in, launch game">
-                                <StackPanel Orientation="Horizontal">
-                                    <Path Data="M0,14 L14,0 L14,14 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,14,0" VerticalAlignment="Center" />
-                                    <TextBlock Text="JACK IN" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="22" VerticalAlignment="Center" />
-                                    <TextBlock Text="Launch game" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,3,0,0" />
-                                </StackPanel>
+                                    AutomationProperties.Name="{loc:Tr t4ccc9c9a27}">
+                                <Viewbox StretchDirection="DownOnly">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Path Data="M0,14 L14,0 L14,14 Z" Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Margin="0,0,14,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:Tr t1c2305eb6f}" FontFamily="{StaticResource DisplayFont}" FontWeight="Bold" FontSize="22" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:Tr te76ca89af5}" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,3,0,0" />
+                                    </StackPanel>
+                                </Viewbox>
                             </Button>
                         </StackPanel>
 
@@ -542,7 +546,7 @@
                             <!-- Keep profile actions reachable on short displays. -->
                             <ListBox Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource CardItem}" ItemsSource="{Binding Profiles}" MaxHeight="300"
                                      ScrollViewer.VerticalScrollBarVisibility="Auto"
-                                     SelectedItem="{Binding SelectedProfile}" AutomationProperties.Name="Profiles" IsEnabled="{Binding IsOperating, Converter={StaticResource Not}}">
+                                     SelectedItem="{Binding SelectedProfile}" AutomationProperties.Name="{loc:Tr t535e52e4a2}" IsEnabled="{Binding IsOperating, Converter={StaticResource Not}}">
                                 <ListBox.ItemTemplate>
                                     <DataTemplate DataType="{x:Type vm:ProfileVm}">
                                         <Grid>
@@ -562,26 +566,26 @@
                                 </ListBox.ItemTemplate>
                             </ListBox>
                             <WrapPanel Margin="0,4,0,0">
-                                <Button Style="{StaticResource LinkButton}" Command="{Binding NewProfileCommand}" Content="+ New profile" />
+                                <Button Style="{StaticResource LinkButton}" Command="{Binding NewProfileCommand}" Content="{loc:Tr t410ca2b818}" />
                                 <!-- -->
-                                <Button Margin="16,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding RenameProfileCommand}" Content="Rename"
-                                        Visibility="{Binding CanDeleteProfile, Converter={StaticResource BoolToVis}}" ToolTip="Rename the selected profile (or double-click its name)" />
+                                <Button Margin="16,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding RenameProfileCommand}" Content="{loc:Tr t3064d79a29}"
+                                        Visibility="{Binding CanDeleteProfile, Converter={StaticResource BoolToVis}}" ToolTip="{loc:Tr t0da0021c48}" />
                                 <!-- -->
-                                <Button Margin="16,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding DeleteProfileCommand}" Content="Delete profile"
-                                        Visibility="{Binding CanDeleteProfile, Converter={StaticResource BoolToVis}}" ToolTip="Delete the selected profile; the mods stay in the library" />
+                                <Button Margin="16,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding DeleteProfileCommand}" Content="{loc:Tr t47311af432}"
+                                        Visibility="{Binding CanDeleteProfile, Converter={StaticResource BoolToVis}}" ToolTip="{loc:Tr ta5cab75f22}" />
                             </WrapPanel>
                             <TextBlock Margin="0,10,0,0" Style="{StaticResource Meta}" FontSize="11.5"
-                                       Text="Selecting a profile changes nothing in the game until you apply." />
+                                       Text="{loc:Tr tbf602c60a3}" />
                         </StackPanel>
                         </ScrollViewer>
                     </DockPanel>
                 </c:CutBorder>
 
                 <!-- ===== FILTERS: open, strip or hidden (Views/FilterPanel.xaml) ===== -->
-                <Thumb x:Name="ProfilesGrip" Grid.Column="1" Style="{StaticResource PanelGrip}" AutomationProperties.Name="Resize profiles" />
+                <Thumb x:Name="ProfilesGrip" Grid.Column="1" Style="{StaticResource PanelGrip}" AutomationProperties.Name="{loc:Tr t70dcbd6506}" />
                 <ContentControl Grid.Column="2" Content="{Binding Filters}" Focusable="False" HorizontalContentAlignment="Stretch"
                                 Visibility="{Binding Filters.IsShown, Converter={StaticResource BoolToVis}}" />
-                <Thumb x:Name="FiltersGrip" Grid.Column="3" Style="{StaticResource PanelGrip}" AutomationProperties.Name="Resize filters"
+                <Thumb x:Name="FiltersGrip" Grid.Column="3" Style="{StaticResource PanelGrip}" AutomationProperties.Name="{loc:Tr t0686d73750}"
                        Visibility="{Binding Filters.IsOpen, Converter={StaticResource BoolToVis}}" />
 
                 <!-- ===== CENTER: mod library ===== -->
@@ -605,20 +609,20 @@
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource PanelTitle}" Text="MOD LIBRARY" fx:Fx.Decode="True" VerticalAlignment="Center" Margin="0,0,0,8" />
+                                <TextBlock Style="{StaticResource PanelTitle}" Text="{loc:Tr t96c8af5a02}" fx:Fx.Decode="True" VerticalAlignment="Center" Margin="0,0,0,8" />
                                 <WrapPanel Grid.Column="1" HorizontalAlignment="Right">
-                                <Button Style="{StaticResource AccentButton}" Command="{Binding AddModCommand}" Content="+ ADD MOD" Margin="10,0,0,8" ToolTip="Ctrl+O" />
+                                <Button Style="{StaticResource AccentButton}" Command="{Binding AddModCommand}" Content="{loc:Tr ta2aa9ccd5b}" Margin="10,0,0,8" ToolTip="Ctrl+O" />
                                 <!-- -->
                                 <Button Style="{StaticResource AccentButton}" Command="{Binding AddCollectionCommand}" Margin="10,0,0,8"
-                                        ToolTip="Paste a link to a Nexus Mods collection; AFTERLIFE compares it with your library and adds what is missing">
+                                        ToolTip="{loc:Tr taeab55fc85}">
                                     <StackPanel Orientation="Horizontal">
                                         <ContentControl Template="{StaticResource LockIcon}" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}" />
-                                        <TextBlock Text="+ ADD COLLECTION" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:Tr t1bce1deb96}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
-                                <Button Style="{StaticResource AccentButton}" Margin="10,0,0,8" Command="{Binding GetNewModsCommand}" ToolTip="Opens Cyberpunk 2077 mods on nexusmods.com. Mod Manager Download sends them here.">
+                                <Button Style="{StaticResource AccentButton}" Margin="10,0,0,8" Command="{Binding GetNewModsCommand}" ToolTip="{loc:Tr t5ad1a47f9f}">
                                     <StackPanel Orientation="Horizontal">
-                                        <TextBlock Text="GET NEW MODS" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:Tr t1622b39546}" VerticalAlignment="Center" />
                                         <TextBlock Text=" ↗" Foreground="{StaticResource T2}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
@@ -627,27 +631,27 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="220*" MaxWidth="232" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <Button Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource ViewButton}" Tag="{Binding Filters.HasActive}" VerticalAlignment="Center"
                                         Content="{Binding Filters.ButtonLabel}" Command="{Binding Filters.CycleCommand}"
-                                        ToolTip="Filter panel: open, collapse to a strip, hide" AutomationProperties.Name="Filters" />
+                                        ToolTip="{loc:Tr t699e856743}" AutomationProperties.Name="{loc:Tr t546ebb8eb9}" />
                                 <!-- sorting for viewing only: load order, name, newest, state, size -->
                                 <Button Grid.Column="3" Margin="8,0,0,0" Style="{StaticResource ViewButton}" Tag="{Binding IsViewSorted}" VerticalAlignment="Center"
-                                        Content="{Binding SortLabel}" Command="{Binding CycleSortCommand}" AutomationProperties.Name="Sort the list"
-                                        ToolTip="Sort the list for viewing: load order, name, newest, state, size. The load order in the game never changes by sorting." />
+                                        Content="{Binding SortLabel}" Command="{Binding CycleSortCommand}" AutomationProperties.Name="{loc:Tr t71e7250c0c}"
+                                        ToolTip="{loc:Tr t35eec17f32}" />
                                 <TextBlock Style="{StaticResource Meta}" Text="{Binding LibrarySubtitle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                                            ToolTip="{Binding LibrarySubtitle}" VerticalAlignment="Center" />
-                                <Grid Grid.Column="1" Width="220" Margin="12,0,0,0" VerticalAlignment="Center">
-                                    <TextBox x:Name="Search" Style="{StaticResource DarkTextBox}" Padding="8,0,26,0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search mods" />
+                                <Grid Grid.Column="1" MaxWidth="220" MinWidth="120" Margin="12,0,0,0" VerticalAlignment="Center">
+                                    <TextBox x:Name="Search" Style="{StaticResource DarkTextBox}" Padding="8,0,26,0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Tr tb186b72af3}" />
                                     <Button Style="{StaticResource TinyIconButton}" Width="22" Height="22" Margin="0,0,4,0" HorizontalAlignment="Right"
-                                            Command="{Binding ClearSearchCommand}" ToolTip="Clear the search (Esc)" AutomationProperties.Name="Clear search"
+                                            Command="{Binding ClearSearchCommand}" ToolTip="{loc:Tr t138b4ef104}" AutomationProperties.Name="{loc:Tr t3b7ea51793}"
                                             Visibility="{Binding Text, ElementName=Search, Converter={StaticResource NullToVis}}">
                                         <TextBlock Text="✕" FontSize="11" />
                                     </Button>
-                                    <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Text="Search mods, tags…">
+                                    <TextBlock Margin="10,0,6,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" IsHitTestVisible="False" Text="{loc:Tr t4f23f858fe}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock" BasedOn="{StaticResource Meta}">
                                                 <Setter Property="Visibility" Value="Collapsed" />
@@ -670,7 +674,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Style="{StaticResource Body}" FontSize="12.5" Text="{Binding SortNote}" TextTrimming="CharacterEllipsis" ToolTip="{Binding SortNote}" VerticalAlignment="Center" />
-                                    <Button Grid.Column="1" Margin="12,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding ResetSortCommand}" Content="Back to load order" />
+                                    <Button Grid.Column="1" Margin="12,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding ResetSortCommand}" Content="{loc:Tr ta55c0e5118}" />
                                 </Grid>
                             </Border>
                         </StackPanel>
@@ -685,12 +689,12 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource M}" Text="× LAST CHANGE DID NOT FINISH" />
+                                        <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource M}" Text="{loc:Tr tfc3e486285}" />
                                         <TextBlock Margin="0,3,0,0" Style="{StaticResource Body}" FontSize="12.5" Text="{Binding RecoveryText}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                        <Button Style="{StaticResource AccentButton}" Command="{Binding RecoverFinishCommand}" Content="FINISH" Margin="0,0,8,0" />
-                                        <Button Style="{StaticResource AccentButton}" Command="{Binding RecoverReturnCommand}" Content="RETURN TO PREVIOUS" />
+                                        <Button Style="{StaticResource AccentButton}" Command="{Binding RecoverFinishCommand}" Content="{loc:Tr ta7af3706a5}" Margin="0,0,8,0" />
+                                        <Button Style="{StaticResource AccentButton}" Command="{Binding RecoverReturnCommand}" Content="{loc:Tr t2ac00bebc4}" />
                                     </StackPanel>
                                 </Grid>
                             </c:CutBorder>
@@ -703,12 +707,12 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource O}" Text="{Binding BuildBannerTitle}" />
-                                        <TextBlock Margin="0,3,0,0" Style="{StaticResource Body}" FontSize="12.5" Text="Nothing was switched off. Review your mods before a modded launch." />
+                                        <TextBlock Margin="0,3,0,0" Style="{StaticResource Body}" FontSize="12.5" Text="{loc:Tr tc2b9517121}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                        <Button Style="{StaticResource WarnButton}" Command="{Binding AcknowledgeBuildCommand}" Content="REVIEW" Margin="0,0,8,0" />
-                                        <Button Style="{StaticResource QuietLinkButton}" Command="{Binding LaunchAnywayCommand}" Content="Launch anyway" Margin="4,0,12,0" />
-                                        <Button Style="{StaticResource QuietLinkButton}" Command="{Binding SwitchToModsOffCommand}" Content="Switch to Mods off" />
+                                        <Button Style="{StaticResource WarnButton}" Command="{Binding AcknowledgeBuildCommand}" Content="{loc:Tr t182e499256}" Margin="0,0,8,0" />
+                                        <Button Style="{StaticResource QuietLinkButton}" Command="{Binding LaunchAnywayCommand}" Content="{loc:Tr t5570b6b830}" Margin="4,0,12,0" />
+                                        <Button Style="{StaticResource QuietLinkButton}" Command="{Binding SwitchToModsOffCommand}" Content="{loc:Tr tbeff8be1cb}" />
                                     </StackPanel>
                                 </Grid>
                             </c:CutBorder>
@@ -721,13 +725,13 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource O}" Text="! SCRIPT MODS DID NOT LOAD" />
+                                        <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Foreground="{StaticResource O}" Text="{loc:Tr t079d5fab21}" />
                                         <TextBlock Margin="0,3,0,0" Style="{StaticResource Body}" FontSize="12.5" Text="{Binding RedscriptBannerText}" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                                        <Button Style="{StaticResource WarnButton}" Command="{Binding AnalyzeRedscriptLogCommand}" Content="ANALYZE" Margin="0,0,8,0" />
-                                        <Button Style="{StaticResource QuietLinkButton}" Command="{Binding DismissRedscriptCommand}" Content="Dismiss" Margin="4,0,0,0"
-                                                ToolTip="Hide until the game writes a new script log" />
+                                        <Button Style="{StaticResource WarnButton}" Command="{Binding AnalyzeRedscriptLogCommand}" Content="{loc:Tr t217acdbed6}" Margin="0,0,8,0" />
+                                        <Button Style="{StaticResource QuietLinkButton}" Command="{Binding DismissRedscriptCommand}" Content="{loc:Tr t48845bff33}" Margin="4,0,0,0"
+                                                ToolTip="{loc:Tr tc0cabbb863}" />
                                     </StackPanel>
                                 </Grid>
                             </c:CutBorder>
@@ -752,7 +756,7 @@
                                     </ItemsControl>
                                 </ScrollViewer>
                                 <Button Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Top" Style="{StaticResource QuietLinkButton}" Command="{Binding DismissNoticeCommand}" Content="✕" MinWidth="24"
-                                        AutomationProperties.Name="Dismiss message" />
+                                        AutomationProperties.Name="{loc:Tr te8722f00fc}" />
                             </Grid>
                         </Border>
 
@@ -765,12 +769,12 @@
                                 <ColumnDefinition Width="1.5*" MaxWidth="170" />
                                 <ColumnDefinition Width="0.65*" MaxWidth="78" />
                             </Grid.ColumnDefinitions>
-                            <CheckBox x:Name="SelectAllBox" Style="{StaticResource PlainCheck}" VerticalAlignment="Center" Click="OnSelectAllClick" ToolTip="Check all (Ctrl+A)"
-                                      IsChecked="{Binding AllChecked, Mode=OneWay}" AutomationProperties.Name="Check all mods" />
-                            <TextBlock Grid.Column="1" Style="{StaticResource MonoLabel}" Text="MOD · TAGS" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Style="{StaticResource MonoLabel}" Text="VERSION" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="3" Style="{StaticResource MonoLabel}" Text="DEPLOYED" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="4" Style="{StaticResource MonoLabel}" Text="IN PROFILE" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="-40,0,0,0" />
+                            <CheckBox x:Name="SelectAllBox" Style="{StaticResource PlainCheck}" VerticalAlignment="Center" Click="OnSelectAllClick" ToolTip="{loc:Tr tfd02048715}"
+                                      IsChecked="{Binding AllChecked, Mode=OneWay}" AutomationProperties.Name="{loc:Tr t8bec2fb250}" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource MonoLabel}" Text="{loc:Tr tf7213f4ef7}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Style="{StaticResource MonoLabel}" Text="{loc:Tr t7b60b8e351}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="3" Style="{StaticResource MonoLabel}" Text="{loc:Tr t521f7b77f7}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="4" Style="{StaticResource MonoLabel}" Text="{loc:Tr t01ec7f23d0}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="-40,0,0,0" />
                         </Grid>
 
                         <!-- Mod rows -->
@@ -778,7 +782,7 @@
                         <ListBox x:Name="ModsList" Grid.Row="4" Style="{StaticResource PlainList}" SelectionMode="Single" AllowDrop="True"
                                  VirtualizingPanel.IsVirtualizingWhenGrouping="{Binding VirtualizeList}"
                                  DragOver="OnListDragOver" Drop="OnListDrop"
-                                 ItemsSource="{Binding ModsView}" SelectedItem="{Binding SelectedMod}" AutomationProperties.Name="Mods">
+                                 ItemsSource="{Binding ModsView}" SelectedItem="{Binding SelectedMod}" AutomationProperties.Name="{loc:Tr t6e58b577a0}">
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem" BasedOn="{StaticResource RowItem}">
                                     <EventSetter Event="PreviewMouseLeftButtonDown" Handler="OnRowPreviewMouseDown" />
@@ -848,15 +852,15 @@
                                                    Visibility="{Binding InCollection, Converter={StaticResource BoolToVis}}" />
                                         <Rectangle Width="2" HorizontalAlignment="Left" Margin="-10,-6,0,-6" Fill="{StaticResource M}" IsHitTestVisible="False"
                                                    Visibility="{Binding HasMissing, Converter={StaticResource BoolToVis}}" />
-                                        <CheckBox Style="{StaticResource PlainCheck}" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="Select"
+                                        <CheckBox Style="{StaticResource PlainCheck}" VerticalAlignment="Center" Focusable="False" AutomationProperties.Name="{loc:Tr t2a78025de6}"
                                                   IsChecked="{Binding IsChecked}" Click="OnRowCheckClick" />
                                         <StackPanel Grid.Column="1" Margin="0,0,10,0">
                                             <DockPanel>
                                                 <TextBlock Style="{StaticResource OrderNumber}" />
-                                                <TextBlock Text="⋮⋮" Foreground="{StaticResource T3}" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="Drag up or down to change the load order, or into another category; inside a collection only while its order is unlocked"
+                                                <TextBlock Text="⋮⋮" Foreground="{StaticResource T3}" FontSize="11" Margin="0,0,8,0" VerticalAlignment="Center" ToolTip="{loc:Tr t642cbb41ff}"
                                                            Visibility="{Binding CanDrag, Converter={StaticResource BoolToVis}}" Cursor="SizeNS" />
                                                 <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
-                                                           MouseLeftButtonDown="OnModNameMouseDown" ToolTip="{Binding Name, StringFormat={}{0} · Double-click to rename}">
+                                                           MouseLeftButtonDown="OnModNameMouseDown" ToolTip="{Binding Name, StringFormat={loc:Tr t928f024725}}">
                                                     <TextBlock.Style>
                                                         <Style TargetType="TextBlock">
                                                             <Setter Property="Foreground" Value="{StaticResource T}" />
@@ -870,7 +874,7 @@
                                             </DockPanel>
                                             <!-- what is missing -->
                                             <TextBlock Margin="0,2,0,0" Style="{StaticResource Mono}" FontSize="11" Foreground="{StaticResource M}" Text="{Binding MissingText}"
-                                                       TextTrimming="CharacterEllipsis" Visibility="{Binding MissingText, Converter={StaticResource NullToVis}}" ToolTip="Open the details, Requirements tab" />
+                                                       TextTrimming="CharacterEllipsis" Visibility="{Binding MissingText, Converter={StaticResource NullToVis}}" ToolTip="{loc:Tr ta7595f6c19}" />
                                             <ItemsControl Margin="0,4,0,0" ItemsSource="{Binding Tags}" ItemsPanel="{StaticResource WrapRow}" ItemTemplate="{StaticResource TagTemplate}" Focusable="False" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
@@ -879,18 +883,18 @@
                                                        Visibility="{Binding VersionNote, Converter={StaticResource NullToVis}}" TextWrapping="Wrap" />
                                             <!-- -->
                                             <TextBlock Style="{StaticResource MonoLabel}" Foreground="{StaticResource O}" Text="{Binding TwinText}"
-                                                       Visibility="{Binding TwinText, Converter={StaticResource NullToVis}}" ToolTip="Another version of this mod is on in this profile too; usually switch one off" />
+                                                       Visibility="{Binding TwinText, Converter={StaticResource NullToVis}}" ToolTip="{loc:Tr t37eeea32bf}" />
                                             <ContentControl Template="{StaticResource VersionsMark}" Focusable="False" />
                                             <!-- -->
                                             <TextBlock Style="{StaticResource MonoLabel}" Foreground="{StaticResource C}" Text="{Binding UpdateText}"
-                                                       Visibility="{Binding UpdateText, Converter={StaticResource NullToVis}}" ToolTip="A newer version is on Nexus Mods; see the details" />
+                                                       Visibility="{Binding UpdateText, Converter={StaticResource NullToVis}}" ToolTip="{loc:Tr t406bd3ac28}" />
                                         </StackPanel>
                                         <Border Grid.Column="3" Style="{StaticResource Chip}"
                                                 BorderBrush="{Binding Tone, Converter={StaticResource ToneBrush}}" Background="{Binding Tone, Converter={StaticResource ToneTint}}">
                                             <TextBlock Style="{StaticResource Mono}" FontSize="11" FontWeight="Bold" TextWrapping="Wrap" Text="{Binding StateLabel}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
                                         </Border>
                                         <CheckBox Grid.Column="4" HorizontalAlignment="Right" VerticalAlignment="Center" Style="{StaticResource WantToggle}"
-                                                  IsChecked="{Binding Want}" IsEnabled="{Binding CanToggle}" AutomationProperties.Name="In the selected profile"
+                                                  IsChecked="{Binding Want}" IsEnabled="{Binding CanToggle}" AutomationProperties.Name="{loc:Tr t4406cc731d}"
                                                   Visibility="{Binding IsRemoved, Converter={StaticResource InverseBoolToVis}}" />
                                         <ContentControl Grid.Column="4" Template="{StaticResource AddToProfile}" Focusable="False" />
                                     </Grid>
@@ -930,19 +934,19 @@
                                 <TextBlock FontSize="13.5">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock" BasedOn="{StaticResource Body}">
-                                            <Setter Property="Text" Value="Drop .zip / .7z / .rar / .archive here" />
+                                            <Setter Property="Text" Value="{loc:Tr t2f722a99d8}" />
                                             <Style.Triggers>
                                                 <DataTrigger Binding="{Binding IsDragOver}" Value="True">
-                                                    <Setter Property="Text" Value="Release to add to the library" />
+                                                    <Setter Property="Text" Value="{loc:Tr ta43feaf849}" />
                                                     <Setter Property="Foreground" Value="{StaticResource C}" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
-                                <TextBlock Style="{StaticResource Meta}" Text="or use + ADD MOD. Archives are checked before anything reaches the game; installers are never run." />
+                                <TextBlock Style="{StaticResource Meta}" Text="{loc:Tr tb6153e6d19}" />
                                 <TextBlock Style="{StaticResource Meta}" Foreground="{StaticResource O}" TextWrapping="Wrap" Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}"
-                                           Text="On Nexus Mods choose Files → Manual download and drop the file here. Mod Manager Download comes with the online features." />
+                                           Text="{loc:Tr tff9389ab61}" />
                             </StackPanel>
                         </Grid>
 
@@ -969,62 +973,62 @@
                                 </TextBlock>
                                 <DockPanel Visibility="{Binding ApplyBlockedReason, Converter={StaticResource NullToVis}}" LastChildFill="True">
                                     <!-- one click shows the mod the blocker belongs to -->
-                                    <Button DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Top" Style="{StaticResource LinkButton}" FontSize="11" Content="SHOW MOD ›"
+                                    <Button DockPanel.Dock="Right" Margin="8,0,0,0" VerticalAlignment="Top" Style="{StaticResource LinkButton}" FontSize="11" Content="{loc:Tr t73e2aa7136}"
                                             Command="{Binding ShowBlockedCommand}" Visibility="{Binding CanShowBlocked, Converter={StaticResource BoolToVis}}"
-                                            ToolTip="Scroll to the mod this concerns and select it" />
+                                            ToolTip="{loc:Tr t730a39d7de}" />
                                     <TextBlock Style="{StaticResource Body}" FontSize="12" Foreground="{StaticResource M}" Text="{Binding ApplyBlockedReason}" TextWrapping="Wrap" />
                                 </DockPanel>
                                 <!-- bulk actions for the checked mods, in place of the tools -->
                                 <WrapPanel Margin="0,7,0,0" Visibility="{Binding HasMultiSelection, Converter={StaticResource BoolToVis}}">
                                     <TextBlock Style="{StaticResource Body}" FontSize="13" VerticalAlignment="Center" Margin="0,0,10,0" ToolTip="{Binding HiddenCheckedTip}">
-                                        <Run Text="{Binding SelectedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text=" checked" /><Run Text="{Binding HiddenCheckedNote, Mode=OneWay}" Foreground="{StaticResource T2}" />
+                                        <Run Text="{Binding SelectedCount, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="{loc:Tr t5fa2f0eab9}" /><Run Text="{Binding HiddenCheckedNote, Mode=OneWay}" Foreground="{StaticResource T2}" />
                                     </TextBlock>
                                     <!-- checked mods into a category (or back to MODS) -->
-                                    <Button Style="{StaticResource SmallButton}" Command="{Binding BulkMoveToCategoryCommand}" Content="MOVE TO CATEGORY"
+                                    <Button Style="{StaticResource SmallButton}" Command="{Binding BulkMoveToCategoryCommand}" Content="{loc:Tr t8e7c690ed8}"
                                             BorderBrush="{StaticResource V}" Foreground="{StaticResource V}" Background="{StaticResource VTint}"
-                                            IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="Put the checked mods into a category inside MODS; their load order moves with it" />
-                                    <Button Style="{StaticResource SmallAccentButton}" Command="{Binding BulkActivateCommand}" Content="ACTIVATE"
-                                            IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="Switch on in the selected profile" />
-                                    <Button Style="{StaticResource SmallButton}" Command="{Binding BulkDeactivateCommand}" Content="DEACTIVATE"
+                                            IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="{loc:Tr td5c166c579}" />
+                                    <Button Style="{StaticResource SmallAccentButton}" Command="{Binding BulkActivateCommand}" Content="{loc:Tr tf5dcf0be62}"
+                                            IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="{loc:Tr t95b6e6721d}" />
+                                    <Button Style="{StaticResource SmallButton}" Command="{Binding BulkDeactivateCommand}" Content="{loc:Tr t64a277938e}"
                                             BorderBrush="{StaticResource O}" Foreground="{StaticResource O}" Background="{StaticResource OTint}"
-                                            IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="Switch off in the selected profile" />
+                                            IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="{loc:Tr tba87694062}" />
                                     <ContentControl Template="{StaticResource BulkRemoveFromProfile}" Focusable="False" />
-                                    <Button Style="{StaticResource SmallButton}" Command="{Binding BulkDeleteCommand}" Content="DELETE EVERYWHERE"
+                                    <Button Style="{StaticResource SmallButton}" Command="{Binding BulkDeleteCommand}" Content="{loc:Tr tbd69b5f976}"
                                             BorderBrush="{StaticResource M}" Foreground="{StaticResource M}" Background="{StaticResource MTint}"
-                                            ToolTip="Out of every profile, out of the game and out of the library, with all their versions" />
-                                    <Button VerticalAlignment="Center" Margin="4,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding ClearSelectionCommand}" Content="Clear (Esc)"
-                                            ToolTip="Uncheck every mod and bring the tools back" />
+                                            ToolTip="{loc:Tr t8f9234405f}" />
+                                    <Button VerticalAlignment="Center" Margin="4,0,0,0" Style="{StaticResource QuietLinkButton}" Command="{Binding ClearSelectionCommand}" Content="{loc:Tr t58b29eed51}"
+                                            ToolTip="{loc:Tr tca4341fbf3}" />
                                 </WrapPanel>
                                 <WrapPanel Margin="0,7,0,0" Visibility="{Binding HasMultiSelection, Converter={StaticResource InverseBoolToVis}}">
                                 <!-- always visible -->
-                                <Button Style="{StaticResource SmallButton}" Command="{Binding RefreshLibraryCommand}" Content="REFRESH"
-                                        ToolTip="Read the game folder and the library again (F5)" />
+                                <Button Style="{StaticResource SmallButton}" Command="{Binding RefreshLibraryCommand}" Content="{loc:Tr t1c3108ccf1}"
+                                        ToolTip="{loc:Tr t38ddbc5447}" />
                                 <Button Style="{StaticResource SmallButton}" Command="{Binding CheckUpdatesCommand}"
-                                        ToolTip="Look for newer versions on Nexus Mods (needs your Nexus key)">
+                                        ToolTip="{loc:Tr t2cf427ba51}">
                                     <StackPanel Orientation="Horizontal">
                                         <ContentControl Template="{StaticResource LockIcon}" Margin="0,0,6,0" VerticalAlignment="Center" Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}" />
-                                        <TextBlock Text="CHECK UPDATES" VerticalAlignment="Center" />
+                                        <TextBlock Text="{loc:Tr t94a712e87a}" VerticalAlignment="Center" />
                                     </StackPanel>
                                 </Button>
                                 <!-- Premium downloads directly; other accounts get the download pages one after another -->
                                 <Button Style="{StaticResource SmallAccentButton}" Command="{Binding UpdateAllCommand}" Content="{Binding UpdateAllLabel}"
-                                        Visibility="{Binding CanUpdateAll, Converter={StaticResource BoolToVis}}" ToolTip="Put every newer version in the profile instead of the old one: Premium downloads directly, other accounts get the download pages one after another" />
+                                        Visibility="{Binding CanUpdateAll, Converter={StaticResource BoolToVis}}" ToolTip="{loc:Tr ta560d3c2c9}" />
                                 <!-- EXPORT LIST, EXPORT ORDER, IMPORT ORDER and RESET ORDER live in one menu (Views/ToolsMenu.xaml) -->
                                 <ContentControl Template="{StaticResource ListMenu}" Focusable="False" IsTabStop="False" />
                                 </WrapPanel>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Style="{StaticResource SmallAccentButton}" Margin="8,0,10,0" Command="{Binding PreviewCommand}" Content="PREVIEW"
-                                        ToolTip="What Apply will do in the game" Visibility="{Binding HasChanges, Converter={StaticResource BoolToVis}}" />
+                                <Button Style="{StaticResource SmallAccentButton}" Margin="8,0,10,0" Command="{Binding PreviewCommand}" Content="{loc:Tr t59e1f415bf}"
+                                        ToolTip="{loc:Tr t3f566b0694}" Visibility="{Binding HasChanges, Converter={StaticResource BoolToVis}}" />
                                 <Button Style="{StaticResource PrimaryButton}" MinHeight="38" MinWidth="170" Command="{Binding ApplyChangesCommand}" IsEnabled="{Binding CanApply}"
-                                        Content="APPLY CHANGES" FontSize="14" Visibility="{Binding HasChanges, Converter={StaticResource BoolToVis}}" />
+                                        Content="{loc:Tr t33bf9eeb20}" FontSize="14" Visibility="{Binding HasChanges, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
                         </Grid>
                     </Grid>
                 </c:CutBorder>
 
                 <!-- ===== RIGHT: details ===== -->
-                <Thumb x:Name="DetailsGrip" Grid.Column="5" Style="{StaticResource PanelGrip}" AutomationProperties.Name="Resize mod details" />
+                <Thumb x:Name="DetailsGrip" Grid.Column="5" Style="{StaticResource PanelGrip}" AutomationProperties.Name="{loc:Tr tcfc558604f}" />
                 <c:CutBorder Grid.Column="6" Style="{StaticResource Panel}">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -1033,12 +1037,12 @@
                         </Grid.RowDefinitions>
                         <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding Details, Converter={StaticResource NullToVis}}" Focusable="False">
                         <StackPanel DataContext="{Binding Details}" Margin="0,0,6,0">
-                            <TextBlock Style="{StaticResource PanelTitle}" Text="MOD DETAILS" fx:Fx.Decode="True" />
+                            <TextBlock Style="{StaticResource PanelTitle}" Text="{loc:Tr t377f881410}" fx:Fx.Decode="True" />
                             <TextBlock Margin="0,12,0,0" Text="{Binding Title}" FontFamily="{StaticResource DisplayFont}" FontWeight="SemiBold" FontSize="21" Foreground="{StaticResource T}" TextWrapping="Wrap" />
                             <ContentControl Margin="0,2,0,0" Template="{StaticResource VersionPicker}" Focusable="False" />
                             <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding Tags}" ItemsPanel="{StaticResource WrapRow}" ItemTemplate="{StaticResource TagTemplate}" Focusable="False" />
                             <!-- picture from the Nexus page as a low banner, cropped to fit the narrow panel; click opens the page -->
-                            <Button Margin="0,10,0,0" Command="{Binding OpenNexusCommand}" Cursor="Hand" ToolTip="Open on Nexus Mods" Focusable="False"
+                            <Button Margin="0,10,0,0" Command="{Binding OpenNexusCommand}" Cursor="Hand" ToolTip="{loc:Tr tb3bbbf1738}" Focusable="False"
                                     Visibility="{Binding HasImage, Converter={StaticResource BoolToVis}}">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button"><ContentPresenter /></ControlTemplate>
@@ -1071,7 +1075,7 @@
                             <!-- -->
                             <Grid Margin="0,8,0,0" Visibility="{Binding UpdateLine, Converter={StaticResource NullToVis}}">
                                 <TextBlock Style="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource C}" Text="{Binding UpdateLine}" TextWrapping="Wrap" Margin="0,0,110,0" VerticalAlignment="Center" />
-                                <Button HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}" Command="{Binding UpdateCommand}" Content="UPDATE" />
+                                <Button HorizontalAlignment="Right" Style="{StaticResource PrimaryButton}" Command="{Binding UpdateCommand}" Content="{loc:Tr t6cb78ab1c6}" />
                             </Grid>
                             <WrapPanel Margin="0,6,0,0">
                                 <Button Style="{StaticResource LinkButton}" FontSize="12" Command="{Binding OpenNexusCommand}" Content="{Binding NexusLinkLabel}" Margin="0,0,14,0"
@@ -1079,16 +1083,16 @@
                                 <Button Style="{StaticResource QuietLinkButton}" FontSize="12" Command="{Binding LinkNexusCommand}" Content="{Binding LinkNexusLabel}"
                                         Visibility="{Binding CanLinkNexus, Converter={StaticResource BoolToVis}}" />
                                 <!-- every mod added from an archive on disk, in one go -->
-                                <Button Style="{StaticResource QuietLinkButton}" FontSize="12" Margin="14,0,0,0" Command="{Binding LinkAllCommand}" Content="Link all unlinked mods…"
+                                <Button Style="{StaticResource QuietLinkButton}" FontSize="12" Margin="14,0,0,0" Command="{Binding LinkAllCommand}" Content="{loc:Tr tf5e6ee0f50}"
                                         Visibility="{Binding CanLinkNexus, Converter={StaticResource BoolToVis}}"
-                                        ToolTip="Asks Nexus Mods about every mod you added from a file: by the checksum of its archive, then by its file name. Only mods Nexus confirms are linked, after one question." />
+                                        ToolTip="{loc:Tr te7d36d641c}" />
                             </WrapPanel>
 
                             <WrapPanel Margin="0,14,0,0">
-                                <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsOverview}" Content="Overview" />
-                                <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsFiles}" Content="Files" />
-                                <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsRequirements}" Content="Requirements" />
-                                <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsConflicts}" Content="Conflicts" Margin="0" />
+                                <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsOverview}" Content="{loc:Tr td4b1ea5708}" />
+                                <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsFiles}" Content="{loc:Tr tabc7e98928}" />
+                                <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsRequirements}" Content="{loc:Tr te0cdd07f6a}" />
+                                <RadioButton Style="{StaticResource TabRadio}" GroupName="detailTabs" IsChecked="{Binding IsConflicts}" Content="{loc:Tr t9f5ea35dc7}" Margin="0" />
                             </WrapPanel>
                             <Rectangle Height="1" Fill="{StaticResource Line}" Margin="0,0,0,12" />
 
@@ -1104,7 +1108,7 @@
                                 <c:CutBorder Margin="0,8,0,0" Background="{StaticResource MTint}" BorderBrush="{StaticResource M}" CutTopLeft="False" CutTopRight="True" Cut="8" Padding="12,9"
                                              Visibility="{Binding HasForeign, Converter={StaticResource BoolToVis}}">
                                     <StackPanel>
-                                        <TextBlock Style="{StaticResource MonoLabel}" Foreground="{StaticResource M}" Text="ALREADY IN THE GAME · NOT FROM AFTERLIFE" />
+                                        <TextBlock Style="{StaticResource MonoLabel}" Foreground="{StaticResource M}" Text="{loc:Tr t415a2fc962}" />
                                         <ItemsControl Margin="0,6,0,0" ItemsSource="{Binding ForeignPaths}" Focusable="False">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
@@ -1113,10 +1117,10 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
-                                            <Button Style="{StaticResource WarnButton}" Command="{Binding ReplaceCommand}" Content="REPLACE" Margin="0,0,10,0"
-                                                    ToolTip="Move these files aside (restorable) and install this mod" />
-                                            <Button Style="{StaticResource QuietLinkButton}" Command="{Binding DiscardCommand}" Content="Discard import" VerticalAlignment="Center"
-                                                    ToolTip="Keep the files in the game and delete this mod from the library" />
+                                            <Button Style="{StaticResource WarnButton}" Command="{Binding ReplaceCommand}" Content="{loc:Tr t9b66c97185}" Margin="0,0,10,0"
+                                                    ToolTip="{loc:Tr t24f7e04352}" />
+                                            <Button Style="{StaticResource QuietLinkButton}" Command="{Binding DiscardCommand}" Content="{loc:Tr t8bc2a9d3ca}" VerticalAlignment="Center"
+                                                    ToolTip="{loc:Tr t39bc93e00f}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </c:CutBorder>
@@ -1130,8 +1134,8 @@
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                                 <Button Margin="0,4,0,0" HorizontalAlignment="Left" Style="{StaticResource LinkButton}" Foreground="{StaticResource O}"
-                                        Command="{Binding OverrideCommand}" Content="Enable anyway (override)" Visibility="{Binding CanOverride, Converter={StaticResource BoolToVis}}" />
-                                <TextBlock Margin="0,12,0,4" Style="{StaticResource MonoLabel}" Text="INSTALL MAP" />
+                                        Command="{Binding OverrideCommand}" Content="{loc:Tr tff19a84fea}" Visibility="{Binding CanOverride, Converter={StaticResource BoolToVis}}" />
+                                <TextBlock Margin="0,12,0,4" Style="{StaticResource MonoLabel}" Text="{loc:Tr tab45d16d75}" />
                                 <ItemsControl ItemsSource="{Binding InstallMap}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:LineVm}">
@@ -1146,14 +1150,14 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Meta}" Text="Archive contents: not analyzed" />
+                                <TextBlock Margin="0,8,0,0" Style="{StaticResource Meta}" Text="{loc:Tr t9f7b90821b}" />
                                 <TextBlock Margin="0,10,0,0" Style="{StaticResource Meta}" FontSize="11.5" Text="{Binding Source}" Visibility="{Binding Source, Converter={StaticResource NullToVis}}" />
                                 <TextBlock Style="{StaticResource Meta}" FontSize="11.5" Text="{Binding NexusId}" Visibility="{Binding NexusId, Converter={StaticResource NullToVis}}" />
                             </StackPanel>
 
                             <!-- Files, grouped by folder; click a folder to open it -->
                             <ScrollViewer Visibility="{Binding IsFiles, Converter={StaticResource BoolToVis}}" MaxHeight="430" VerticalScrollBarVisibility="Auto">
-                                <ItemsControl ItemsSource="{Binding FileFolders}" Focusable="False" AutomationProperties.Name="Files">
+                                <ItemsControl ItemsSource="{Binding FileFolders}" Focusable="False" AutomationProperties.Name="{loc:Tr tabc7e98928}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate DataType="{x:Type vm:FileFolderVm}">
                                             <StackPanel Margin="0,0,0,10">
@@ -1192,7 +1196,7 @@
                                 <ItemsControl Margin="0,14,0,0" ItemsSource="{Binding ExtraRequirements}" ItemTemplate="{StaticResource RequirementTemplate}" Focusable="False"
                                               Visibility="{Binding HasExtraRequirements, Converter={StaticResource BoolToVis}}" />
                                 <Button Margin="0,4,0,0" HorizontalAlignment="Left" Style="{StaticResource LinkButton}" Foreground="{StaticResource O}"
-                                        Command="{Binding OverrideCommand}" Content="Enable anyway (override)" Visibility="{Binding CanOverride, Converter={StaticResource BoolToVis}}" />
+                                        Command="{Binding OverrideCommand}" Content="{loc:Tr tff19a84fea}" Visibility="{Binding CanOverride, Converter={StaticResource BoolToVis}}" />
                             </StackPanel>
 
                             <!-- Conflicts: grouped by the mod that wins each file (Views/Conflicts.xaml) -->
@@ -1204,7 +1208,7 @@
                         <!-- Details footer links -->
                         <Grid Grid.Row="1" Margin="0,8,0,0" Visibility="{Binding Details, Converter={StaticResource NullToVis}}">
                             <Rectangle Height="1" Fill="{StaticResource Line}" VerticalAlignment="Top" />
-                            <Button Margin="0,10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Style="{StaticResource LinkButton}" Command="{Binding Details.ViewFilesCommand}" Content="View files" />
+                            <Button Margin="0,10,0,0" HorizontalAlignment="Left" VerticalAlignment="Top" Style="{StaticResource LinkButton}" Command="{Binding Details.ViewFilesCommand}" Content="{loc:Tr td0984c675d}" />
                             <ContentControl Margin="0,10,0,0" HorizontalAlignment="Right" DataContext="{Binding Details}" Template="{StaticResource DetailsFooter}" Focusable="False" />
                         </Grid>
 
@@ -1219,8 +1223,8 @@
                                     </Style.Triggers>
                                 </Style>
                             </StackPanel.Style>
-                            <TextBlock Style="{StaticResource PanelTitle}" Text="MOD DETAILS" />
-                            <TextBlock Margin="0,12,0,0" Style="{StaticResource Meta}" Text="Add a mod with + ADD MOD or drop an archive on the window. Select a mod to see what it installs and needs." />
+                            <TextBlock Style="{StaticResource PanelTitle}" Text="{loc:Tr t377f881410}" />
+                            <TextBlock Margin="0,12,0,0" Style="{StaticResource Meta}" Text="{loc:Tr t0c4eb2b05e}" />
                         </StackPanel>
                     </Grid>
                 </c:CutBorder>
@@ -1238,56 +1242,58 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <Image Source="{StaticResource BrandImage}" Height="40" VerticalAlignment="Center" />
-                    <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource T}" VerticalAlignment="Center" Text="© 2026 Silentbobcz · MIT License · free &amp; open source" />
+                    <Image Source="{StaticResource BrandImage}" FlowDirection="LeftToRight" Height="40" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Margin="14,0,12,0" VerticalAlignment="Center">
+                        <WrapPanel>
+                            <TextBlock FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{StaticResource T}" VerticalAlignment="Center" Text="{loc:Tr t1cb3e824c6}" />
                             <!-- website with the full guide, in plain sight -->
                             <Button Margin="14,0,0,0" Style="{StaticResource LinkButton}" FontSize="13" FontWeight="SemiBold" VerticalAlignment="Center"
-                                    Command="{Binding OpenWebsiteCommand}" Content="Guide &amp; website ↗"
-                                    ToolTip="afterlife.silentbob.cz" AutomationProperties.Name="Open the website with the full guide" />
-                        </StackPanel>
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock FontSize="11" Foreground="{StaticResource T2}" VerticalAlignment="Center"
-                                       Text="This is an unofficial fan work and is not approved/endorsed by CD PROJEKT RED." />
-                            <Button Margin="10,0,0,0" Style="{StaticResource LinkButton}" FontSize="11" Command="{Binding OpenAboutCommand}" Content="About &amp; licenses" />
-                        </StackPanel>
+                                    Command="{Binding OpenWebsiteCommand}" Content="{loc:Tr t45b9aa52fe}"
+                                    ToolTip="afterlife.silentbob.cz" AutomationProperties.Name="{loc:Tr t8b597212d2}" />
+                        </WrapPanel>
+                        <WrapPanel>
+                            <TextBlock FontSize="11" TextWrapping="Wrap" Foreground="{StaticResource T2}" VerticalAlignment="Center"
+                                       Text="{loc:Tr t5da8860ecc}" />
+                            <Button Margin="10,0,0,0" Style="{StaticResource LinkButton}" FontSize="11" Command="{Binding OpenAboutCommand}" Content="{loc:Tr t31f3eac142}" />
+                        </WrapPanel>
                     </StackPanel>
 
                     <!-- Operation progress -->
-                    <StackPanel Grid.Column="2" Margin="0,0,40,0" VerticalAlignment="Center">
+                    <StackPanel Grid.Column="2" Margin="0,0,16,0" VerticalAlignment="Center">
                         <TextBlock Style="{StaticResource Mono}" FontWeight="Bold" Text="{Binding PhaseTitle}" Foreground="{Binding PhaseTone, Converter={StaticResource ToneBrush}}" />
                         <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
-                            <StackPanel Width="112" Margin="0,0,6,0">
+                            <StackPanel Width="106" Margin="0,0,6,0">
                                 <Rectangle Height="4" Fill="{Binding Seg1, Converter={StaticResource ToneBrush}}" />
-                                <TextBlock Margin="0,3,0,0" Style="{StaticResource Mono}" FontSize="11" Text="Preparing" Foreground="{Binding Seg1, Converter={StaticResource ToneBrush}}" />
+                                <TextBlock TextWrapping="Wrap" Margin="0,3,0,0" Style="{StaticResource Mono}" FontSize="11" Text="{loc:Tr tcf1aa6cc59}" Foreground="{Binding Seg1, Converter={StaticResource ToneBrush}}" />
                             </StackPanel>
-                            <StackPanel Width="112" Margin="0,0,6,0">
+                            <StackPanel Width="106" Margin="0,0,6,0">
                                 <Rectangle Height="4" Fill="{Binding Seg2, Converter={StaticResource ToneBrush}}" />
-                                <TextBlock Margin="0,3,0,0" Style="{StaticResource Mono}" FontSize="11" Text="{Binding Seg2Label}" Foreground="{Binding Seg2, Converter={StaticResource ToneBrush}}" />
+                                <TextBlock TextWrapping="Wrap" Margin="0,3,0,0" Style="{StaticResource Mono}" FontSize="11" Text="{Binding Seg2Label}" Foreground="{Binding Seg2, Converter={StaticResource ToneBrush}}" />
                             </StackPanel>
                             <StackPanel Width="112">
                                 <Rectangle Height="4" Fill="{Binding Seg3, Converter={StaticResource ToneBrush}}" />
-                                <TextBlock Margin="0,3,0,0" Style="{StaticResource Mono}" FontSize="11" Text="Verifying" Foreground="{Binding Seg3, Converter={StaticResource ToneBrush}}" />
+                                <TextBlock TextWrapping="Wrap" Margin="0,3,0,0" Style="{StaticResource Mono}" FontSize="11" Text="{loc:Tr ta7d4a9f301}" Foreground="{Binding Seg3, Converter={StaticResource ToneBrush}}" />
                             </StackPanel>
                         </StackPanel>
                     </StackPanel>
 
-                    <!-- Contact: mail icon only; the address is in the tooltip, the About panel and the visible label -->
-                    <StackPanel Grid.Column="3" Margin="0,0,16,0" VerticalAlignment="Center">
-                        <Button Style="{StaticResource MailIconButton}" Command="{Binding OpenContactCommand}" AutomationProperties.Name="Contact the author by e-mail" />
-                        <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" FontSize="11" Foreground="{StaticResource T3}" Text="contact" />
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="0,0,16,0" VerticalAlignment="Center">
+                    <views:LanguageShortcut Margin="0,0,16,0" VerticalAlignment="Center" />
+                    <StackPanel>
+                        <Button Style="{StaticResource MailIconButton}" Command="{Binding OpenContactCommand}" AutomationProperties.Name="{loc:Tr te25881a725}" />
+                        <TextBlock Margin="0,4,0,0" HorizontalAlignment="Center" FontSize="11" Foreground="{StaticResource T3}" Text="{loc:Tr t093e7d5fdb}" />
+                    </StackPanel>
                     </StackPanel>
 
                     <!-- Support -->
                     <StackPanel Grid.Column="4" VerticalAlignment="Center">
-                        <Button Style="{StaticResource AccentButton}" MinWidth="220" Command="{Binding OpenSupportCommand}" AutomationProperties.Name="Support AFTERLIFE on GitHub Sponsors">
+                        <Button Style="{StaticResource AccentButton}" MinWidth="220" Command="{Binding OpenSupportCommand}" AutomationProperties.Name="{loc:Tr t0f8d866037}">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="♥" FontSize="15" Margin="0,0,10,0" VerticalAlignment="Center" />
-                                <TextBlock Text="SUPPORT AFTERLIFE" VerticalAlignment="Center" />
+                                <TextBlock Text="{loc:Tr t22a529143a}" VerticalAlignment="Center" />
                             </StackPanel>
                         </Button>
-                        <TextBlock Margin="0,4,0,0" HorizontalAlignment="Right" FontSize="11" Foreground="{StaticResource T3}" Text="via GitHub Sponsors · optional" />
+                        <TextBlock Margin="0,4,0,0" HorizontalAlignment="Right" FontSize="11" Foreground="{StaticResource T3}" Text="{loc:Tr ta2358af70a}" />
                     </StackPanel>
                 </Grid>
             </Grid>
@@ -1306,7 +1312,7 @@
                 <StackPanel>
                     <Grid Margin="0,0,0,14">
                         <TextBlock Style="{StaticResource PanelTitle}" Text="{Binding Overlay.Title}" />
-                        <Button HorizontalAlignment="Right" Style="{StaticResource QuietLinkButton}" Command="{Binding Overlay.CloseCommand}" Content="Close"
+                        <Button HorizontalAlignment="Right" Style="{StaticResource QuietLinkButton}" Command="{Binding Overlay.CloseCommand}" Content="{loc:Tr t7d9eb7acb1}"
                                 Visibility="{Binding Overlay.CloseCommand, Converter={StaticResource NullToVis}}" />
                     </Grid>
                     <ContentControl Content="{Binding Overlay}" Focusable="False" />

@@ -88,6 +88,7 @@ Switching the mod off keeps the same version selected for the next time you turn
 | | |
 |---|---|
 | Ctrl+O | Add mod |
+| Ctrl+L | Open [Languages](languages.md#choose-a-language) |
 | F5 | Refresh |
 | Ctrl+A | Check all mods the search and the filters show |
 | Esc | Clear the search |

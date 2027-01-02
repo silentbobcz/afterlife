@@ -15,10 +15,10 @@ namespace Afterlife.App.ViewModels;
 /// </summary>
 public sealed partial class MainViewModel
 {
-    private const string ModsOffOrderTip = "Mods off cannot be changed. Select another profile.";
+    private static string ModsOffOrderTip => I18n.Text("Mods off cannot be changed. Select another profile.");
     private const int OrderBackupsKept = 10;
 
-    public string ImportOrderTip => IsModsOff ? ModsOffOrderTip : "Load an order saved with EXPORT ORDER into this profile; you see what changes first";
+    public string ImportOrderTip => IsModsOff ? ModsOffOrderTip : I18n.Text("Load an order saved with EXPORT ORDER into this profile; you see what changes first");
 
     partial void OnIsModsOffChanged(bool value) => OnPropertyChanged(nameof(ImportOrderTip));
 
@@ -26,20 +26,20 @@ public sealed partial class MainViewModel
     private void ExportOrder()
     {
         if (_overview is null) return;
-        if (IsModsOff) { Say("Mods off has no load order to save. Select another profile.", Tone.Warn); return; }
+        if (IsModsOff) { Say(I18n.Text("Mods off has no load order to save. Select another profile."), Tone.Warn); return; }
         var d = new Microsoft.Win32.SaveFileDialog
         {
-            Title = "Export order",
-            Filter = "Text file|*.txt",
+            Title = I18n.Text("Export order"),
+            Filter = I18n.FileFilter("Text file|*.txt"),
             FileName = LoadList.SuggestedFileName(_overview.Status.Selected.Name, DateTime.Now),
         };
         if (d.ShowDialog() != true) return;
         try
         {
             File.WriteAllText(d.FileName, LoadListText(_overview), new UTF8Encoding(true));
-            Say($"Load order saved: {Path.GetFileName(d.FileName)}.", Tone.Ok);
+            Say(I18n.Format($"Load order saved: {Path.GetFileName(d.FileName)}."), Tone.Ok);
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Say("Could not save: " + ex.Message, Tone.Block); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Say(I18n.Text("Could not save: ") + ex.Message, Tone.Block); }
     }
 
     [RelayCommand]
@@ -49,7 +49,7 @@ public sealed partial class MainViewModel
         if (IsModsOff) { Say(ModsOffOrderTip, Tone.Warn); return; }
         if (ShowListQueue()) return;
         ClearListQueue();
-        var d = new Microsoft.Win32.OpenFileDialog { Title = "Import order", Filter = "Load list (*.txt)|*.txt|All files (*.*)|*.*" };
+        var d = new Microsoft.Win32.OpenFileDialog { Title = I18n.Text("Import order"), Filter = I18n.FileFilter("Load list (*.txt)|*.txt|All files (*.*)|*.*") };
         if (d.ShowDialog() != true) return;
         await ImportLoadListAsync(d.FileName);
     });
@@ -60,7 +60,7 @@ public sealed partial class MainViewModel
         if (_overview is null || IsModsOff) return;
         string text;
         try { text = await File.ReadAllTextAsync(path); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Say("Could not read the list: " + ex.Message, Tone.Block); return; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Say(I18n.Text("Could not read the list: ") + ex.Message, Tone.Block); return; }
         var read = LoadList.Read(text);
         if (read.Document is not { } doc) { Say(read.Error ?? LoadList.NotAListMessage, Tone.Block); return; }
 
@@ -72,10 +72,10 @@ public sealed partial class MainViewModel
         LoadListPlan PlanFor(LoadListOptions options) => LoadListPlanner.Build(doc, packages, layout, collections, custom, options);
 
         var plan = PlanFor(new LoadListOptions());
-        if (plan.NothingFound) { Say("None of the mods in the list are in your library. Nothing was loaded.", Tone.Warn); return; }
+        if (plan.NothingFound) { Say(I18n.Text("None of the mods in the list are in your library. Nothing was loaded."), Tone.Warn); return; }
         if (plan.IsEmpty && plan.Missing.Count == 0 && plan.MissingCollections.Count == 0 && plan.NotInProfile.Count == 0)
         {
-            Say("The profile already has this order. Nothing changed.", Tone.Info);
+            Say(I18n.Text("The profile already has this order. Nothing changed."), Tone.Info);
             return;
         }
         // Premium downloads the missing Nexus files directly; other accounts get them page by page (StartListQueue)
@@ -92,9 +92,9 @@ public sealed partial class MainViewModel
             if (vm.CollectionToAdd is { Slug: { } slug } s) await OpenCollectionAsync(new CollectionLink(NxmLink.Cyberpunk, slug, s.Revision));
             return;
         }
-        if (action != LoadListAction.Import) { Say("Load order not imported. Nothing changed.", Tone.Neutral); return; }
+        if (action != LoadListAction.Import) { Say(I18n.Text("Load order not imported. Nothing changed."), Tone.Neutral); return; }
         var chosen = vm.Plan;
-        if (chosen.IsEmpty) { Say("The profile already has this order. Nothing changed.", Tone.Info); return; }
+        if (chosen.IsEmpty) { Say(I18n.Text("The profile already has this order. Nothing changed."), Tone.Info); return; }
         await ApplyLoadListAsync(chosen);
     }
 
@@ -115,12 +115,12 @@ public sealed partial class MainViewModel
                 if (on.Count > 0) c.SetEnabledMany(profileId, on, true);
                 if (off.Count > 0) c.SetEnabledMany(profileId, off, false);
             });
-        var message = $"Load order loaded from the list: {plan.Moved.Count} moved, {on.Count} switched on, {off.Count} switched off."
-            + (backup ? " The previous order is saved in the library (exports)." : "");
+        var message = I18n.Format($"Load order loaded from the list: {plan.Moved.Count} moved, {on.Count} switched on, {off.Count} switched off.")
+            + (backup ? I18n.Text(" The previous order is saved in the library (exports).") : "");
         // a changed order gets the note about conflict winners and APPLY from ApplyLayoutAsync
         var reordered = plan.OrderChanged || plan.TakesOwnOrder;
         await ApplyLayoutAsync(plan.Layout, plan.Order.ToList(), message);
-        if (!reordered) Say(message + " Apply to update the game.", Tone.Ok);
+        if (!reordered) Say(message + I18n.Text(" Apply to update the game."), Tone.Ok);
     }
 
     /// <summary>
@@ -129,18 +129,18 @@ public sealed partial class MainViewModel
     /// </summary>
     private async Task GetMissingFromNexusAsync(IReadOnlyList<LoadListMod> missing, string path)
     {
-        if (LockedOffline("Getting mods from Nexus Mods")) return;
+        if (LockedOffline(I18n.Text("Getting mods from Nexus Mods"))) return;
         var key = NexusKeyStore.Load();
-        if (key is null) { Say("To download from Nexus Mods, paste your personal API key in Settings first.", Tone.Warn); OpenSettings(); return; }
+        if (key is null) { Say(I18n.Text("To download from Nexus Mods, paste your personal API key in Settings first."), Tone.Warn); OpenSettings(); return; }
         if (_nexusAccount is null) await CheckNexusAsync(null);
-        if (_nexusAccount is null) { Say("Nexus Mods could not be reached to check your account. Try Get from Nexus again in a moment.", Tone.Warn); return; }
+        if (_nexusAccount is null) { Say(I18n.Text("Nexus Mods could not be reached to check your account. Try Get from Nexus again in a moment."), Tone.Warn); return; }
         if (!_nexusAccount.IsPremium) { StartListQueue(missing, path); return; }
         var files = missing.Where(m => m.NexusModId is not null && m.NexusFileId is not null).ToList();
         var failed = new List<string>();
         var i = 0;
         foreach (var m in files)
         {
-            Say($"Downloading {m.Name} ({++i}/{files.Count})…", Tone.Info);
+            Say(I18n.Format($"Downloading {m.Name} ({++i}/{files.Count})…"), Tone.Info);
             var link = new NxmLink(NxmLink.Cyberpunk, m.NexusModId!, m.NexusFileId!, null, null);
             var got = await DownloadNexusFileAsync(link, key);
             if (got is null) { failed.Add(m.Name); continue; }
@@ -148,7 +148,7 @@ public sealed partial class MainViewModel
             if (imported.Count == 0) failed.Add(m.Name);
         }
         await RefreshAsync();
-        if (failed.Count > 0) SayLines([$"Not downloaded ({failed.Count}):", .. failed.Select(f => "  · " + f)], Tone.Warn);
+        if (failed.Count > 0) SayLines([I18n.Format($"Not downloaded ({failed.Count}):"), .. failed.Select(f => "  · " + f)], Tone.Warn);
         await ImportLoadListAsync(path);
     }
 

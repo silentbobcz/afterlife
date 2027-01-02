@@ -64,7 +64,7 @@ public static class SnapshotBuilder
         var modlist = ao.Custom ? BuildModlist(input, ao, files, issues) : null;
 
         if (files.Any(f => f.Path.EndsWith(".archive", StringComparison.OrdinalIgnoreCase)))
-            issues.Add(new Issue(IssueKind.ArchiveContentsNotAnalyzed, Severity.Info, "archive contents not analyzed"));
+            issues.Add(new Issue(IssueKind.ArchiveContentsNotAnalyzed, Severity.Info, I18n.Text("archive contents not analyzed")));
 
         return new DeploymentSnapshot(snapshotId, profile.Id, profile.Revision, files,
             included.Select(p => p.PackageId).ToList(), excluded.Keys.ToList(), modlist, ao.AllowModlistTakeover, issues);
@@ -77,7 +77,7 @@ public static class SnapshotBuilder
         foreach (var e in input.Profile.Entries.Where(e => e.Enabled))
         {
             if (input.Packages.TryGetValue(e.PackageId, out var pkg)) candidates.Add(pkg);
-            else issues.Add(new Issue(IssueKind.MissingPackage, Severity.Blocking, $"package {e.PackageId} is missing from the library", e.PackageId));
+            else issues.Add(new Issue(IssueKind.MissingPackage, Severity.Blocking, I18n.Format($"package {e.PackageId} is missing from the library"), e.PackageId));
         }
         return candidates;
     }
@@ -114,7 +114,7 @@ public static class SnapshotBuilder
             if (!active.Any(p => p.LayerOfModId is null && p.ModId == layer.LayerOfModId))
             {
                 excluded[layer.PackageId] = new Issue(IssueKind.MissingRequirement, Severity.Info,
-                    "user changes apply only while their mod is enabled", layer.PackageId);
+                    I18n.Text("user changes apply only while their mod is enabled"), layer.PackageId);
                 changed = true;
             }
         }
@@ -134,7 +134,7 @@ public static class SnapshotBuilder
                 if (provided.Contains(r.Capability)) continue;
                 if (input.Profile.Overrides.Any(o => o.PackageId == p.PackageId && o.Capability == r.Capability)) continue;
                 excluded[p.PackageId] = new Issue(IssueKind.MissingRequirement, Severity.Blocking,
-                    $"missing requirement: {Capabilities.DisplayName(r.Capability)}", p.PackageId, Capability: r.Capability);
+                    I18n.Format($"missing requirement: {Capabilities.DisplayName(r.Capability)}"), p.PackageId, Capability: r.Capability);
                 changed = true;
                 break;
             }
@@ -168,7 +168,7 @@ public static class SnapshotBuilder
                 {
                     if (excluded.ContainsKey(x.Pkg.PackageId)) continue;
                     excluded[x.Pkg.PackageId] = new Issue(IssueKind.FileConflict, Severity.Blocking,
-                        $"file conflict on {x.File.Target}; choose a winner on the Conflicts tab of MOD DETAILS", x.Pkg.PackageId, x.File.Target);
+                        I18n.Format($"file conflict on {x.File.Target}; choose a winner on the Conflicts tab of MOD DETAILS"), x.Pkg.PackageId, x.File.Target);
                     changed = true;
                 }
             }
@@ -178,7 +178,7 @@ public static class SnapshotBuilder
                 {
                     if (excluded.ContainsKey(x.Pkg.PackageId)) continue;
                     excluded[x.Pkg.PackageId] = new Issue(IssueKind.FileConflict, Severity.Blocking,
-                        $"file conflict on {x.File.Target}; choose a winner on the Conflicts tab of MOD DETAILS", x.Pkg.PackageId, x.File.Target);
+                        I18n.Format($"file conflict on {x.File.Target}; choose a winner on the Conflicts tab of MOD DETAILS"), x.Pkg.PackageId, x.File.Target);
                     changed = true;
                 }
             }
@@ -211,7 +211,7 @@ public static class SnapshotBuilder
         {
             foreach (var r in p.Requirements.Where(r => r.Mandatory && !finalProvided.Contains(r.Capability)))
                 issues.Add(new Issue(IssueKind.EnabledWithOverride, Severity.Warning,
-                    $"enabled with override: {Capabilities.DisplayName(r.Capability)} is missing", p.PackageId, Capability: r.Capability));
+                    I18n.Format($"enabled with override: {Capabilities.DisplayName(r.Capability)} is missing"), p.PackageId, Capability: r.Capability));
             // frameworks install like any other mod; no "unverified" warning any more.
         }
     }
@@ -255,7 +255,7 @@ public static class SnapshotBuilder
         if (unmanaged.Count > 0 && !ao.IncludeUnmanagedArchives)
         {
             issues.Add(new Issue(IssueKind.UnmanagedArchivesInCustomOrder, Severity.Blocking,
-                $"{unmanaged.Count} .archive {Plural.Word(unmanaged.Count, "file")} installed outside AFTERLIFE would be reordered by your load order; confirm including them or remove them"));
+                I18n.Format($"{unmanaged.Count} .archive {Plural.Word(unmanaged.Count, "file")} installed outside AFTERLIFE would be reordered by your load order; confirm including them or remove them")));
             return null;
         }
         var all = managedArchives.Concat(unmanaged).ToList();

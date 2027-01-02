@@ -158,6 +158,18 @@
                 <Setter Property="FontSize" Value="12" />
                 <Setter Property="Foreground" Value="{StaticResource T}" />
             </Style>
+            <Style x:Key="TranslationBadge" TargetType="TextBlock" BasedOn="{StaticResource Mono}">
+                <Setter Property="Text" Value="AI TRANSLATE" />
+                <Setter Property="FlowDirection" Value="LeftToRight" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Foreground" Value="{StaticResource O}" />
+                <Setter Property="Visibility" Value="Collapsed" />
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding Reviewed}" Value="False">
+                        <Setter Property="Visibility" Value="Visible" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
             <Style x:Key="MonoLabel" TargetType="TextBlock" BasedOn="{StaticResource Mono}">
                 <Setter Property="FontSize" Value="11" />
                 <Setter Property="Foreground" Value="{StaticResource T2}" />
@@ -631,6 +643,7 @@
 
             <!-- Selectable rows without the default blue highlight -->
             <Style x:Key="RowItem" TargetType="ListBoxItem">
+                <Setter Property="BorderBrush" Value="{StaticResource Y}" />
                 <Setter Property="FocusVisualStyle" Value="{StaticResource FocusRing}" />
                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                 <Setter Property="Foreground" Value="{StaticResource T}" />
@@ -638,7 +651,7 @@
                     <Setter.Value>
                         <ControlTemplate TargetType="ListBoxItem">
                             <Grid x:Name="Root" Background="Transparent">
-                                <Rectangle x:Name="Bar" Width="3" HorizontalAlignment="Left" Fill="{StaticResource Y}" Visibility="Hidden" />
+                                <Rectangle x:Name="Bar" Width="3" HorizontalAlignment="Left" Fill="{TemplateBinding BorderBrush}" Visibility="Hidden" />
                                 <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
                                     <ContentPresenter Margin="18,8,12,8" />
                                 </Border>

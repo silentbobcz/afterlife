@@ -125,7 +125,7 @@ public sealed record ProfileState(
     /// <summary>Remembers that the mod was taken out of this profile; its entries are dropped by the caller.</summary>
     public ProfileState WithRemoval(string modId)
     {
-        if (IsSystemModsOff) throw new InvalidOperationException("Mods off is a system profile and cannot be edited.");
+        if (IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off is a system profile and cannot be edited."));
         if (IsRemoved(modId)) return this;
         return this with { RemovedMods = _removedMods.Append(modId).ToList(), Revision = Revision + 1 };
     }
@@ -146,7 +146,7 @@ public sealed record ProfileState(
 
     public ProfileState WithEntry(string packageId, bool enabled)
     {
-        if (IsSystemModsOff) throw new InvalidOperationException("Mods off is a system profile and cannot be edited.");
+        if (IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off is a system profile and cannot be edited."));
         var list = Entries.Where(e => e.PackageId != packageId).ToList();
         var existingIndex = Entries.ToList().FindIndex(e => e.PackageId == packageId);
         var entry = existingIndex >= 0 ? Entries[existingIndex] with { Enabled = enabled } : new ProfileEntry(packageId, enabled);
@@ -156,27 +156,27 @@ public sealed record ProfileState(
 
     public ProfileState WithoutEntry(string packageId)
     {
-        if (IsSystemModsOff) throw new InvalidOperationException("Mods off is a system profile and cannot be edited.");
+        if (IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off is a system profile and cannot be edited."));
         return this with { Entries = Entries.Where(e => e.PackageId != packageId).ToList(), Revision = Revision + 1 };
     }
 
     public ProfileState WithWinner(string pathKey, string packageId)
     {
-        if (IsSystemModsOff) throw new InvalidOperationException("Mods off is a system profile and cannot be edited.");
+        if (IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off is a system profile and cannot be edited."));
         var d = new Dictionary<string, string>(PathWinners) { [pathKey] = packageId };
         return this with { PathWinners = d, Revision = Revision + 1 };
     }
 
     public ProfileState WithOverride(string packageId, string capability)
     {
-        if (IsSystemModsOff) throw new InvalidOperationException("Mods off is a system profile and cannot be edited.");
+        if (IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off is a system profile and cannot be edited."));
         if (Overrides.Any(o => o.PackageId == packageId && o.Capability == capability)) return this;
         return this with { Overrides = Overrides.Append(new RequirementOverride(packageId, capability)).ToList(), Revision = Revision + 1 };
     }
 
     public ProfileState WithArchiveOrder(ArchiveOrderSettings settings)
     {
-        if (IsSystemModsOff) throw new InvalidOperationException("Mods off is a system profile and cannot be edited.");
+        if (IsSystemModsOff) throw new InvalidOperationException(I18n.Text("Mods off is a system profile and cannot be edited."));
         return this with { ArchiveOrder = settings, Revision = Revision + 1 };
     }
 }

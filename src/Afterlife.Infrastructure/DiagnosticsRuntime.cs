@@ -22,31 +22,31 @@ public static class DiagnosticsRuntime
         IReadOnlyDictionary<string, LedgerEntry> ledger)
     {
         var local = new StringBuilder();
-        var copy = new StringBuilder("Cyberpunk 2077 · runtime log review\n");
+        var copy = new StringBuilder(I18n.Text("Cyberpunk 2077 · runtime log review\n"));
         var byId = packages.GroupBy(p => p.PackageId).ToDictionary(g => g.Key, g => g.First());
         var owners = ledger.Values.Where(e => e.Kind == ArtifactKind.Payload && byId.ContainsKey(e.Owner))
             .GroupBy(e => e.Path.Replace('\\', '/'), StringComparer.OrdinalIgnoreCase)
             .Where(g => g.Count() == 1).ToDictionary(g => g.Key, g => byId[g.First().Owner], StringComparer.OrdinalIgnoreCase);
-        var label = since.HasValue ? "Entries since the last APPLY or launch." : "Session unknown. These logs may be old.";
+        var label = since.HasValue ? I18n.Text("Entries since the last APPLY or launch.") : I18n.Text("Session unknown. These logs may be old.");
         copy.AppendLine(label);
-        foreach (var source in new[] { "RED4ext", "CET", "CET scripting" })
+        foreach (var source in new[] { "RED4ext", "CET", I18n.Text("CET scripting") })
         {
             local.AppendLine(source);
             copy.AppendLine(source);
             try
             {
                 var path = FindLog(root, source);
-                if (path is null) { Both("Log missing."); continue; }
-                if (File.GetLastWriteTimeUtc(path) < since) { Both("Older session. Skipped."); continue; }
+                if (path is null) { Both(I18n.Text("Log missing.")); continue; }
+                if (File.GetLastWriteTimeUtc(path) < since) { Both(I18n.Text("Older session. Skipped.")); continue; }
                 using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
                 Summarize(stream, source, root, since, owners, local, copy);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or RegexMatchTimeoutException)
             {
-                Both("Could not read the log completely.");
+                Both(I18n.Text("Could not read the log completely."));
             }
         }
-        copy.AppendLine("A path match shows file ownership only. The cause of any crash is unconfirmed.");
+        copy.AppendLine(I18n.Text("A path match shows file ownership only. The cause of any crash is unconfirmed."));
         return new RuntimeReview(label + Environment.NewLine + local, copy.ToString());
         void Both(string text) { local.AppendLine(text); copy.AppendLine(text); }
     }
@@ -88,16 +88,16 @@ public static class DiagnosticsRuntime
             if (owner is null) other++;
             else found[owner] = found.GetValueOrDefault(owner) + 1;
         }
-        string stats = $"{found.Values.Sum()} error lines with a deployed path · {other} without a unique match · {skipped} skipped"
-            + (tail ? " · last 512 KiB only" : "");
+        string stats = I18n.Format($"{found.Values.Sum()} error lines with a deployed path · {other} without a unique match · {skipped} skipped")
+            + (tail ? I18n.Text(" · last 512 KiB only") : "");
         local.AppendLine(stats);
         copy.AppendLine(stats);
         foreach (var (mod, count) in found.OrderByDescending(pair => pair.Value).Take(12))
         {
-            local.AppendLine($"  {mod.ModName} {mod.Version} · {count} path matches");
+            local.AppendLine(I18n.Format($"  {mod.ModName} {mod.Version} · {count} path matches"));
             string id = long.TryParse(mod.NexusModId, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0
-                ? $"Nexus mod {n}" : "Local package";
-            copy.AppendLine($"  {id} · {count} path matches");
+                ? I18n.Format($"Nexus mod {n}") : I18n.Text("Local package");
+            copy.AppendLine(I18n.Format($"  {id} · {count} path matches"));
         }
     }
 

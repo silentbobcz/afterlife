@@ -31,7 +31,7 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
     public static readonly TimeSpan MinAge = TimeSpan.FromMinutes(10);
 
     /// <summary>Shown where a folder holds nothing a name can be read from.</summary>
-    public const string NoName = "no name found";
+    public static string NoName => I18n.Text("no name found");
 
     // Exactly what PackageLibrary creates, also under the name a folder carries while its mod is being deleted
     // (a delete that could not finish leaves it so); a folder somebody copied or renamed by hand is never ours to judge.
@@ -52,7 +52,7 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
         return package.Length == folder.Length || !Directory.Exists(paths.PackageRoot(package));
     }
 
-    private const string Busy = "AFTERLIFE is working with the library, or its records could not be read";
+    private static string Busy => I18n.Text("AFTERLIFE is working with the library, or its records could not be read");
 
     /// <summary>The clock, replaceable in tests.</summary>
     public Func<DateTimeOffset> Now { get; init; } = () => DateTimeOffset.UtcNow;
@@ -96,7 +96,7 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
         var wanted = ids.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         LeftoverDeletion KeepAll(string reason) => new([], wanted.Select(id => new KeptLeftover(id, reason, false)).ToList());
 
-        if (store is null) return KeepAll("the library is not open");
+        if (store is null) return KeepAll(I18n.Text("the library is not open"));
         InstallLock gate;
         try { gate = InstallLock.Acquire(paths, gameRoot); }
         catch (InstallBusyException) { return KeepAll(Busy); }
@@ -127,17 +127,17 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
     {
         KeptLeftover Keep(string reason, bool inUse = false) => new(id, reason, inUse);
 
-        if (!IdPattern.IsMatch(id)) return (null, Keep("not a package folder of the library"));
+        if (!IdPattern.IsMatch(id)) return (null, Keep(I18n.Text("not a package folder of the library")));
         var root = paths.PackageRoot(id);
         if (!Directory.Exists(root)) return (null, null);
         // the records are read again for every folder: a mod recorded since the list was shown keeps its files
         var used = UsedIds();
         if (used is null) return (null, Keep(Busy));
-        if (IsUsed(used, id)) return (null, Keep("it belongs to a mod now"));
+        if (IsUsed(used, id)) return (null, Keep(I18n.Text("it belongs to a mod now")));
         var tree = Inspect(root);
-        if (tree is null) return (null, Keep("it could not be read"));
-        if (tree.HasLink) return (null, Keep("it holds a link to another place"));
-        if (IsYoung(tree)) return (null, Keep("something in it changed in the last 10 minutes"));
+        if (tree is null) return (null, Keep(I18n.Text("it could not be read")));
+        if (tree.HasLink) return (null, Keep(I18n.Text("it holds a link to another place")));
+        if (IsYoung(tree)) return (null, Keep(I18n.Text("something in it changed in the last 10 minutes")));
         var folder = new LeftoverFolder(id, ReadName(root), tree.Bytes, tree.Newest);
         // all or nothing: a folder with one held file is not started at all
         try
@@ -145,10 +145,10 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
             foreach (var file in tree.Files)
                 using (new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.None)) { }
         }
-        catch (FileNotFoundException) { return (null, Keep("it changed while it was checked")); }
-        catch (DirectoryNotFoundException) { return (null, Keep("it changed while it was checked")); }
-        catch (IOException) { return (null, Keep("in use by another program", inUse: true)); }
-        catch (UnauthorizedAccessException) { return (null, Keep("access to it was refused")); }
+        catch (FileNotFoundException) { return (null, Keep(I18n.Text("it changed while it was checked"))); }
+        catch (DirectoryNotFoundException) { return (null, Keep(I18n.Text("it changed while it was checked"))); }
+        catch (IOException) { return (null, Keep(I18n.Text("in use by another program"), inUse: true)); }
+        catch (UnauthorizedAccessException) { return (null, Keep(I18n.Text("access to it was refused"))); }
         try
         {
             foreach (var file in tree.Files)
@@ -162,7 +162,7 @@ public sealed class LibraryLeftovers(LibraryPaths paths, AfterlifeStore? store, 
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            return (null, Keep("it could not be deleted completely: " + ex.Message, inUse: IsSharingViolation(ex)));
+            return (null, Keep(I18n.Text("it could not be deleted completely: ") + ex.Message, inUse: IsSharingViolation(ex)));
         }
         return (folder, null);
     }

@@ -8,7 +8,7 @@ public sealed partial class MainViewModel
 {
     public bool IsOffline => AppEdition.Offline;
 
-    public string WindowTitle => AppEdition.Name + (AppEdition.OAuthPreview ? " (test build)" : "") + " · mod manager for Cyberpunk 2077";
+    public string WindowTitle => AppEdition.Name + (AppEdition.OAuthPreview ? I18n.Text(" (test build)") : "") + I18n.Text(" · mod manager for Cyberpunk 2077");
 
     public string LockedNote => AppEdition.LockedNote;
 
@@ -30,14 +30,14 @@ public sealed partial class MainViewModel
     private bool LockedOffline(string feature)
     {
         if (!AppEdition.Offline) return false;
-        Say($"{feature} comes with the online features: AFTERLIFE Offline waits for Nexus Mods to register it.", Tone.Warn);
+        Say(I18n.Format($"{feature} comes with the online features: AFTERLIFE Offline waits for Nexus Mods to register it."), Tone.Warn);
         OpenOfflineInfo();
         return true;
     }
 
     private void ShowOfflineBadge()
     {
-        NexusBadge = "NEXUS · OFFLINE";
+        NexusBadge = I18n.Text("NEXUS · OFFLINE");
         NexusTone = Tone.Warn;
     }
 }

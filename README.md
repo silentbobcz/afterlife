@@ -14,7 +14,7 @@
 
 ---
 
-# AFTERLIFE 1.0.2
+# AFTERLIFE 1.3.0
 
 Keep one profile for your main playthrough and another for trying new mods. Each can use a different version of the same mod. AFTERLIFE stores the files in a library outside the game and shows what will change before you apply a profile.
 
@@ -22,7 +22,7 @@ Keep one profile for your main playthrough and another for trying new mods. Each
 
 ## Changes since 1.0.0
 
-Version 1.0.2 keeps a locked version selected when you switch a mod off and back on, even after a restart. Copies of restored profiles keep their saved archive order. AFTERLIFE also checks quest files before confirming a FIXER request and retries interrupted replies after a restart. See the [changelog](CHANGELOG.md#102) for details.
+Choose from 17 interface languages, starting with English. Use **Ctrl+L** to change languages or export a translation for review. [Help review a translation](docs/guide/languages.md) or see the [changelog](CHANGELOG.md#130).
 
 ## Protect your setup
 

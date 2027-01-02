@@ -8,6 +8,19 @@ namespace Afterlife.Infrastructure;
 /// </summary>
 public sealed record AppSettings(string? LibraryRoot)
 {
+    /// <summary>The language to use when the next window opens. Missing on older installs.</summary>
+    public string? LanguageCode { get; init; }
+
+    /// <summary>Ask only on a fresh install. Portable copies can have a library but no settings file.</summary>
+    public static string? StartupLanguage(string settingsFile, string libraryRoot)
+    {
+        if (File.Exists(settingsFile)) return Load(settingsFile).LanguageCode ?? "en";
+        return IsInitialized(libraryRoot) ? "en" : null;
+    }
+
+    public static void SaveLanguage(string code, string? file = null) =>
+        (Load(file) with { LanguageCode = code }).Save(file);
+
     /// <summary>Turns off decorative motion (scan sweep, breach animation, travelling dots). Spec v2.1: Reduce motion.</summary>
     public bool ReduceMotion { get; init; }
     /// <summary>Write an activity log (switches, imports, every planned file change with its reason) for finding problems.</summary>
@@ -102,20 +115,20 @@ public sealed record AppSettings(string? LibraryRoot)
         isInstalled ??= HasUninstaller;
         string? reason = null;
         // a copy put there by the installer is replaced and removed by it: the library must not live in that folder
-        if (isInstalled(exeDir)) reason = "AFTERLIFE was installed with the installer, which owns its folder";
+        if (isInstalled(exeDir)) reason = I18n.Text("AFTERLIFE was installed with the installer, which owns its folder");
         if (!string.IsNullOrWhiteSpace(gameRoot))
         {
             var game = Path.GetFullPath(gameRoot).TrimEnd(Path.DirectorySeparatorChar);
             if (exeDir.Equals(game, StringComparison.OrdinalIgnoreCase) || exeDir.StartsWith(game + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-                reason = "AFTERLIFE.exe is inside the game folder";
+                reason = I18n.Text("AFTERLIFE.exe is inside the game folder");
         }
         foreach (var special in new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.Windows })
         {
             var sp = Environment.GetFolderPath(special);
-            if (reason is null && sp.Length > 0 && exeDir.StartsWith(sp, StringComparison.OrdinalIgnoreCase)) reason = "AFTERLIFE.exe is in a protected Windows folder";
+            if (reason is null && sp.Length > 0 && exeDir.StartsWith(sp, StringComparison.OrdinalIgnoreCase)) reason = I18n.Text("AFTERLIFE.exe is in a protected Windows folder");
         }
-        if (reason is null && exeDir.Contains(Path.DirectorySeparatorChar + "Temp", StringComparison.OrdinalIgnoreCase)) reason = "AFTERLIFE.exe runs from a temporary folder (unpacked zip?)";
-        if (reason is null && !canWrite(exeDir)) reason = "the folder of AFTERLIFE.exe is not writable";
+        if (reason is null && exeDir.Contains(Path.DirectorySeparatorChar + "Temp", StringComparison.OrdinalIgnoreCase)) reason = I18n.Text("AFTERLIFE.exe runs from a temporary folder (unpacked zip?)");
+        if (reason is null && !canWrite(exeDir)) reason = I18n.Text("the folder of AFTERLIFE.exe is not writable");
         return reason is null ? (candidate, null) : (DefaultLibraryRoot, reason);
     }
 

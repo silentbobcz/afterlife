@@ -6,7 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 namespace Afterlife.App.ViewModels;
 
 /// <summary>The tabs on the left of the settings, in their order.</summary>
-public enum SettingsTab { Game, Nexus, Updates, Display, Storage, Diagnostics, Fixer }
+public enum SettingsTab { Game, Nexus, Updates, Display, Storage, Diagnostics, Fixer, Languages }
 
 /// <summary>Which tab is shown, the short facts on the tabs, and the folders behind the kept files.</summary>
 public sealed partial class SettingsVm
@@ -16,7 +16,7 @@ public sealed partial class SettingsVm
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsGameTab), nameof(IsNexusTab), nameof(IsUpdatesTab), nameof(IsDisplayTab),
-        nameof(IsStorageTab), nameof(IsDiagnosticsTab), nameof(IsFixerTab))]
+        nameof(IsStorageTab), nameof(IsDiagnosticsTab), nameof(IsFixerTab), nameof(IsLanguagesTab))]
     private SettingsTab _tab = s_lastTab;
 
     partial void OnTabChanged(SettingsTab value) => s_lastTab = value;
@@ -30,6 +30,8 @@ public sealed partial class SettingsVm
     public bool IsStorageTab => Tab == SettingsTab.Storage;
     public bool IsDiagnosticsTab => Tab == SettingsTab.Diagnostics;
     public bool IsFixerTab => Tab == SettingsTab.Fixer;
+    public bool IsLanguagesTab => Tab == SettingsTab.Languages;
+    public LanguageSelectionVm LanguageSelection { get; } = new(AppSettings.Load().LanguageCode);
 
     /// <summary>Green dot on the Nexus Mods tab: the saved key works.</summary>
     public bool NexusKeyWorks => IsOnline && NexusTone == Tone.Ok;
@@ -38,13 +40,13 @@ public sealed partial class SettingsVm
     /// <summary>All kept files together, shown on the Kept files tab; empty until measured.</summary>
     [ObservableProperty] private string? _keptTotal;
 
-    public string VersionText => $"AFTERLIFE {AppInfo.Version}{(IsOffline ? " · Offline" : "")}";
+    public string VersionText => I18n.Format($"AFTERLIFE {AppInfo.Version}{(IsOffline ? I18n.Text(" · Offline") : "")}");
 
     /// <summary>The block "AFTERLIFE itself" on the Updates tab: the same state as the NEW VERSION mark in the window.</summary>
     public AppUpdateVm AppUpdate => AppUpdateVm.Shared;
 
-    public string FixerAbout => "FIXER is a quest editor for Cyberpunk 2077: you build a quest on a map of scenes, calls and journal entries, and it comes out as a mod. "
-        + "It is made by the author of AFTERLIFE and is still being worked on; until it is out, this switch has nothing to receive.";
+    public string FixerAbout => I18n.Text("FIXER is a quest editor for Cyberpunk 2077: you build a quest on a map of scenes, calls and journal entries, and it comes out as a mod. ")
+        + I18n.Text("It is made by the author of AFTERLIFE and is still being worked on; until it is out, this switch has nothing to receive.");
 
     private LibraryPaths Paths => new(Library);
 

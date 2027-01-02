@@ -21,6 +21,7 @@ const guide = [
   { file: 'docs/guide/nexus-mods.md', to: 'guide-nexus-mods.html', title: 'Nexus Mods and collections' },
   { file: 'docs/guide/settings-and-data.md', to: 'guide-settings-and-data.html', title: 'Settings and your data' },
   { file: 'docs/guide/troubleshooting.md', to: 'guide-troubleshooting.html', title: 'Troubleshooting' },
+  { file: 'docs/guide/languages.md', to: 'guide-languages.html', title: 'Languages and translation credits' },
 ].map((g, index) => ({ ...g, group: 'guide', index, key: path.posix.basename(g.file, '.md') }));
 
 const pages = [
@@ -105,9 +106,32 @@ function rewriteSrc(src, fromFile) {
   return servedPath(resolved) ?? `https://raw.githubusercontent.com/silentbobcz/afterlife/main/${resolved}`;
 }
 
+/** Keep the offline guide and the website in sync with the same credits the app displays. */
+function languageCredits(md) {
+  const file = path.join(repo, 'src/Afterlife.Core/Localization/languages.json');
+  const languages = JSON.parse(fs.readFileSync(file, 'utf8'));
+  const name = text => '<bdi>' + escapeHtml(text) + '</bdi>';
+  const rows = languages.map(({ Code, Name, Reviewed, Credits }) => {
+    const status = Code === 'en' ? 'Original' : Reviewed ? 'Human reviewed' : 'AI TRANSLATE';
+    const people = Credits.map(name).join(', ') || '—';
+    return '<tr><td>' + name(Name) + '</td><td>' + status + '</td><td>' + people + '</td></tr>';
+  });
+  const table = ['<!--credits-->', '<table>', '<thead><tr><th>Language</th><th>Status</th><th>Thanks to</th></tr></thead>',
+    '<tbody>', ...rows, '</tbody>', '</table>', '<!--/credits-->'].join('\n');
+  const block = /<!--credits-->[\s\S]*?<!--\/credits-->/;
+  if (!block.test(md)) throw new Error('Missing language credits block');
+  return md.replace(block, () => table);
+}
+
+if (process.argv.includes('--sync-credits')) {
+  const chapter = path.join(repo, 'docs/guide/languages.md');
+  fs.writeFileSync(chapter, languageCredits(fs.readFileSync(chapter, 'utf8')));
+}
+
 /** Renders one Markdown file. On guide-all.html (all = chapter key) ids get the chapter as prefix and headings go one level down. */
 function render(page, all = '') {
   let md = fs.readFileSync(path.join(repo, page.file), 'utf8').replace(/\r\n/g, '\n');
+  if (page.key === 'languages') md = languageCredits(md);
   let title = 'AFTERLIFE';
   md = md.replace(/^# (.+)\n/, (_, t) => { title = t.trim(); return ''; });
   // the list of sections at the top of a document is replaced by the side menu

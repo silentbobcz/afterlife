@@ -26,7 +26,7 @@ public static class CheckedRows
     }
 
     /// <summary>" (2 not visible)" after the checked count, or "" when every checked mod is in view.</summary>
-    public static string Note(HiddenChecked h) => h.Total == 0 ? "" : $" ({h.Total} not visible)";
+    public static string Note(HiddenChecked h) => h.Total == 0 ? "" : I18n.Format($" ({h.Total} not visible)");
 
     /// <summary>Why the checked mods are not visible; null when all of them are.</summary>
     public static string? Tip(HiddenChecked h, bool searching, bool filtering)
@@ -35,11 +35,11 @@ public static class CheckedRows
         var parts = new List<string>();
         if (h.ByFilter > 0)
         {
-            var by = searching && filtering ? "the search and the filters" : searching ? "the search" : "the filters";
-            parts.Add($"{h.ByFilter} hidden by {by}");
+            var by = searching && filtering ? I18n.Text("the search and the filters") : searching ? I18n.Text("the search") : I18n.Text("the filters");
+            parts.Add(I18n.Format($"{h.ByFilter} hidden by {by}"));
         }
-        if (h.Folded > 0) parts.Add($"{h.Folded} in folded sections of the list");
-        var what = h.Total == 1 ? "1 checked mod is not visible" : $"{h.Total} checked mods are not visible";
-        return $"{what}: {string.Join(", ", parts)}. The bulk actions still include them.";
+        if (h.Folded > 0) parts.Add(I18n.Format($"{h.Folded} in folded sections of the list"));
+        var what = h.Total == 1 ? I18n.Text("1 checked mod is not visible") : I18n.Format($"{h.Total} checked mods are not visible");
+        return I18n.Format($"{what}: {string.Join(", ", parts)}. The bulk actions still include them.");
     }
 }

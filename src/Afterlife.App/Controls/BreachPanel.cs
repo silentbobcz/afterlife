@@ -76,7 +76,7 @@ public sealed class BreachPanel : Border
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         var head = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
-        var label = new TextBlock { Text = "BREACH PROTOCOL", FontFamily = Mono, FontWeight = FontWeights.Bold, FontSize = 13, Foreground = Res("Y") };
+        var label = new TextBlock { Text = I18n.Text("BREACH PROTOCOL"), FontFamily = Mono, FontWeight = FontWeights.Bold, FontSize = 13, Foreground = Res("Y") };
         var title = new TextBlock { FontFamily = Mono, FontSize = 12, Margin = new Thickness(16, 0, 0, 0), TextTrimming = TextTrimming.CharacterEllipsis };
         title.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(Title)) { Source = this });
         title.SetBinding(TextBlock.ForegroundProperty, new System.Windows.Data.Binding(nameof(Accent)) { Source = this });
@@ -106,7 +106,7 @@ public sealed class BreachPanel : Border
 
         // buffer
         var bufferPanel = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
-        bufferPanel.Children.Add(new TextBlock { Text = "BUFFER", FontFamily = Mono, FontSize = 11, Foreground = Res("T2"), Margin = new Thickness(0, 0, 0, 4) });
+        bufferPanel.Children.Add(new TextBlock { Text = I18n.Text("BUFFER"), FontFamily = Mono, FontSize = 11, Foreground = Res("T2"), Margin = new Thickness(0, 0, 0, 4) });
         var slots = new StackPanel { Orientation = Orientation.Horizontal };
         for (int i = 0; i < BufferSlots; i++)
         {

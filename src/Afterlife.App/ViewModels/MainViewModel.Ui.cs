@@ -28,13 +28,13 @@ public sealed partial class MainViewModel
 
     private void ToastTick(object? sender, EventArgs e) { _toastTimer?.Stop(); Toast = null; }
 
-    public void CopyToClipboard(string text) => CopyToClipboard(text, $"Copied to clipboard: {text}");
+    public void CopyToClipboard(string text) => CopyToClipboard(text, I18n.Format($"Copied to clipboard: {text}"));
 
     /// <summary>Copies <paramref name="text"/> and shows <paramref name="shown"/> instead of the text (for long texts).</summary>
     public void CopyToClipboard(string text, string shown)
     {
         try { System.Windows.Clipboard.SetText(text); ShowToast(shown); }
-        catch (System.Runtime.InteropServices.ExternalException) { ShowToast("The clipboard is busy; try again."); }
+        catch (System.Runtime.InteropServices.ExternalException) { ShowToast(I18n.Text("The clipboard is busy; try again.")); }
     }
 
     [RelayCommand] private void DismissNotice() { Notice = null; NoticeLines.Clear(); }
@@ -62,7 +62,7 @@ public sealed partial class MainViewModel
     private void SayLines(IReadOnlyList<string> lines, Tone tone)
     {
         NoticeLines.Clear();
-        var shown = lines.Count > 12 ? lines.Take(11).Append($"  … and {lines.Count - 11} more").ToList() : lines.ToList();
+        var shown = lines.Count > 12 ? lines.Take(11).Append(I18n.Format($"  … and {lines.Count - 11} more")).ToList() : lines.ToList();
         foreach (var l in shown) NoticeLines.Add(l);
         Notice = string.Join("\n", shown);
         NoticeTone = tone;
@@ -79,7 +79,7 @@ public sealed partial class MainViewModel
         BreachTotal = Math.Max(total, 1);
         BreachActive = true;
         ShowBreach = true;
-        AddBreachLine("> JACKING INTO GAME FOLDER", Tone.Neutral);
+        AddBreachLine(I18n.Text("> JACKING INTO GAME FOLDER"), Tone.Neutral);
     }
 
     private void AddBreachLine(string text, Tone tone)
@@ -94,8 +94,8 @@ public sealed partial class MainViewModel
         BreachActive = false;
         BreachDone = BreachTotal;
         BreachTone = ok ? Tone.Ok : Tone.Block;
-        BreachTitle = ok ? $"ACCESS GRANTED · {detail}" : $"BREACH INTERRUPTED · {detail}";
-        AddBreachLine(ok ? "✓ VERIFIED" : "× STOPPED · nothing unknown was overwritten", ok ? Tone.Ok : Tone.Block);
+        BreachTitle = ok ? I18n.Format($"ACCESS GRANTED · {detail}") : I18n.Format($"BREACH INTERRUPTED · {detail}");
+        AddBreachLine(ok ? I18n.Text("✓ VERIFIED") : I18n.Text("× STOPPED · nothing unknown was overwritten"), ok ? Tone.Ok : Tone.Block);
         await Task.Delay(ok ? 1600 : 4500);
         if (run == _breachRun) ShowBreach = false;
     }
@@ -109,10 +109,10 @@ public sealed partial class MainViewModel
 
     private static string Verb(StepKind? k) => k switch
     {
-        StepKind.Add => "WRITE  ",
-        StepKind.Replace => "INJECT ",
-        StepKind.Remove => "PURGE  ",
-        _ => "SYNC   ",
+        StepKind.Add => I18n.Text("WRITE  "),
+        StepKind.Replace => I18n.Text("INJECT "),
+        StepKind.Remove => I18n.Text("PURGE  "),
+        _ => I18n.Text("SYNC   "),
     };
 
     /// <summary>
@@ -143,39 +143,39 @@ public sealed partial class MainViewModel
         {
             if (total > 0) { BreachTotal = total; BreachDone = done; }
             if (path is not null) AddBreachLine($"> {Verb(kind)} {path}", kind == StepKind.Remove ? Tone.Warn : Tone.Info);
-            else if (phase == DeployPhase.Verifying) AddBreachLine("> VERIFY  hashes of every written file", Tone.Neutral);
+            else if (phase == DeployPhase.Verifying) AddBreachLine(I18n.Text("> VERIFY  hashes of every written file"), Tone.Neutral);
         }
         var profile = SelectedProfile?.Name ?? "";
         switch (phase)
         {
             case DeployPhase.Preparing:
-                PhaseTitle = $"PREPARING · {profile}"; PhaseTone = Tone.Info;
-                Seg1 = Tone.Info; Seg2 = Tone.Neutral; Seg3 = Tone.Neutral; Seg2Label = "Applying";
+                PhaseTitle = I18n.Format($"PREPARING · {profile}"); PhaseTone = Tone.Info;
+                Seg1 = Tone.Info; Seg2 = Tone.Neutral; Seg3 = Tone.Neutral; Seg2Label = I18n.Text("Applying");
                 break;
             case DeployPhase.Applying:
-                PhaseTitle = $"APPLYING · {profile}"; PhaseTone = Tone.Info;
-                Seg1 = Tone.Ok; Seg2 = Tone.Info; Seg3 = Tone.Neutral; Seg2Label = total > 0 ? $"Applying {done}/{total}" : "Applying";
+                PhaseTitle = I18n.Format($"APPLYING · {profile}"); PhaseTone = Tone.Info;
+                Seg1 = Tone.Ok; Seg2 = Tone.Info; Seg3 = Tone.Neutral; Seg2Label = total > 0 ? I18n.Format($"Applying {done}/{total}") : I18n.Text("Applying");
                 break;
             case DeployPhase.Verifying:
-                PhaseTitle = $"VERIFYING · {profile}"; PhaseTone = Tone.Info;
+                PhaseTitle = I18n.Format($"VERIFYING · {profile}"); PhaseTone = Tone.Info;
                 Seg1 = Tone.Ok; Seg2 = Tone.Ok; Seg3 = Tone.Info;
                 break;
             case DeployPhase.Done:
-                PhaseTitle = $"VERIFIED · {profile}"; PhaseTone = Tone.Ok;
-                Seg1 = Tone.Ok; Seg2 = Tone.Ok; Seg3 = Tone.Ok; Seg2Label = "Applying";
+                PhaseTitle = I18n.Format($"VERIFIED · {profile}"); PhaseTone = Tone.Ok;
+                Seg1 = Tone.Ok; Seg2 = Tone.Ok; Seg3 = Tone.Ok; Seg2Label = I18n.Text("Applying");
                 break;
         }
     }
 
     private void PhaseIdle()
     {
-        PhaseTitle = "READY"; PhaseTone = Tone.Neutral;
-        Seg1 = Seg2 = Seg3 = Tone.Neutral; Seg2Label = "Applying";
+        PhaseTitle = I18n.Text("READY"); PhaseTone = Tone.Neutral;
+        Seg1 = Seg2 = Seg3 = Tone.Neutral; Seg2Label = I18n.Text("Applying");
     }
 
     private void PhaseFailed()
     {
-        PhaseTitle = "STOPPED · recovery needed"; PhaseTone = Tone.Block;
+        PhaseTitle = I18n.Text("STOPPED · recovery needed"); PhaseTone = Tone.Block;
         if (Seg2 == Tone.Info) Seg2 = Tone.Block; else if (Seg3 == Tone.Info) Seg3 = Tone.Block; else Seg1 = Tone.Block;
     }
 

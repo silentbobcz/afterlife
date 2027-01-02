@@ -66,7 +66,7 @@ public static class NexusOAuth
     /// <summary>Called with the new credential after every refresh so the app can store it.</summary>
     public static Action<string>? Refreshed { get; set; }
 
-    private const string ForeignState = "the login answer did not match; try again";
+    private static string ForeignState => I18n.Text("the login answer did not match; try again");
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static NexusTokens? _latest;
 
@@ -86,12 +86,12 @@ public static class NexusOAuth
     /// <summary>Opens the approval page, waits for the code on 127.0.0.1 and returns the credential to store.</summary>
     public static async Task<string> LoginAsync(Action<string> openBrowser, CancellationToken ct, HttpMessageHandler? handler = null)
     {
-        if (!Available) throw new NexusException("Log in with Nexus Mods is not available in this version; paste your personal key");
+        if (!Available) throw new NexusException(I18n.Text("Log in with Nexus Mods is not available in this version; paste your personal key"));
         var (verifier, challenge) = NewPkce();
         var state = Guid.NewGuid().ToString("N");
         var listener = new TcpListener(IPAddress.Loopback, Port);
         try { listener.Start(); }
-        catch (SocketException) { throw new NexusException($"port {Port} on this PC is in use by another program; close it and try again"); }
+        catch (SocketException) { throw new NexusException(I18n.Format($"port {Port} on this PC is in use by another program; close it and try again")); }
         string code;
         try
         {
@@ -144,9 +144,9 @@ public static class NexusOAuth
             var (code, error) = ParseCallback(target, state);
             if (error == ForeignState) { await RespondAsync(stream, 404, "Not found", ct); continue; } // not our browser tab: keep waiting
             await RespondAsync(stream, 200, code is not null
-                ? "AFTERLIFE is logged in to Nexus Mods. You can close this tab."
-                : "AFTERLIFE was not logged in. You can close this tab and try again.", ct);
-            return code ?? throw new NexusException(error ?? "the login was not finished");
+                ? I18n.Text("AFTERLIFE is logged in to Nexus Mods. You can close this tab.")
+                : I18n.Text("AFTERLIFE was not logged in. You can close this tab and try again."), ct);
+            return code ?? throw new NexusException(error ?? I18n.Text("the login was not finished"));
         }
     }
 
@@ -158,9 +158,9 @@ public static class NexusOAuth
             .Select(p => p.Split('=', 2))
             .GroupBy(p => Uri.UnescapeDataString(p[0]))
             .ToDictionary(g => g.Key, g => g.First() is [_, var v] ? Uri.UnescapeDataString(v.Replace('+', ' ')) : "");
-        if (map.TryGetValue("error", out var err)) return (null, err == "access_denied" ? "the login was refused on Nexus Mods" : "Nexus Mods login: " + err);
+        if (map.TryGetValue("error", out var err)) return (null, err == "access_denied" ? I18n.Text("the login was refused on Nexus Mods") : I18n.Text("Nexus Mods login: ") + err);
         if (!map.TryGetValue("state", out var s) || s != state) return (null, ForeignState);
-        return map.TryGetValue("code", out var c) && c.Length > 0 ? (c, null) : (null, "Nexus Mods sent no login code");
+        return map.TryGetValue("code", out var c) && c.Length > 0 ? (c, null) : (null, I18n.Text("Nexus Mods sent no login code"));
     }
 
     /// <summary>Turns a token endpoint answer into tokens; the expiry is counted from now.</summary>
@@ -168,7 +168,7 @@ public static class NexusOAuth
     {
         string? S(string k) => r.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
         if (S("access_token") is not { Length: > 0 } access || S("refresh_token") is not { Length: > 0 } refresh)
-            throw new NexusException("unexpected answer from Nexus Mods");
+            throw new NexusException(I18n.Text("unexpected answer from Nexus Mods"));
         var life = r.TryGetProperty("expires_in", out var e) && e.ValueKind == JsonValueKind.Number && e.TryGetInt64(out var x) && x > 0 ? x : 3600;
         return new NexusTokens(access, refresh, now.ToUnixTimeSeconds() + life, login);
     }
@@ -181,24 +181,24 @@ public static class NexusOAuth
         req.Headers.UserAgent.ParseAdd("AFTERLIFE");
         HttpResponseMessage resp;
         try { resp = await http.SendAsync(req, ct); }
-        catch (HttpRequestException ex) { throw new NexusException("Nexus Mods is not reachable: " + ex.Message); }
-        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { throw new NexusException("Nexus Mods did not answer in time"); }
+        catch (HttpRequestException ex) { throw new NexusException(I18n.Text("Nexus Mods is not reachable: ") + ex.Message); }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { throw new NexusException(I18n.Text("Nexus Mods did not answer in time")); }
         using (resp)
         {
             var body = await resp.Content.ReadAsStringAsync(ct);
             var code = (int)resp.StatusCode;
             // only a plain refusal ends the login; a rate limit or a blocked request must not log the user out
             if (code is 400 or 401) throw refresh
-                ? new NexusException("the Nexus Mods login expired or was revoked; log in again in Settings") { SignedOut = true }
-                : new NexusException("Nexus Mods did not accept the login; try again");
-            if (code == 429) throw new NexusException("Nexus Mods rate limit reached; try again later") { RateLimited = true };
-            if (!resp.IsSuccessStatusCode) throw new NexusException($"Nexus Mods answered {code}");
+                ? new NexusException(I18n.Text("the Nexus Mods login expired or was revoked; log in again in Settings")) { SignedOut = true }
+                : new NexusException(I18n.Text("Nexus Mods did not accept the login; try again"));
+            if (code == 429) throw new NexusException(I18n.Text("Nexus Mods rate limit reached; try again later")) { RateLimited = true };
+            if (!resp.IsSuccessStatusCode) throw new NexusException(I18n.Format($"Nexus Mods answered {code}"));
             try
             {
                 using var doc = JsonDocument.Parse(body);
                 return ParseTokens(doc.RootElement, login, DateTimeOffset.UtcNow);
             }
-            catch (JsonException) { throw new NexusException("unexpected answer from Nexus Mods"); }
+            catch (JsonException) { throw new NexusException(I18n.Text("unexpected answer from Nexus Mods")); }
         }
     }
 

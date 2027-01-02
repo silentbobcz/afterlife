@@ -83,8 +83,8 @@ public sealed partial class MainViewModel
     private void NumberRows(IReadOnlyList<ModRowVm> loadOrdered)
     {
         var tip = _overview?.OrderIsCustom == true
-            ? "Position in the load order"
-            : "Position in the load order. Until you change the order, the game loads mod archives by file name.";
+            ? I18n.Text("Position in the load order")
+            : I18n.Text("Position in the load order. Until you change the order, the game loads mod archives by file name.");
         var n = 0;
         foreach (var r in loadOrdered)
         {
@@ -92,7 +92,7 @@ public sealed partial class MainViewModel
             var counted = !IsModsOff && _modRows?.IsNumbered(r.PackageId) == true;
             // a mod without an .archive in archive/pc/mod is not touched by the order: the number stays, dimmed
             var matters = r.HasOrderedArchive;
-            r.SetOrder(counted ? $"#{++n}" : null, matters ? tip : "Load order does not affect this mod", matters);
+            r.SetOrder(counted ? $"#{++n}" : null, matters ? tip : I18n.Text("Load order does not affect this mod"), matters);
         }
     }
 
@@ -178,12 +178,12 @@ public sealed partial class MainViewModel
             id => rows[id].Overview.Package.ModName, id => rows[id].Overview.Package.Version, RowNames);
         var isMods = section == BlockLayout.ModsBlock;
         var name = isMods ? "" : CategoryName(section[BlockLayout.CategoryPrefix.Length..]);
-        var label = isMods ? "MODS" : "the category " + name;
-        var title = isMods ? "MODS" : "Category " + name;
-        if (sorted.SequenceEqual(order)) { Say(title + " is already sorted by name.", Tone.Info); return; }
-        if (!await AskAsync(new ConfirmVm("SORT BY NAME?",
-                $"Sort {label} by name? The order you set by hand in this section is replaced. Nothing changes in the game before APPLY CHANGES.",
-                "SORT"))) return;
-        await ApplyLayoutAsync(_layout, sorted, title + " sorted by name.");
+        var label = isMods ? I18n.Text("MODS") : I18n.Text("the category ") + name;
+        var title = isMods ? I18n.Text("MODS") : I18n.Text("Category ") + name;
+        if (sorted.SequenceEqual(order)) { Say(title + I18n.Text(" is already sorted by name."), Tone.Info); return; }
+        if (!await AskAsync(new ConfirmVm(I18n.Text("SORT BY NAME?"),
+                I18n.Format($"Sort {label} by name? The order you set by hand in this section is replaced. Nothing changes in the game before APPLY CHANGES."),
+                I18n.Text("SORT")))) return;
+        await ApplyLayoutAsync(_layout, sorted, title + I18n.Text(" sorted by name."));
     });
 }

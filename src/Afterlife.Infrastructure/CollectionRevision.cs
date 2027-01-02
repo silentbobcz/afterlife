@@ -64,7 +64,7 @@ public static class CollectionRevision
         {
             if (pending.PackageOf.GetValueOrDefault(key) == pid) continue;
             if (c.Store.GetPackage(pid) is { } pkg && owner.IsLocked(pkg.ModId))
-                throw new InvalidOperationException($"{pkg.ModName} is locked in {owner.Name}. Unlock it in VERSION LOCKS before changing this collection.");
+                throw new InvalidOperationException(I18n.Format($"{pkg.ModName} is locked in {owner.Name}. Unlock it in VERSION LOCKS before changing this collection."));
         }
     }
 
@@ -86,13 +86,13 @@ public static class CollectionRevision
         var held = live.PackageOf.Values.ToHashSet(StringComparer.Ordinal);
         foreach (var id in pending.PackageOf.Values.Distinct())
         {
-            var pkg = c.Store.GetPackage(id) ?? throw new InvalidOperationException("A package was removed. Check for the revision again.");
+            var pkg = c.Store.GetPackage(id) ?? throw new InvalidOperationException(I18n.Text("A package was removed. Check for the revision again."));
             if (held.Contains(id)) continue;
             foreach (var file in pkg.Files)
             {
                 var path = c.Library.PackageFile(id, file.StoredPath);
                 if (files.GetMeta(path)?.Size != file.Size || files.Hash(path) != file.Hash)
-                    throw new InvalidOperationException($"{pkg.ModName} failed verification. Repair the library before updating the collection.");
+                    throw new InvalidOperationException(I18n.Format($"{pkg.ModName} failed verification. Repair the library before updating the collection."));
             }
         }
         // Never delete files or entries from another profile on a revision change.
@@ -108,7 +108,7 @@ public static class CollectionRevision
                 var shared = other.Select(c.Store.GetPackage).OfType<PackageManifest>().ToLookup(p => p.ModId);
                 foreach (var target in additions.Select(c.Store.GetPackage).OfType<PackageManifest>())
                     if (shared[target.ModId].Any(p => p.PackageId != target.PackageId))
-                        throw new InvalidOperationException($"Another collection in this profile uses a different version of {target.ModName}. Resolve the version conflict before updating.");
+                        throw new InvalidOperationException(I18n.Format($"Another collection in this profile uses a different version of {target.ModName}. Resolve the version conflict before updating."));
                 foreach (var (old, next) in CollectionLogic.Diff(live.Revision, pending.Revision).Updated)
                 {
                     if (!live.PackageOf.TryGetValue(old.Key, out var from) || !pending.PackageOf.TryGetValue(next.Key, out var to)

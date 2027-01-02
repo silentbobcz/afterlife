@@ -1,6 +1,8 @@
 using System.IO;
 using System.Windows;
 using System.Windows.Threading;
+using Afterlife.Core;
+using Afterlife.Infrastructure;
 
 namespace Afterlife.App;
 
@@ -32,20 +34,54 @@ public partial class App : Application
         {
             // another AFTERLIFE runs: hand the link over and never open a second window
             if (!Services.SingleInstance.Deliver(link ?? Afterlife.Infrastructure.LinkInbox.Activate, TimeSpan.FromSeconds(10)))
-                MessageBox.Show("AFTERLIFE is already running, possibly as administrator, and did not take the link. "
-                    + "Close it, or start it without administrator rights, and try again.",
+            {
+                // A failed hand-off can display a warning but must never trigger the first-run picker.
+                try { Languages.Select(AppSettings.Load().LanguageCode ?? "en"); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log(ex); }
+                MessageBox.Show(I18n.Text("AFTERLIFE is already running, possibly as administrator, and did not take the link. ")
+                    + I18n.Text("Close it, or start it without administrator rights, and try again."),
                     "AFTERLIFE", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
             Shutdown();
             return;
         }
 
         // listen before the window is built: a link clicked while it starts must not find nobody there
         _instance.Listen(msg => Dispatcher.BeginInvoke(() => Deliver(msg)), ex => Log(ex));
+        SelectLanguage();
         var window = new MainWindow(link);
         MainWindow = window;
         window.Show();
         foreach (var msg in _early) window.OnExternalMessage(msg);
         _early.Clear();
+    }
+
+    private void SelectLanguage()
+    {
+        try
+        {
+            if (AppSettings.StartupLanguage(AppSettings.SettingsFile, AppSettings.ResolveLibrary(null)) is { } saved)
+            {
+                Languages.Select(saved);
+                return;
+            }
+
+            // WPF treats the first window as MainWindow. Closing this picker must not end the app.
+            var mode = ShutdownMode;
+            ShutdownMode = ShutdownMode.OnExplicitShutdown;
+            try
+            {
+                var picker = new Views.FirstLanguageWindow();
+                Languages.Select(picker.ShowDialog() == true ? picker.Choice : "en");
+            }
+            finally { ShutdownMode = mode; }
+            AppSettings.SaveLanguage(Languages.Current.Code);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            MessageBox.Show(I18n.Text("Could not read or save your language preference. Check your settings folder."),
+                "AFTERLIFE", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private Services.SingleInstance? _instance;
@@ -67,8 +103,8 @@ public partial class App : Application
     {
         var path = Log(e.Exception);
         MessageBox.Show(
-            "Something went wrong in the window. Your game files are protected: unfinished changes are recovered on the next start.\n\n"
-            + e.Exception.Message + (path is null ? "" : $"\n\nDetails: {path}"),
+            I18n.Text("Something went wrong in the window. Your game files are protected: unfinished changes are recovered on the next start.\n\n")
+            + e.Exception.Message + (path is null ? "" : I18n.Format($"\n\nDetails: {path}")),
             "AFTERLIFE", MessageBoxButton.OK, MessageBoxImage.Warning);
         e.Handled = true;
     }

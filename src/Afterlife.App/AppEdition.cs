@@ -47,5 +47,5 @@ public static class AppEdition
     public static string Name => Offline ? "AFTERLIFE Offline" : OAuthPreview ? "AFTERLIFE OAuth preview" : "AFTERLIFE";
 
     /// <summary>Shown wherever an online feature is locked in the Offline edition.</summary>
-    public const string LockedNote = "Waiting for Nexus Mods to register AFTERLIFE · AFTERLIFE Offline does not connect to Nexus Mods";
+    public static string LockedNote => I18n.Text("Waiting for Nexus Mods to register AFTERLIFE · AFTERLIFE Offline does not connect to Nexus Mods");
 }

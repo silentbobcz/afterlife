@@ -58,7 +58,7 @@ public static class ImportAnalyzer
         if (problems.Count > 0) return new ImportAnalysis(ImportStatus.Rejected, [], [], [], problems, warnings, [], []);
 
         if (parsed.Any(x => ScriptExtensions.Contains(x.Path.Extension)))
-            warnings.Add("archive contains scripts or installers; AFTERLIFE never runs them");
+            warnings.Add(I18n.Text("archive contains scripts or installers; AFTERLIFE never runs them"));
 
         // 2. Installers with options (FOMOD): the chosen files become a plain folder.
         bool hasFomod = parsed.Any(x => x.Path.Key.EndsWith("FOMOD/MODULECONFIG.XML", StringComparison.Ordinal));
@@ -79,7 +79,7 @@ public static class ImportAnalyzer
         {
             root = NormalizeRoot(options.ForcedRoot);
             scope = parsed.Where(x => root.Length == 0 || x.Path.Key.StartsWith(root.ToUpperInvariant() + "/", StringComparison.Ordinal)).ToList();
-            if (scope.Count == 0) return Reject($"no files under chosen folder '{options.ForcedRoot}'");
+            if (scope.Count == 0) return Reject(I18n.Format($"no files under chosen folder '{options.ForcedRoot}'"));
         }
         else
         {
@@ -93,10 +93,10 @@ public static class ImportAnalyzer
 
     private static ImportAnalysis? CheckLimits(IReadOnlyList<ArchiveEntryInfo> entries, ImportLimits limits)
     {
-        if (entries.Count == 0) return Reject("archive contains no files");
-        if (entries.Count > limits.MaxFiles) return Reject($"archive has {entries.Count} files (limit {limits.MaxFiles})");
+        if (entries.Count == 0) return Reject(I18n.Text("archive contains no files"));
+        if (entries.Count > limits.MaxFiles) return Reject(I18n.Format($"archive has {entries.Count} files (limit {limits.MaxFiles})"));
         var declared = entries.Sum(e => Math.Max(0, e.Size));
-        if (declared > limits.MaxTotalBytes) return Reject($"archive declares {declared} bytes (limit {limits.MaxTotalBytes})");
+        if (declared > limits.MaxTotalBytes) return Reject(I18n.Format($"archive declares {declared} bytes (limit {limits.MaxTotalBytes})"));
         return null;
     }
 
@@ -109,12 +109,12 @@ public static class ImportAnalyzer
         {
             if (!GamePath.TryCreate(e.RawPath, out var p, out var err))
             {
-                problems.Add($"unsafe path '{e.RawPath}': {err}");
+                problems.Add(I18n.Format($"unsafe path '{e.RawPath}': {err}"));
                 continue;
             }
             if (seen.TryGetValue(p.Key, out var other))
             {
-                problems.Add($"paths collide on Windows: '{other}' and '{e.RawPath}'");
+                problems.Add(I18n.Format($"paths collide on Windows: '{other}' and '{e.RawPath}'"));
                 continue;
             }
             seen[p.Key] = e.RawPath;
@@ -133,14 +133,14 @@ public static class ImportAnalyzer
         remapped = new List<(ArchiveEntryInfo Entry, GamePath Path)>();
         var config = parsed.Where(x => x.Path.Key.EndsWith("FOMOD/MODULECONFIG.XML", StringComparison.Ordinal)).OrderBy(x => x.Path.Value.Length).First();
         if (options.FomodFiles is null)
-            return new ImportAnalysis(ImportStatus.NeedsFomod, [], [], [], ["the mod has an installer with options"], warnings, [], []) { FomodConfigPath = config.Entry.RawPath };
+            return new ImportAnalysis(ImportStatus.NeedsFomod, [], [], [], [I18n.Text("the mod has an installer with options")], warnings, [], []) { FomodConfigPath = config.Entry.RawPath };
         // the chosen files become the archive content, at their game paths
         var mappedFomod = Fomod.Map(parsed.Select(x => x.Entry.RawPath), Fomod.RootOf(config.Path.Value), options.FomodFiles);
-        if (mappedFomod.Count == 0) return Reject("the chosen installer options contain no files");
+        if (mappedFomod.Count == 0) return Reject(I18n.Text("the chosen installer options contain no files"));
         var byRaw = parsed.ToDictionary(x => x.Entry.RawPath, x => x.Entry, StringComparer.Ordinal);
         foreach (var (raw, target) in mappedFomod)
         {
-            if (!GamePath.TryCreate(target, out var gp, out var why)) return Reject($"installer writes to an invalid path '{target}': {why}");
+            if (!GamePath.TryCreate(target, out var gp, out var why)) return Reject(I18n.Format($"installer writes to an invalid path '{target}': {why}"));
             remapped.Add((byRaw[raw] with { RawPath = raw }, gp));
         }
         return null;
@@ -173,16 +173,16 @@ public static class ImportAnalyzer
             var redRoots = parsed.Where(x => IsRedmodInfo(x.Path)).Select(x => RedmodPrefix(x.Path)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (redRoots.Count > 1)
                 return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], redRoots.Order(StringComparer.Ordinal).ToList(),
-                    ["archive contains several install variants; choose one"], warnings, [], []);
+                    [I18n.Text("archive contains several install variants; choose one")], warnings, [], []);
             if (candidates.Count == 0 || (candidates.Count == 1 && string.Equals(candidates[0], redRoots[0], StringComparison.OrdinalIgnoreCase)))
                 candidates = [redRoots[0]];
             else
                 return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], candidates.Append(redRoots[0]).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
-                    ["archive contains several install variants; choose one"], warnings, [], []);
+                    [I18n.Text("archive contains several install variants; choose one")], warnings, [], []);
         }
         if (candidates.Count > 1)
             return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], candidates,
-                ["archive contains several install variants; choose one"], warnings, [], []);
+                [I18n.Text("archive contains several install variants; choose one")], warnings, [], []);
         if (candidates.Count == 1)
         {
             root = candidates[0];
@@ -200,11 +200,11 @@ public static class ImportAnalyzer
             var dirs = content.Select(x => x.Path.ParentValue ?? "").Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (dirs.Count > 1)
                 return new ImportAnalysis(ImportStatus.NeedsChoice, [], [], dirs.Order(StringComparer.Ordinal).ToList(),
-                    ["archive contains several folders with .archive files; choose one"], warnings, [], []);
+                    [I18n.Text("archive contains several folders with .archive files; choose one")], warnings, [], []);
             return Finish(content.Select(x => new MappedEntry(x.Entry.RawPath, GamePath.Parse("archive/pc/mod/" + x.Path.FileName), x.Entry.Size)).ToList(),
                 parsed.Except(content).Select(x => x.Entry.RawPath).ToList(), warnings, options);
         }
-        return Reject("unknown folder layout; choose the folder that corresponds to the game root");
+        return Reject(I18n.Text("unknown folder layout; choose the folder that corresponds to the game root"));
     }
 
     /// <summary>Maps entries under the root; only known top-level game folders are deployed.</summary>
@@ -229,7 +229,7 @@ public static class ImportAnalyzer
             if (target.Key == ModlistFormat.RelativePath.ToUpperInvariant())
             {
                 ignored.Add(entry.RawPath);
-                warnings.Add("modlist.txt inside the archive was ignored; archive order is managed per profile");
+                warnings.Add(I18n.Text("modlist.txt inside the archive was ignored; archive order is managed per profile"));
                 continue;
             }
             if (KnownTopDirs.Contains(target.FirstSegmentKey))
@@ -248,14 +248,14 @@ public static class ImportAnalyzer
         foreach (var (entry, target) in looseArchives)
             mapped.Add(new MappedEntry(entry.RawPath, GamePath.Parse("archive/pc/mod/" + target.FileName), entry.Size));
 
-        if (mapped.Count == 0) return Reject("nothing to install under the chosen folder");
+        if (mapped.Count == 0) return Reject(I18n.Text("nothing to install under the chosen folder"));
         return Finish(mapped, ignored, warnings, options);
     }
 
     private static ImportAnalysis Finish(List<MappedEntry> mapped, List<string> ignored, List<string> warnings, ImportOptions options)
     {
         var dup = mapped.GroupBy(m => m.Target.Key).FirstOrDefault(g => g.Count() > 1);
-        if (dup is not null) return Reject($"two files map to the same target '{dup.First().Target}'");
+        if (dup is not null) return Reject(I18n.Format($"two files map to the same target '{dup.First().Target}'"));
 
         var targets = mapped.Select(m => m.Target).ToList();
         var provides = FrameworkCatalog.DetectProvided(targets);
@@ -263,12 +263,12 @@ public static class ImportAnalyzer
         {
             var contract = FrameworkCatalog.Find(cap)!;
             if (!contract.ManagedInMvp)
-                return Reject($"AFTERLIFE cannot install {Capabilities.DisplayName(cap)} yet; install it by hand");
+                return Reject(I18n.Format($"AFTERLIFE cannot install {Capabilities.DisplayName(cap)} yet; install it by hand"));
             // frameworks install like any other mod; their own runtime files are tidied up when switched off
         }
         var reqs = FrameworkCatalog.InferRequirements(targets, provides);
         if (targets.Any(t => t.Extension == ".archive"))
-            warnings.Add("files inside .archive packs are not compared with other mods");
+            warnings.Add(I18n.Text("files inside .archive packs are not compared with other mods"));
         return new ImportAnalysis(ImportStatus.Ok, mapped.OrderBy(m => m.Target).ToList(), ignored, [], [], warnings, provides, reqs);
     }
 

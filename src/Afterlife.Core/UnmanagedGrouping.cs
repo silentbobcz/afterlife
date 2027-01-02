@@ -66,7 +66,7 @@ public static class UnmanagedGrouping
                     }
                     continue;
                 }
-                result.Add(g with { Note = (g.Note is null ? "" : g.Note + " ") + $"Same files as {string.Join(", ", sameAs)} in your library; AFTERLIFE takes them over when that mod is applied." });
+                result.Add(g with { Note = (g.Note is null ? "" : g.Note + " ") + I18n.Format($"Same files as {string.Join(", ", sameAs)} in your library; AFTERLIFE takes them over when that mod is applied.") });
                 continue;
             }
             var blocked = g.Files.Where(f => inTheWay.ContainsKey(f.Path)).SelectMany(f => inTheWay[f.Path]).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
@@ -84,17 +84,17 @@ public static class UnmanagedGrouping
             result.Add(g with
             {
                 Blocks = blocked,
-                Note = (g.Note is null ? "" : g.Note + " ") + $"Blocks {string.Join(", ", blocked)} from the library.",
+                Note = (g.Note is null ? "" : g.Note + " ") + I18n.Format($"Blocks {string.Join(", ", blocked)} from the library."),
             });
         }
         foreach (var (owner, files) in looseSame)
-            result.Add(new DetectedMod("same:" + Normalize(owner), $"Same as {owner} in the library", DetectedKind.Other,
+            result.Add(new DetectedMod("same:" + Normalize(owner), I18n.Format($"Same as {owner} in the library"), DetectedKind.Other,
                 files.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList(), true,
-                $"Left from an earlier install, identical to the files {owner} ships. Nothing to do: AFTERLIFE takes them over when {owner} is applied."));
+                I18n.Format($"Left from an earlier install, identical to the files {owner} ships. Nothing to do: AFTERLIFE takes them over when {owner} is applied.")));
         foreach (var (owner, files) in loose)
-            result.Add(new DetectedMod("way:" + Normalize(owner), $"In the way of {owner}", DetectedKind.Other,
+            result.Add(new DetectedMod("way:" + Normalize(owner), I18n.Format($"In the way of {owner}"), DetectedKind.Other,
                 files.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList(), true,
-                $"Different version of files {owner} ships, left from an earlier install. Remove them here, or use REPLACE on {owner}.")
+                I18n.Format($"Different version of files {owner} ships, left from an earlier install. Remove them here, or use REPLACE on {owner}."))
             { Blocks = [owner], Kinds = [DetectedKind.Other] });
         return result.OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase).ToList();
     }
@@ -167,7 +167,7 @@ public static class UnmanagedGrouping
             var lower = f.Path.ToLowerInvariant();
             if (lower.StartsWith("archive/pc/mod/") && parts.Length == 4)
             {
-                if (parts[3].Equals("modlist.txt", StringComparison.OrdinalIgnoreCase)) { Add("other:modlist", "modlist.txt (archive order)", DetectedKind.Other, f); continue; }
+                if (parts[3].Equals("modlist.txt", StringComparison.OrdinalIgnoreCase)) { Add("other:modlist", I18n.Text("modlist.txt (archive order)"), DetectedKind.Other, f); continue; }
                 var stem = ArchiveStem(parts[3]);
                 Add("mod:" + Normalize(stem), stem, DetectedKind.Archive, f);
             }
@@ -254,9 +254,9 @@ public static class UnmanagedGrouping
                 : Kinds.Contains(DetectedKind.Archive) ? DetectedKind.Archive
                 : Kinds.First();
             var note = framework
-                ? (IsOnlyRuntime() ? $"Only files {name} created itself (settings, logs); {name} itself is not installed manually here. Safe to leave."
-                                   : "Core mod installed manually. Mods that need it stop working when it is removed.")
-                : kind == DetectedKind.Other ? "Single file that does not match a known mod layout." : null;
+                ? (IsOnlyRuntime() ? I18n.Format($"Only files {name} created itself (settings, logs); {name} itself is not installed manually here. Safe to leave.")
+                                   : I18n.Text("Core mod installed manually. Mods that need it stop working when it is removed."))
+                : kind == DetectedKind.Other ? I18n.Text("Single file that does not match a known mod layout.") : null;
             return new DetectedMod(key, name, kind, Files.OrderBy(f => f.Path, StringComparer.OrdinalIgnoreCase).ToList(), true, note)
             {
                 Kinds = Kinds.OrderBy(k => k).ToList(),

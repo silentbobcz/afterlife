@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping. Bug reports with details are the most useful contribution right now.
+Thanks for helping. You can [review a translation](docs/guide/languages.md#review-a-translation) using an offline worksheet. Maintainers can [check corrections and add languages](tools/Review/README.md).
 
 ## Reporting bugs
 
@@ -24,7 +24,7 @@ Open a *Feature request*. Describe the problem you want solved, not only the sol
 2. Keep changes focused. One topic per pull request.
 3. `dotnet build` with no new warnings and `dotnet test` green.
 4. Logic changes in Core or Infrastructure need a test. Anything that writes to the game folder must stay crash-safe (see [docs/HOW-IT-WORKS.md](docs/HOW-IT-WORKS.md)) and must never touch files AFTERLIFE did not install.
-5. UI texts are English, short and without developer jargon.
+5. Write short English source text without developer jargon. Keep every translation and the review catalog in sync.
 
 By contributing you agree that your contribution is licensed under the [MIT License](LICENSE).
 

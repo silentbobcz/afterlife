@@ -5,5 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.IO.Hashing" Version="10.0.14" />
+    <EmbeddedResource Include="Localization/*.json;Localization/review.html"
+                      WithCulture="false" LogicalName="Localization.%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

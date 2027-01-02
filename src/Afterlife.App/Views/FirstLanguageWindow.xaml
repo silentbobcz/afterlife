@@ -1,0 +1,23 @@
+<Window x:Class="Afterlife.App.Views.FirstLanguageWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:loc="clr-namespace:Afterlife.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:Afterlife.App.Views"
+        Background="{StaticResource Bg2}" Foreground="{StaticResource T}"
+        FontFamily="{StaticResource BodyFont}" Title="AFTERLIFE" WindowStartupLocation="CenterScreen"
+        Width="500" Height="560" MinWidth="380" MinHeight="300" UseLayoutRounding="True">
+    <Border BorderBrush="{StaticResource Y}" BorderThickness="0,2,0,0" Padding="22,18">
+        <DockPanel>
+            <StackPanel DockPanel.Dock="Top">
+                <TextBlock Style="{StaticResource PanelTitle}" Text="{loc:Tr t4c11a52dd3}" />
+                <TextBlock Style="{StaticResource Meta}" Margin="0,5,0,12"
+                           Text="{loc:Tr t47e16eee56}" />
+            </StackPanel>
+            <WrapPanel DockPanel.Dock="Bottom" Margin="0,14,0,0" HorizontalAlignment="Right">
+                <Button Style="{StaticResource QuietLinkButton}" Margin="0,0,18,0" IsCancel="True"
+                        Content="{loc:Tr tdda43c1f79}" />
+                <Button Style="{StaticResource AccentButton}" IsDefault="True" Content="{loc:Tr t6b9e3d6bd1}" Click="Confirm" />
+            </WrapPanel>
+            <views:LanguageList />
+        </DockPanel>
+    </Border>
+</Window>

@@ -124,7 +124,7 @@ public sealed partial class MainViewModel
         var changed = !composed.SequenceEqual(CurrentOrder()) || !_overview.OrderIsCustom;
         if (changed) await _host.RunAsync(c => c.Reorder(_overview.Status.Selected.Id, composed));
         await RefreshAsync();
-        Say(message + (changed ? " Load order follows the list: higher loads first. Apply to update the game." : ""), Tone.Info);
+        Say(message + (changed ? I18n.Text(" Load order follows the list: higher loads first. Apply to update the game.") : ""), Tone.Info);
     }
 
     /// <summary>Load position of a block or category (for drag and drop between blocks).</summary>
@@ -148,15 +148,15 @@ public sealed partial class MainViewModel
     /// </summary>
     public string? WhyNotDrop(IReadOnlyList<string> moved, string targetChapter)
     {
-        if (IsModsOff || targetChapter == CoreChapter) return "CORE MODS keep their place";
+        if (IsModsOff || targetChapter == CoreChapter) return I18n.Text("CORE MODS keep their place");
         var rows = Mods.Where(m => moved.Contains(m.PackageId)).ToList();
-        if (rows.Count == 0) return "nothing to move";
-        if (targetChapter == RemovedChapter || rows.Any(r => r.IsRemoved)) return "a mod removed from this profile has no place in its load order";
+        if (rows.Count == 0) return I18n.Text("nothing to move");
+        if (targetChapter == RemovedChapter || rows.Any(r => r.IsRemoved)) return I18n.Text("a mod removed from this profile has no place in its load order");
         if (InModsFamily(targetChapter))
-            return rows.All(r => r.InFreeBlock) ? null : "mods of a collection stay in their collection";
+            return rows.All(r => r.InFreeBlock) ? null : I18n.Text("mods of a collection stay in their collection");
         if (targetChapter == NewChapter)
-            return rows.All(r => r.InNewBlock) ? null : "NEW holds only freshly installed mods";
-        return rows.All(r => r.Chapter == targetChapter) ? null : "a collection holds only its own mods";
+            return rows.All(r => r.InNewBlock) ? null : I18n.Text("NEW holds only freshly installed mods");
+        return rows.All(r => r.Chapter == targetChapter) ? null : I18n.Text("a collection holds only its own mods");
     }
 
     /// <summary>Drag and drop onto a row: before or after it; into its category.</summary>
@@ -167,7 +167,7 @@ public sealed partial class MainViewModel
         if (row is null || DropTargetOf(row, after) is not { } drop) return;
         var target = drop.Target;
         targetId = target.PackageId;
-        if (WhyNotDrop(moved, target.Chapter) is { } why) { Say("Not moved: " + why + ".", Tone.Warn); return; }
+        if (WhyNotDrop(moved, target.Chapter) is { } why) { Say(I18n.Text("Not moved: ") + why + ".", Tone.Warn); return; }
         var current = CurrentOrder();
         // several mods move as one group in their current load order
         var movedSet = current.Where(moved.Contains).ToList();
@@ -180,11 +180,11 @@ public sealed partial class MainViewModel
             var cat = CategoryIdOfChapter(target.Chapter);
             var changes = Mods.Where(m => movedSet.Contains(m.PackageId) && (m.InNewBlock || CategoryIdOfChapter(m.Chapter) != cat)).ToList();
             layout = layout.Assign(movedSet, cat);
-            if (changes.Count > 0) into = $"{Plural.Of(changes.Count, "mod")} moved to {(cat is null ? "MODS" : CategoryName(cat))}.";
+            if (changes.Count > 0) into = I18n.Format($"{Plural.Of(changes.Count, "mod")} moved to {(cat is null ? I18n.Text("MODS") : CategoryName(cat))}.");
         }
         // dropped where it already was: nothing to write (a profile in the game's default order stays so)
         if (into.Length == 0 && order.SequenceEqual(current)) return;
-        await ApplyLayoutAsync(layout, order, into.Length > 0 ? into : "Load order changed.");
+        await ApplyLayoutAsync(layout, order, into.Length > 0 ? into : I18n.Text("Load order changed."));
         if (into.Length > 0) SetAllChecked(false); // moved into a category, selection done
     });
 
@@ -192,7 +192,7 @@ public sealed partial class MainViewModel
     public Task MoveModsToChapterAsync(IReadOnlyList<string> moved, string chapter) => RunUiAsync(async () =>
     {
         if (_overview is null || IsModsOff || !InModsFamily(chapter)) return;
-        if (WhyNotDrop(moved, chapter) is { } why) { Say("Not moved: " + why + ".", Tone.Warn); return; }
+        if (WhyNotDrop(moved, chapter) is { } why) { Say(I18n.Text("Not moved: ") + why + ".", Tone.Warn); return; }
         var cat = CategoryIdOfChapter(chapter);
         var order = CurrentOrder();
         var movedSet = moved.Where(order.Contains).ToList();
@@ -200,7 +200,7 @@ public sealed partial class MainViewModel
         order.RemoveAll(movedSet.Contains);
         order.AddRange(movedSet); // the stable sort by section puts them at the end of their section
         await ApplyLayoutAsync(_layout.Assign(movedSet, cat), order,
-            $"{Plural.Of(movedSet.Count, "mod")} moved to {(cat is null ? "MODS" : CategoryName(cat))}.");
+            I18n.Format($"{Plural.Of(movedSet.Count, "mod")} moved to {(cat is null ? I18n.Text("MODS") : CategoryName(cat))}."));
         SetAllChecked(false); 
     });
 
@@ -218,11 +218,11 @@ public sealed partial class MainViewModel
         {
             var ids = layout.Categories.Select(c => BlockLayout.CategoryKey(c.Id)).ToList();
             if (target == BlockLayout.ModsBlock) { target = ids.FirstOrDefault() ?? block; after = false; }
-            if (!ids.Contains(target)) { Say("Not moved: categories stay inside MODS.", Tone.Warn); return; }
+            if (!ids.Contains(target)) { Say(I18n.Text("Not moved: categories stay inside MODS."), Tone.Warn); return; }
             var moved = BlockLayout.MoveBefore(ids, block, target, after);
             var byKey = layout.Categories.ToDictionary(c => BlockLayout.CategoryKey(c.Id));
             layout = layout.WithCategories(moved.Select(k => byKey[k]).ToList());
-            name = "Category " + byKey[block].Name;
+            name = I18n.Text("Category ") + byKey[block].Name;
         }
         else
         {
@@ -230,9 +230,9 @@ public sealed partial class MainViewModel
             var blocks = layout.NormalizedBlocks(CollectionSlugs);
             if (!blocks.Contains(block) || !blocks.Contains(target)) return;
             layout = layout.WithBlocks(BlockLayout.MoveBefore(blocks, block, target, after));
-            name = block == BlockLayout.ModsBlock ? "MODS" : block == BlockLayout.NewBlock ? "NEW" : "Collection " + (_collections.FirstOrDefault(c => BlockLayout.CollectionKey(c.Slug) == block)?.Name ?? "");
+            name = block == BlockLayout.ModsBlock ? I18n.Text("MODS") : block == BlockLayout.NewBlock ? I18n.Text("NEW") : I18n.Text("Collection ") + (_collections.FirstOrDefault(c => BlockLayout.CollectionKey(c.Slug) == block)?.Name ?? "");
         }
-        await ApplyLayoutAsync(layout, CurrentOrder(), name + " moved.");
+        await ApplyLayoutAsync(layout, CurrentOrder(), name + I18n.Text(" moved."));
     });
 
     /// <summary>Arrow buttons: one step up or down among its siblings.</summary>
@@ -258,11 +258,11 @@ public sealed partial class MainViewModel
     {
         while (true)
         {
-            var name = await AskAsync(new TextPromptVm(title, "Category name (for example UI, Weapons, Clothing)", initial)
-            { MaxLength = BlockLayout.MaxNameLength, ConfirmLabel = exceptId is null ? "CREATE" : "RENAME" });
+            var name = await AskAsync(new TextPromptVm(title, I18n.Text("Category name (for example UI, Weapons, Clothing)"), initial)
+            { MaxLength = BlockLayout.MaxNameLength, ConfirmLabel = exceptId is null ? I18n.Text("CREATE") : I18n.Text("RENAME") });
             if (string.IsNullOrWhiteSpace(name)) return null;
             if (!_layout.Categories.Any(c => c.Id != exceptId && string.Equals(c.Name, name, StringComparison.OrdinalIgnoreCase))) return name;
-            Say($"A category {name} already exists; choose another name.", Tone.Warn);
+            Say(I18n.Format($"A category {name} already exists; choose another name."), Tone.Warn);
             initial = name;
         }
     }
@@ -271,18 +271,18 @@ public sealed partial class MainViewModel
     private Task AddCategory() => RunUiAsync(async () =>
     {
         if (_overview is null) return;
-        var name = await AskCategoryNameAsync("NEW CATEGORY", "", null);
+        var name = await AskCategoryNameAsync(I18n.Text("NEW CATEGORY"), "", null);
         if (name is null) return;
         await SaveLayoutAsync(_layout.WithCategories([.. _layout.Categories, new ModCategory(BlockLayout.NewCategoryId(), name)]));
         await RefreshAsync();
-        Say($"Category {name} added at the end of MODS. Drag mods onto it, or check them and use MOVE TO CATEGORY.", Tone.Ok);
+        Say(I18n.Format($"Category {name} added at the end of MODS. Drag mods onto it, or check them and use MOVE TO CATEGORY."), Tone.Ok);
     });
 
     private Task RenameCategoryAsync(string id) => RunUiAsync(async () =>
     {
         var current = _layout.Categories.FirstOrDefault(c => c.Id == id);
         if (current is null) return;
-        var name = await AskCategoryNameAsync("RENAME CATEGORY", current.Name, id);
+        var name = await AskCategoryNameAsync(I18n.Text("RENAME CATEGORY"), current.Name, id);
         if (name is null || name == current.Name) return;
         await SaveLayoutAsync(_layout.WithCategories(_layout.Categories.Select(c => c.Id == id ? c with { Name = name } : c).ToList()));
         await RefreshAsync();
@@ -293,12 +293,12 @@ public sealed partial class MainViewModel
         var current = _layout.Categories.FirstOrDefault(c => c.Id == id);
         if (current is null) return;
         var members = Mods.Count(m => m.Section == BlockLayout.CategoryKey(id));
-        if (members > 0 && !await AskAsync(new ConfirmVm("REMOVE CATEGORY?",
-                $"Category {current.Name} is removed; its {Plural.Of(members, "mod")} {Plural.Word(members, "stays", "stay")} in the library and in the profile and {Plural.Word(members, "goes", "go")} back to MODS without a category. Their load order moves with them.",
-                "REMOVE"))) return;
+        if (members > 0 && !await AskAsync(new ConfirmVm(I18n.Text("REMOVE CATEGORY?"),
+                I18n.Format($"Category {current.Name} is removed; its {Plural.Of(members, "mod")} {Plural.Word(members, "stays", "stay")} in the library and in the profile and {Plural.Word(members, "goes", "go")} back to MODS without a category. Their load order moves with them."),
+                I18n.Text("REMOVE")))) return;
         var layout = _layout.WithCategories(_layout.Categories.Where(c => c.Id != id).ToList());
-        if (members == 0) { await SaveLayoutAsync(layout); await RefreshAsync(); Say($"Category {current.Name} removed.", Tone.Info); return; }
-        await ApplyLayoutAsync(layout, CurrentOrder(), $"Category {current.Name} removed; its mods are back in MODS.");
+        if (members == 0) { await SaveLayoutAsync(layout); await RefreshAsync(); Say(I18n.Format($"Category {current.Name} removed."), Tone.Info); return; }
+        await ApplyLayoutAsync(layout, CurrentOrder(), I18n.Format($"Category {current.Name} removed; its mods are back in MODS."));
     });
 
     /// <summary>Bulk action for the checked mods: choose the category.</summary>
@@ -309,23 +309,23 @@ public sealed partial class MainViewModel
         if (ids.Count == 0 || _overview is null) return;
         if (_multi.Any(m => !m.InFreeBlock))
         {
-            Say(_multi.Any(m => m.IsRemoved) ? "A mod removed from this profile cannot go to a category; press ADD or uncheck it first."
-                : "Only mods outside core and collections can go to a category; uncheck the others first.", Tone.Warn);
+            Say(_multi.Any(m => m.IsRemoved) ? I18n.Text("A mod removed from this profile cannot go to a category; press ADD or uncheck it first.")
+                : I18n.Text("Only mods outside core and collections can go to a category; uncheck the others first."), Tone.Warn);
             return;
         }
-        var options = new List<string> { "MODS (no category)" };
+        var options = new List<string> { I18n.Text("MODS (no category)") };
         options.AddRange(_layout.Categories.Select(c => c.Name));
-        options.Add("+ New category…");
-        var vm = new ChoiceVm("MOVE TO CATEGORY",
-            $"{ids.Count} checked {Plural.Word(ids.Count, "mod")} {Plural.Word(ids.Count, "goes", "go")} to the end of the chosen category. Categories load in their order inside MODS, so the load order of these mods changes.",
-            options, "MOVE", selected: options.Count > 2 ? 1 : options.Count - 1);
+        options.Add(I18n.Text("+ New category…"));
+        var vm = new ChoiceVm(I18n.Text("MOVE TO CATEGORY"),
+            I18n.Format($"{ids.Count} checked {Plural.Word(ids.Count, "mod")} {Plural.Word(ids.Count, "goes", "go")} to the end of the chosen category. Categories load in their order inside MODS, so the load order of these mods changes."),
+            options, I18n.Text("MOVE"), selected: options.Count > 2 ? 1 : options.Count - 1);
         var pick = await AskAsync(vm, v => ((ChoiceVm)v).Result);
         if (pick is null) return;
         string chapter;
         if (pick == 0) chapter = PlainChapter;
         else if (pick == options.Count - 1)
         {
-            var name = await AskCategoryNameAsync("NEW CATEGORY", "", null);
+            var name = await AskCategoryNameAsync(I18n.Text("NEW CATEGORY"), "", null);
             if (name is null) return;
             var cat = new ModCategory(BlockLayout.NewCategoryId(), name);
             await SaveLayoutAsync(_layout.WithCategories([.. _layout.Categories, cat]));

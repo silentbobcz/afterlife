@@ -19,16 +19,16 @@ public static class CrashHunter
 
     public static HuntSession Start(InstallCoordinator c)
     {
-        if (Current(c.Store) is not null) throw new InvalidOperationException("Finish the current test first.");
+        if (Current(c.Store) is not null) throw new InvalidOperationException(I18n.Text("Finish the current test first."));
         var o = OverviewBuilder.Build(c);
         var original = c.SelectedProfile;
         if (original.IsSystemModsOff || !o.IsDeployedProfile || o.MembershipChanged || !o.Preview.CanApply || !o.Preview.Plan.IsNoop ||
             o.Preview.Snapshot.ExcludedPackages.Count > 0 || o.Status.BuildChanged)
-            throw new InvalidOperationException("Close the game, resolve any issues and apply your failing profile first.");
+            throw new InvalidOperationException(I18n.Text("Close the game, resolve any issues and apply your failing profile first."));
 
         var enabled = original.Entries.Where(e => e.Enabled).Select(e => e.PackageId).ToHashSet();
         var active = o.Mods.Where(x => enabled.Contains(x.Package.PackageId)).ToList();
-        if (active.Count != enabled.Count) throw new InvalidOperationException("Some packages are missing. Run Library Doctor first.");
+        if (active.Count != enabled.Count) throw new InvalidOperationException(I18n.Text("Some packages are missing. Run Library Doctor first."));
         var core = active.Where(x => x.Package.Provides.Any(cap => cap.StartsWith("framework:", StringComparison.Ordinal)))
             .Select(x => x.Package.PackageId).ToArray();
         var graph = Dependencies(active);
@@ -41,7 +41,7 @@ public static class CrashHunter
         var candidates = active.Where(x => x.Package.LayerOfModId is null && !baseline.Contains(x.Package.PackageId))
             .OrderBy(x => known.Contains(x.Package.PackageId)).ThenByDescending(x => x.Package.ImportedAt)
             .Select(x => x.Package.PackageId).ToArray();
-        if (candidates.Length == 0) throw new InvalidOperationException("No enabled mods to test outside the core and its requirements.");
+        if (candidates.Length == 0) throw new InvalidOperationException(I18n.Text("No enabled mods to test outside the core and its requirements."));
         var trial = original with { Id = "hunt-" + Guid.NewGuid().ToString("N"), Name = "Crash Hunter", Revision = 0 };
         var session = new HuntSession(original, trial, candidates, [], [], graph, core, 0, HuntStage.Baseline);
         return Prepare(c, session, [], HuntStage.Baseline);
@@ -109,16 +109,16 @@ public static class CrashHunter
 
     public static HuntSession Answer(InstallCoordinator c, bool crashed)
     {
-        var s = Current(c.Store) ?? throw new InvalidOperationException("No active test.");
-        if (!Ready(c, s)) throw new InvalidOperationException("Apply the unedited test profile and close the game before reporting a result.");
+        var s = Current(c.Store) ?? throw new InvalidOperationException(I18n.Text("No active test."));
+        if (!Ready(c, s)) throw new InvalidOperationException(I18n.Text("Apply the unedited test profile and close the game before reporting a result."));
         if (s.Stage == HuntStage.Baseline && crashed)
-            return Return(c, "The core-only test failed. Check the game, manual mods and core dependencies before blaming an individual mod.");
+            return Return(c, I18n.Text("The core-only test failed. Check the game, manual mods and core dependencies before blaming an individual mod."));
         if (s.Stage == HuntStage.Verify)
         {
             var name = c.Store.GetPackage(s.Sample.Single())?.ModName ?? s.Sample.Single();
             return Return(c, crashed
-                ? $"The issue reproduced with {name} and its requirements. Check this group first. This is not proof of a single cause."
-                : $"The issue did not reproduce with {name} alone and its requirements. A combination or an intermittent issue is likely.");
+                ? I18n.Format($"The issue reproduced with {name} and its requirements. Check this group first. This is not proof of a single cause.")
+                : I18n.Format($"The issue did not reproduce with {name} alone and its requirements. A combination or an intermittent issue is likely."));
         }
 
         var rest = s.Candidates;
@@ -127,7 +127,7 @@ public static class CrashHunter
             var tested = s.Included.ToHashSet();
             rest = s.Candidates.Where(id => tested.Contains(id) == crashed).ToArray();
             if (rest.Length == 0 || rest.Length == s.Candidates.Length)
-                return Return(c, "These dependencies cannot be separated reliably. Check the last group together.");
+                return Return(c, I18n.Text("These dependencies cannot be separated reliably. Check the last group together."));
         }
         s = s with { Candidates = rest };
         if (rest.Length == 1) return Prepare(c, s, rest, HuntStage.Verify);
@@ -135,14 +135,14 @@ public static class CrashHunter
         if (rest.All(Expand(sample, s.Dependencies).Contains))
             sample = rest.Skip(sample.Length).ToArray();
         if (rest.All(Expand(sample, s.Dependencies).Contains))
-            return Return(c, "These mods depend on one another. Test the group together or inspect the script log.");
+            return Return(c, I18n.Text("These mods depend on one another. Test the group together or inspect the script log."));
         return Prepare(c, s, sample, HuntStage.Split);
     }
 
     public static HuntSession Return(InstallCoordinator c, string finding = "Test stopped.")
     {
-        var s = Current(c.Store) ?? throw new InvalidOperationException("No active test.");
-        if (c.PendingRecovery is not null) throw new InvalidOperationException("Complete recovery first.");
+        var s = Current(c.Store) ?? throw new InvalidOperationException(I18n.Text("No active test."));
+        if (c.PendingRecovery is not null) throw new InvalidOperationException(I18n.Text("Complete recovery first."));
         var saved = c.Store.GetProfile(s.Original.Id);
         // Never overwrite edits made while testing. A deleted or edited source is restored into a separate copy.
         var target = saved is not null && Json.Serialize(saved) == Json.Serialize(s.Original)

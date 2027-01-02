@@ -53,22 +53,22 @@ public sealed partial class SettingsVm : OverlayVm
         _nxmHandler = nxmRegistered;
         OtherNxmHandler = otherNxmHandler;
         _a = actions;
-        _nexusStatus = hasKey ? "Key saved · checking account…" : "No key yet";
+        _nexusStatus = hasKey ? I18n.Text("Key saved · checking account…") : I18n.Text("No key yet");
         _loading = false;
     }
 
-    public override string Title => "SETTINGS";
+    public override string Title => I18n.Text("SETTINGS");
     public string Library { get; }
     public string GameVersion { get; }
-    public string GameFolderHint => "To use another install: switch to Mods off and apply first. If you only moved the same install (new drive letter, new disk), AFTERLIFE recognizes its files and keeps them.";
+    public string GameFolderHint => I18n.Text("To use another install: switch to Mods off and apply first. If you only moved the same install (new drive letter, new disk), AFTERLIFE recognizes its files and keeps them.");
     public bool IsOffline => AppEdition.Offline;
     public bool IsOnline => !AppEdition.Offline;
-    public string OfflineNote => $"This is AFTERLIFE Offline: it does not connect to Nexus Mods and needs no API key. Downloads, updates and collections from Nexus Mods come once Nexus Mods registers AFTERLIFE (requested {AppEdition.RegistrationRequested}). Until then download mods on nexusmods.com with Manual download and drop them into the window.";
-    public string NexusHint => "Your personal API key from your Nexus Mods account (Settings → API Keys). It is stored encrypted for your Windows user and only sent to api.nexusmods.com.";
+    public string OfflineNote => I18n.Format($"This is AFTERLIFE Offline: it does not connect to Nexus Mods and needs no API key. Downloads, updates and collections from Nexus Mods come once Nexus Mods registers AFTERLIFE (requested {AppEdition.RegistrationRequested}). Until then download mods on nexusmods.com with Manual download and drop them into the window.");
+    public string NexusHint => I18n.Text("Your personal API key from your Nexus Mods account (Settings → API Keys). It is stored encrypted for your Windows user and only sent to api.nexusmods.com.");
     public string? OtherNxmHandler { get; }
     public string NxmHint => OtherNxmHandler is null
-        ? "Mod Manager Download on nexusmods.com then sends the mod straight into the AFTERLIFE library."
-        : $"Now handled by {OtherNxmHandler}. AFTERLIFE remembers it and gives the links back when you switch this off.";
+        ? I18n.Text("Mod Manager Download on nexusmods.com then sends the mod straight into the AFTERLIFE library.")
+        : I18n.Format($"Now handled by {OtherNxmHandler}. AFTERLIFE remembers it and gives the links back when you switch this off.");
 
     [ObservableProperty] private string _gameFolder;
     [ObservableProperty] private string? _message;
@@ -103,15 +103,15 @@ public sealed partial class SettingsVm : OverlayVm
 
     /// <summary>Mods linked to Nexus Mods: what the update check has to ask about.</summary>
     public int LinkedMods { get; private set; }
-    public string UpdatesLoad => $"With your {LinkedMods:N0} linked {Plural.Word(LinkedMods, "mod")} this costs about {NexusLimits.RequestsPerDay(LinkedMods, FullCheckDays, CheckUpdatesHourly):N0} requests a day. "
-        + $"Nexus Mods allows {NexusLimits.PerDay:N0} a day and {NexusLimits.PerHour} an hour per key; when it is reached AFTERLIFE waits and goes on later.";
+    public string UpdatesLoad => I18n.Format($"With your {LinkedMods:N0} linked {Plural.Word(LinkedMods, "mod")} this costs about {NexusLimits.RequestsPerDay(LinkedMods, FullCheckDays, CheckUpdatesHourly):N0} requests a day. ")
+        + I18n.Format($"Nexus Mods allows {NexusLimits.PerDay:N0} a day and {NexusLimits.PerHour} an hour per key; when it is reached AFTERLIFE waits and goes on later.");
     /// <summary>The days between full reads are too few for this library.</summary>
     public string? UpdatesWarning => NexusLimits.SettingsWarning(LinkedMods, FullCheckDays, CheckUpdatesHourly);
     public bool HasUpdatesWarning => UpdatesWarning is not null;
     public string CheckAllTip => LinkedMods > NexusLimits.PerHour - NexusLimits.HourlyReserve
-        ? $"Reads the file list of every linked mod: {LinkedMods:N0} requests, more than Nexus Mods allows in one hour ({NexusLimits.PerHour}). It will pause at the limit and finish by itself over the next hours."
-        : "Reads the file list of every linked mod: one request to Nexus Mods per mod. CHECK UPDATES in the main window reads only the mods that changed.";
-    public string UpdatesHint => "Between full reads AFTERLIFE asks Nexus Mods only which mods changed: one request for the whole library. The full read is a safety net; the mods take turns, so about the same number is read every day.";
+        ? I18n.Format($"Reads the file list of every linked mod: {LinkedMods:N0} requests, more than Nexus Mods allows in one hour ({NexusLimits.PerHour}). It will pause at the limit and finish by itself over the next hours.")
+        : I18n.Text("Reads the file list of every linked mod: one request to Nexus Mods per mod. CHECK UPDATES in the main window reads only the mods that changed.");
+    public string UpdatesHint => I18n.Text("Between full reads AFTERLIFE asks Nexus Mods only which mods changed: one request for the whole library. The full read is a safety net; the mods take turns, so about the same number is read every day.");
 
     partial void OnCheckUpdatesAutoChanged(bool value) => SaveUpdateChecks();
     partial void OnCheckUpdatesHourlyChanged(bool value) => SaveUpdateChecks();
@@ -150,7 +150,7 @@ public sealed partial class SettingsVm : OverlayVm
     }
 
     partial void OnActivityLogChanged(bool value) => _a.SetActivityLog(value);
-    public string ActivityLogHint => "Writes what AFTERLIFE does (switches, imports, every planned file change with its reason, results) into the log folder, one file per day. Switch it on when something looks wrong, then send the file with your report.";
+    public string ActivityLogHint => I18n.Text("Writes what AFTERLIFE does (switches, imports, every planned file change with its reason, results) into the log folder, one file per day. Switch it on when something looks wrong, then send the file with your report.");
 
     partial void OnNxmHandlerChanged(bool value)
     {
@@ -168,8 +168,8 @@ public sealed partial class SettingsVm : OverlayVm
     [ObservableProperty] private bool _fixerInbox;
 
     public string FixerFolder => Path.Combine(Library, "fixer", "inbox");
-    public string FixerHint => "While this is on, AFTERLIFE takes the quests FIXER leaves in the fixer\\inbox folder of the library: "
-        + "they arrive in the category FIXER, switched on in the selected profile, and go into the game with APPLY CHANGES like any other mod. Off: the folder is not read.";
+    public string FixerHint => I18n.Text("While this is on, AFTERLIFE takes the quests FIXER leaves in the fixer\\inbox folder of the library: ")
+        + I18n.Text("they arrive in the category FIXER, switched on in the selected profile, and go into the game with APPLY CHANGES like any other mod. Off: the folder is not read.");
 
     partial void OnFixerInboxChanged(bool value)
     {
@@ -186,7 +186,7 @@ public sealed partial class SettingsVm : OverlayVm
     [RelayCommand]
     private async Task ChangeGame()
     {
-        var d = new Microsoft.Win32.OpenFolderDialog { Title = "Choose the Cyberpunk 2077 folder" };
+        var d = new Microsoft.Win32.OpenFolderDialog { Title = I18n.Text("Choose the Cyberpunk 2077 folder") };
         if (Directory.Exists(GameFolder)) d.InitialDirectory = GameFolder;
         if (d.ShowDialog() != true) return;
         Busy = true;
@@ -194,12 +194,12 @@ public sealed partial class SettingsVm : OverlayVm
         finally { Busy = false; }
     }
 
-    public string LibraryHint => "MOVE… takes the whole library to another folder or drive. The game is not touched; mods in the game keep working.";
+    public string LibraryHint => I18n.Text("MOVE… takes the whole library to another folder or drive. The game is not touched; mods in the game keep working.");
 
     [RelayCommand]
     private async Task MoveLibrary()
     {
-        var d = new Microsoft.Win32.OpenFolderDialog { Title = "Choose the new place for the library (an empty or new folder)" };
+        var d = new Microsoft.Win32.OpenFolderDialog { Title = I18n.Text("Choose the new place for the library (an empty or new folder)") };
         if (d.ShowDialog() != true) return;
         Busy = true;
         try { await _a.MoveLibrary(this, d.FolderName); }
@@ -223,12 +223,12 @@ public sealed partial class SettingsVm : OverlayVm
     {
         if (!NexusOAuth.Available)
         {
-            NexusStatus = $"No OAuth client ID yet · write it on the first line of {AppEdition.ClientIdFile} next to AFTERLIFE.exe and start AFTERLIFE again";
+            NexusStatus = I18n.Format($"No OAuth client ID yet · write it on the first line of {AppEdition.ClientIdFile} next to AFTERLIFE.exe and start AFTERLIFE again");
             NexusTone = Tone.Warn;
             return;
         }
         Busy = true;
-        NexusStatus = "Approve AFTERLIFE in the browser window that opens…";
+        NexusStatus = I18n.Text("Approve AFTERLIFE in the browser window that opens…");
         NexusTone = Tone.Info;
         try
         {
@@ -238,7 +238,7 @@ public sealed partial class SettingsVm : OverlayVm
         }
         catch (Exception ex) when (ex is NexusException or OperationCanceledException or System.Net.Sockets.SocketException or System.IO.IOException)
         {
-            NexusStatus = ex is OperationCanceledException ? "Login timed out · try again or paste your key" : "Login failed: " + ex.Message;
+            NexusStatus = ex is OperationCanceledException ? I18n.Text("Login timed out · try again or paste your key") : I18n.Text("Login failed: ") + ex.Message;
             NexusTone = Tone.Block;
         }
         finally { Busy = false; }
@@ -250,7 +250,7 @@ public sealed partial class SettingsVm : OverlayVm
         _a.ForgetNexusKey();
         HasNexusKey = false;
         NexusTier = null;
-        NexusStatus = "Key removed from this PC";
+        NexusStatus = I18n.Text("Key removed from this PC");
         NexusTone = Tone.Neutral;
     }
 
@@ -264,8 +264,8 @@ public sealed partial class SettingsVm : OverlayVm
 
     public void SetStorage(StorageInfo s)
     {
-        RemovedSize = $"{s.RemovedBatches} removal{(s.RemovedBatches == 1 ? "" : "s")} · {Size(s.RemovedBytes)}";
-        DownloadSize = $"{s.Downloads} archive{(s.Downloads == 1 ? "" : "s")} · {Size(s.DownloadBytes)}";
+        RemovedSize = I18n.Format($"{Afterlife.Core.Plural.Of(s.RemovedBatches, "removal")} · {Size(s.RemovedBytes)}");
+        DownloadSize = I18n.Format($"{Afterlife.Core.Plural.Of(s.Downloads, "archive")} · {Size(s.DownloadBytes)}");
         TempSize = Size(s.TempBytes);
         HasRemoved = s.RemovedBytes > 0 || s.RemovedBatches > 0;
         HasDownloads = s.Downloads > 0;

@@ -15,7 +15,7 @@ public sealed partial class MainViewModel
     /// those after one question. A mod Nexus does not confirm is never linked.
     /// </summary>
     [RelayCommand]
-    private Task LinkGuessedMods() => LockedOffline("Linking mods to Nexus Mods") ? Task.CompletedTask : RunUiAsync(LinkGuessedModsAsync);
+    private Task LinkGuessedMods() => LockedOffline(I18n.Text("Linking mods to Nexus Mods")) ? Task.CompletedTask : RunUiAsync(LinkGuessedModsAsync);
 
     private async Task LinkGuessedModsAsync()
     {
@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
         var key = NexusKeyStore.Load();
         if (key is null)
         {
-            Say("To link mods to Nexus Mods, paste your personal API key in Settings first.", Tone.Warn);
+            Say(I18n.Text("To link mods to Nexus Mods, paste your personal API key in Settings first."), Tone.Warn);
             OpenSettings();
             return;
         }
@@ -32,38 +32,38 @@ public sealed partial class MainViewModel
         var noHint = NexusLinker.WithoutHint(packages).Count;
         if (candidates.Count == 0)
         {
-            Say(noHint == 0 ? "Every mod added by hand is linked to Nexus Mods already."
-                : $"Nothing to look up: {Plural.Of(noHint, "mod")} {Plural.Word(noHint, "carries", "carry")} neither a Nexus id in the file name nor a checksum of {Plural.Word(noHint, "its archive. Link it", "their archive. Link them")} one by one in the details.", Tone.Info);
+            Say(noHint == 0 ? I18n.Text("Every mod added by hand is linked to Nexus Mods already.")
+                : I18n.Format($"Nothing to look up: {Plural.Of(noHint, "mod")} {Plural.Word(noHint, "carries", "carry")} neither a Nexus id in the file name nor a checksum of {Plural.Word(noHint, "its archive. Link it", "their archive. Link them")} one by one in the details."), Tone.Info);
             return;
         }
         var run = await VerifyLinksAsync(candidates, key, showProgress: true);
         var rest = RestLine(run, noHint);
         if (run.Verified.Count == 0)
         {
-            Say($"Nexus Mods confirmed none of the {Plural.Of(candidates.Count, "mod")}.{rest}", run.Unread > 0 ? Tone.Warn : Tone.Info);
+            Say(I18n.Format($"Nexus Mods confirmed none of the {Plural.Of(candidates.Count, "mod")}.{rest}"), run.Unread > 0 ? Tone.Warn : Tone.Info);
             return;
         }
         var lines = run.Verified.OrderBy(v => v.Package.ModName, StringComparer.OrdinalIgnoreCase)
-            .Select(v => $"{v.Package.ModName}   · {v.Match.ModName ?? "Nexus mod"} ({v.Match.ModId}) · {v.Match.EvidenceLabel}").ToList();
-        var ok = await AskAsync(new ConfirmVm($"LINK {run.Verified.Count} MOD(S) TO NEXUS MODS?",
-            $"Nexus Mods confirmed these mods by the content or the name of their archive. Linked mods show their page, requirements and updates.{rest}",
-            "LINK", false, lines, null, true, "CONFIRMED BY NEXUS MODS"));
+            .Select(v => $"{v.Package.ModName}   · {v.Match.ModName ?? I18n.Text("Nexus mod")} ({v.Match.ModId}) · {v.Match.EvidenceLabel}").ToList();
+        var ok = await AskAsync(new ConfirmVm(I18n.Format($"LINK {run.Verified.Count} MOD(S) TO NEXUS MODS?"),
+            I18n.Format($"Nexus Mods confirmed these mods by the content or the name of their archive. Linked mods show their page, requirements and updates.{rest}"),
+            I18n.Text("LINK"), false, lines, null, true, I18n.Text("CONFIRMED BY NEXUS MODS")));
         if (!ok) return;
         var linked = await ApplyLinksAsync(run.Verified.Select(v => v.Match).ToList());
         await RefreshAsync();
-        Say($"Linked {Plural.Of(linked, "mod")} to Nexus Mods. Reading their pages…", Tone.Info);
+        Say(I18n.Format($"Linked {Plural.Of(linked, "mod")} to Nexus Mods. Reading their pages…"), Tone.Info);
         var read = await FetchNexusInfoAsync(onlyMissing: true, limit: int.MaxValue);
-        Say(read ? $"Linked {Plural.Of(linked, "mod")} to Nexus Mods.{rest}"
-                 : $"Linked {Plural.Of(linked, "mod")} to Nexus Mods. Some pages could not be read yet; they come with the next start.{rest}", read ? Tone.Ok : Tone.Warn);
+        Say(read ? I18n.Format($"Linked {Plural.Of(linked, "mod")} to Nexus Mods.{rest}")
+                 : I18n.Format($"Linked {Plural.Of(linked, "mod")} to Nexus Mods. Some pages could not be read yet; they come with the next start.{rest}"), read ? Tone.Ok : Tone.Warn);
     }
 
     private static string RestLine(LinkRun run, int noHint)
     {
         var parts = new List<string>();
-        if (run.Unconfirmed > 0) parts.Add($"{run.Unconfirmed} not confirmed (left as they are)");
-        if (run.Unread > 0) parts.Add(run.RateLimited ? $"{run.Unread} not asked yet: the request limit of Nexus Mods was reached, run it again later"
-                                                      : $"{run.Unread} could not be asked, Nexus Mods did not answer");
-        if (noHint > 0) parts.Add($"{noHint} with nothing to look up");
+        if (run.Unconfirmed > 0) parts.Add(I18n.Format($"{run.Unconfirmed} not confirmed (left as they are)"));
+        if (run.Unread > 0) parts.Add(run.RateLimited ? I18n.Format($"{run.Unread} not asked yet: the request limit of Nexus Mods was reached, run it again later")
+                                                      : I18n.Format($"{run.Unread} could not be asked, Nexus Mods did not answer"));
+        if (noHint > 0) parts.Add(I18n.Format($"{noHint} with nothing to look up"));
         return parts.Count == 0 ? "" : " " + string.Join(" · ", parts) + ".";
     }
 
@@ -86,7 +86,7 @@ public sealed partial class MainViewModel
             {
                 var p = candidates[i];
                 if (tried.Contains(p.PackageId)) { unconfirmed++; continue; }
-                if (showProgress) { PhaseTitle = $"ASKING NEXUS · {i + 1} / {candidates.Count}"; PhaseTone = Tone.Info; }
+                if (showProgress) { PhaseTitle = I18n.Format($"ASKING NEXUS · {i + 1} / {candidates.Count}"); PhaseTone = Tone.Info; }
                 try
                 {
                     if (await NexusLinker.VerifyAsync(client, p) is { } match) verified.Add((p, match));

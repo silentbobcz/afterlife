@@ -15,7 +15,7 @@ public static class LibraryDoctor
         var problems = new List<string>();
         foreach (var id in packageIds.Distinct())
         {
-            if (!packages.TryGetValue(id, out var p)) problems.Add($"Package {id} is missing from the library.");
+            if (!packages.TryGetValue(id, out var p)) problems.Add(I18n.Format($"Package {id} is missing from the library."));
             else problems.AddRange(Inspect(c.Library, p, default).Select(reason => $"{Label(p)} · {reason}"));
         }
         return problems;
@@ -30,14 +30,14 @@ public static class LibraryDoctor
         foreach (var p in packages)
         {
             token.ThrowIfCancellationRequested();
-            progress?.Report($"Checking {++n} / {packages.Count} · {Label(p)}");
+            progress?.Report(I18n.Format($"Checking {++n} / {packages.Count} · {Label(p)}"));
             var problems = Inspect(c.Library, p, token);
             if (problems.Count != 0) damaged.Add(new DamagedPackage(p, problems));
         }
         token.ThrowIfCancellationRequested();
         c.ScanService.DamagedPackages.Clear();
         foreach (var result in damaged)
-            c.ScanService.DamagedPackages[result.Package.PackageId] = $"{result.Problems[0]}. Run LIBRARY DOCTOR to repair.";
+            c.ScanService.DamagedPackages[result.Package.PackageId] = I18n.Format($"{result.Problems[0]}. Run LIBRARY DOCTOR to repair.");
         c.ScanService.SeenSources.Clear();
         return damaged;
     }
@@ -71,7 +71,7 @@ public static class LibraryDoctor
             packages ??= store.GetPackages().ToDictionary(p => p.PackageId);
             var label = packages.TryGetValue(owner, out var p) ? Label(p) : owner;
             issues.Add(new Issue(IssueKind.MissingPackage, Severity.Blocking,
-                $"{label} · {step.Path} is {problem} in the library. Run LIBRARY DOCTOR or import the same archive again.", owner, step.Path));
+                I18n.Format($"{label} · {step.Path} is {problem} in the library. Run LIBRARY DOCTOR or import the same archive again."), owner, step.Path));
         }
         return issues;
     }
@@ -83,12 +83,12 @@ public static class LibraryDoctor
             var path = library.PackageFile(packageId, stored);
             if (hash is not null) Fs.EnsureNoReparsePoints(library.Root, path);
             var meta = Fs.GetMeta(path);
-            if (meta is null) return "missing";
-            if (meta.Size != size) return "the wrong size";
+            if (meta is null) return I18n.Text("missing");
+            if (meta.Size != size) return I18n.Text("the wrong size");
             if (hash is null) return null;
-            return FileHash(path, token) == hash ? null : "changed";
+            return FileHash(path, token) == hash ? null : I18n.Text("changed");
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return $"unreadable ({ex.Message})"; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return I18n.Format($"unreadable ({ex.Message})"); }
     }
 
     private static string FileHash(string path, CancellationToken token)
@@ -119,7 +119,7 @@ public static class LibraryDoctor
     public static ImportResult Repair(InstallCoordinator c, string packageId, string archive, string? variant = null)
     {
         using var installLock = InstallLock.Acquire(c.Library, c.GameRoot);
-        var p = c.Store.GetPackage(packageId) ?? throw new ImportException($"Unknown package {packageId}.");
+        var p = c.Store.GetPackage(packageId) ?? throw new ImportException(I18n.Format($"Unknown package {packageId}."));
         var request = new ImportRequest(archive, Options: new ImportOptions(variant)) { RepairTarget = p };
         var result = c.Packages.Import(request);
         if (result.Analysis.Status == ImportStatus.NeedsFomod && result.Analysis.FomodConfigPath is { } config)
@@ -135,7 +135,7 @@ public static class LibraryDoctor
     internal static int RestoreFiles(LibraryPaths library, PackageManifest target, PackageManifest source, string sourceFiles)
     {
         if (target.ManifestDigest != source.ManifestDigest || ContentHash.ManifestDigest(target.Files) != source.ManifestDigest)
-            throw new ImportException($"The archive does not match {Label(target)}. Select the same version and variant.");
+            throw new ImportException(I18n.Format($"The archive does not match {Label(target)}. Select the same version and variant."));
         var byTarget = source.Files.ToDictionary(f => f.Target, StringComparer.OrdinalIgnoreCase);
         var count = 0;
         foreach (var f in target.Files)
@@ -160,7 +160,7 @@ public static class LibraryDoctor
         {
             Fs.CopyToTemp(from, tmp);
             if (Fs.GetMeta(tmp)?.Size != f.Size || Fs.Hash(tmp) != f.Hash)
-                throw new ImportException($"Could not verify the replacement for {f.Target}.");
+                throw new ImportException(I18n.Format($"Could not verify the replacement for {f.Target}."));
             File.SetAttributes(tmp, FileAttributes.ReadOnly);
             var current = new FileInfo(dest);
             if (!current.Exists) Fs.MoveNoOverwrite(tmp, dest);

@@ -37,8 +37,8 @@ public sealed class LinkGate
 
     /// <summary>The line for the user while links wait and no library is open.</summary>
     public string WaitingText => _waiting.Count == 1
-        ? "1 Nexus link waits until a library is open."
-        : $"{_waiting.Count} Nexus links wait until a library is open.";
+        ? I18n.Text("1 Nexus link waits until a library is open.")
+        : I18n.Format($"{_waiting.Count} Nexus links wait until a library is open.");
 
     /// <summary>A link arrived: start it now, or keep it (it is in the queue when this returns anything but Start).</summary>
     public LinkDecision Accept(string link)

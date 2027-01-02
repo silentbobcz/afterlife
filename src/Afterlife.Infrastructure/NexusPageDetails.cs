@@ -123,31 +123,31 @@ public sealed record FileEvidence(string Name, string? Version, long UploadedAt,
                 int.TryParse(x.Version, out var v) && (x.UploadedAt > f.UploadedAt && v < tag || x.UploadedAt < f.UploadedAt && v > tag))
                 .MaxBy(x => x.UploadedAt);
             if (other is not null)
-                conflict = $"Version tags disagree with upload order · {other.Name} #{other.FileId} · tag {other.Version} · {Date(other.UploadedAt)}";
+                conflict = I18n.Format($"Version tags disagree with upload order · {other.Name} #{other.FileId} · tag {other.Version} · {Date(other.UploadedAt)}");
         }
         return new(f.Name, f.Version, f.UploadedAt, now, patch, exclusive, conflict, claim.Groups["required"].Success,
             patch != null && Contradicts(description, patch));
     }
 
     private static bool ValidDate(long unix) => unix is > 0 and <= 253402300799;
-    private static string Date(long unix) => ValidDate(unix) ? $"{DateTimeOffset.FromUnixTimeSeconds(unix):yyyy-MM-dd} UTC" : "date unknown";
-    public string Label => $"{Name} · tag {Version ?? "?"} · {Date(UploadedAt)}" + (Conflict is null ? "" : $" · {Conflict}");
+    private static string Date(long unix) => ValidDate(unix) ? $"{DateTimeOffset.FromUnixTimeSeconds(unix):yyyy-MM-dd} UTC" : I18n.Text("date unknown");
+    public string Label => I18n.Format($"{Name} · tag {Version ?? "?"} · {Date(UploadedAt)}") + (Conflict is null ? "" : $" · {Conflict}");
     public static bool Fresh(DateTimeOffset read, DateTimeOffset now) => read <= now && now - read <= TimeSpan.FromDays(7);
 
     public static PatchCheck Check(FileEvidence? evidence, string? name, string? game, DateTimeOffset now)
     {
         var target = VersionText.GamePatch(game);
         if (evidence != null && !Fresh(evidence.ReadAt, now))
-            return new(GameSupport.Unverified, $"stale Nexus file details from {evidence.ReadAt:yyyy-MM-dd}");
+            return new(GameSupport.Unverified, I18n.Format($"stale Nexus file details from {evidence.ReadAt:yyyy-MM-dd}"));
         if (evidence?.ConflictingClaim == true)
-            return new(GameSupport.Unverified, "conflicting or qualified Nexus file description");
+            return new(GameSupport.Unverified, I18n.Text("conflicting or qualified Nexus file description"));
         var hint = Hint.Match(evidence?.Name ?? name ?? "");
         if (evidence?.Patch is not { } patch)
-            return new(GameSupport.Unverified, hint.Success ? $"name suggests {hint.Groups[1].Value}" : "no explicit game version");
+            return new(GameSupport.Unverified, hint.Success ? I18n.Format($"name suggests {hint.Groups[1].Value}") : I18n.Text("no explicit game version"));
         var claimed = VersionText.GamePatch(patch);
-        var reason = $"Nexus file description · {(evidence.Exclusive ? "only" : evidence.Required ? "requires" : "for")} {patch}";
+        var reason = I18n.Format($"Nexus file description · {(evidence.Exclusive ? I18n.Text("only") : evidence.Required ? I18n.Text("requires") : I18n.Text("for"))} {patch}");
         if (target is null || claimed is null || hint.Success && VersionText.GamePatch(hint.Groups[1].Value) != claimed)
-            return new(GameSupport.Unverified, reason + (target is null ? " · game unknown" : " · conflicting name"));
+            return new(GameSupport.Unverified, reason + (target is null ? I18n.Text(" · game unknown") : I18n.Text(" · conflicting name")));
         // A minimum stated by the author excludes earlier patches. Later releases still need confirmation.
         var excluded = evidence.Exclusive || evidence.Required && string.CompareOrdinal(target.PadRight(4, '0'), claimed.PadRight(4, '0')) < 0;
         return new(target == claimed ? GameSupport.Supported : excluded ? GameSupport.Unsupported : GameSupport.Unverified, reason);

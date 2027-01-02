@@ -59,7 +59,7 @@ public static class NexusLimits
         var perDay = RequestsPerDay(linkedMods, fullCheckDays, auto);
         if (perDay <= DailyWarning) return null;
         var days = (int)Math.Ceiling(linkedMods / (double)(DailyWarning - 24));
-        return $"That is about {perDay:N0} requests a day for {linkedMods:N0} mods, a large part of what Nexus Mods allows ({PerDay:N0} a day for your key, for every program together). Use {Math.Max(days, 1)} days or more.";
+        return I18n.Format($"That is about {perDay:N0} requests a day for {linkedMods:N0} mods, a large part of what Nexus Mods allows ({PerDay:N0} a day for your key, for every program together). Use {Math.Max(days, 1)} days or more.");
     }
 
     /// <summary>The quota is back at the next full hour (hourly) or at midnight GMT (daily).</summary>

@@ -13,14 +13,14 @@ public sealed partial class MainViewModel
         var profile = o.Status.Selected;
         await _host.RunAsync(c => ProfileLocks.Set(c, profile, mod.ModId, locked, mod.PackageId));
         await RefreshAsync();
-        Say($"{mod.ModName} {mod.Version} {(locked ? "locked" : "unlocked")} in {profile.Name}.", Tone.Ok);
+        Say(I18n.Format($"{mod.ModName} {mod.Version} {(locked ? I18n.Text("locked") : I18n.Text("unlocked"))} in {profile.Name}."), Tone.Ok);
     });
 
     private Task VersionLocksAsync() => RunUiAsync(async () =>
     {
         if (!CanEditProfile || IsOperating || _overview is not { } o)
         {
-            Say("Select a mod profile and finish any pending recovery first.", Tone.Info);
+            Say(I18n.Text("Select a mod profile and finish any pending recovery first."), Tone.Info);
             return;
         }
         var expected = o.Status.Selected;

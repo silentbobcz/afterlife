@@ -44,20 +44,20 @@ public sealed partial class MainViewModel
             var check = FileEvidence.Check(file == null ? null : FileEvidence.Of(file, files!.Files, now), name, GameVersion, now);
             if (check.Support == GameSupport.Unsupported)
             {
-                Say($"{name} · {check}. Keeping the current version.", Tone.Warn);
+                Say(I18n.Format($"{name} · {check}. Keeping the current version."), Tone.Warn);
                 return new Arrival(older, null, true);
             }
-            var accept = await AskAsync(new ConfirmVm("REPLACE THIS VERSION?", GameDetails +
-                $" Replace {older.ModName} {older.Version} in unlocked target profiles?{UpdateScopeNote}", "REPLACE",
-                lines: [$"#{link.FileId} · {name ?? info.FileName} · {check}"]) { CancelLabel = "Library only" });
+            var accept = await AskAsync(new ConfirmVm(I18n.Text("REPLACE THIS VERSION?"), GameDetails +
+                I18n.Format($" Replace {older.ModName} {older.Version} in unlocked target profiles?{UpdateScopeNote}"), I18n.Text("REPLACE"),
+                lines: [$"#{link.FileId} · {name ?? info.FileName} · {check}"]) { CancelLabel = I18n.Text("Library only") });
             return accept ? new Arrival(older, null) : new Arrival(older, null, true);
         }
 
         // nothing is deleted without an answer: a queue that must not stop adds the file beside the old one
         if (quiet) return new Arrival(null, name);
-        var replace = await AskAsync(new ConfirmVm("NEWER VERSION, OR A FILE OF ITS OWN?",
-            $"{name ?? info.FileName} comes from the same Nexus page as {older.ModName} {older.Version}, and Nexus does not say whether it replaces it. Pages often carry files that belong side by side (a core file and its data, optional add-ons, variants). Put it in place of {older.ModName} {older.Version}? The old version stays in the library, so you can go back to it.",
-            "REPLACE OLD VERSION", false, [$"{older.ModName} {older.Version}   → {info.Version ?? name ?? "new file"}"]) { CancelLabel = "Add as a separate mod" });
+        var replace = await AskAsync(new ConfirmVm(I18n.Text("NEWER VERSION, OR A FILE OF ITS OWN?"),
+            I18n.Format($"{name ?? info.FileName} comes from the same Nexus page as {older.ModName} {older.Version}, and Nexus does not say whether it replaces it. Pages often carry files that belong side by side (a core file and its data, optional add-ons, variants). Put it in place of {older.ModName} {older.Version}? The old version stays in the library, so you can go back to it."),
+            I18n.Text("REPLACE OLD VERSION"), false, [$"{older.ModName} {older.Version}   → {info.Version ?? name ?? I18n.Text("new file")}"]) { CancelLabel = I18n.Text("Add as a separate mod") });
         return replace ? new Arrival(older, null) : new Arrival(null, name);
     }
 }

@@ -21,13 +21,13 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task NewProfile() => RunUiAsync(async () =>
     {
-        var name = await AskAsync(new TextPromptVm("NEW PROFILE", "Profile name", $"Profile {Profiles.Count(p => !p.IsSystem) + 1}"));
+        var name = await AskAsync(new TextPromptVm(I18n.Text("NEW PROFILE"), I18n.Text("Profile name"), I18n.Format($"Profile {Profiles.Count(p => !p.IsSystem) + 1}")));
         if (name is null) return;
         var copyFrom = SelectedProfile is { IsSystem: false } s ? s.Id : null;
         var created = await _host.RunAsync(c => c.CreateProfile(name, copyFrom));
         await _host.RunAsync(c => c.SelectProfile(created.Id));
         await RefreshAsync();
-        Say($"Profile {name} created{(copyFrom is null ? "" : " as a copy")}. The game changes only when you apply.", Tone.Info);
+        Say(I18n.Format($"Profile {name} created{(copyFrom is null ? "" : I18n.Text(" as a copy"))}. The game changes only when you apply."), Tone.Info);
     });
 
     /// <summary>
@@ -44,32 +44,32 @@ public sealed partial class MainViewModel
         if (summary is { IsDeployed: true } && _overview.Mods.Any(m => m.InGame))
         {
             // in the game right now → offer the two steps as one action instead of a dead end.
-            var go = await AskAsync(new ConfirmVm($"{p.Name.ToUpperInvariant()} IS IN THE GAME",
-                $"To delete {p.Name}, AFTERLIFE first switches the game to Mods off (its mods are taken out of the game, every file verified), then deletes the profile. The mods stay in the library and in other profiles.",
-                "MODS OFF, THEN DELETE", true, FileReview.RemovalAdvice(_overview.Mods)) { CancelLabel = "Keep it" });
+            var go = await AskAsync(new ConfirmVm(I18n.Format($"{p.Name.ToUpperInvariant()} IS IN THE GAME"),
+                I18n.Format($"To delete {p.Name}, AFTERLIFE first switches the game to Mods off (its mods are taken out of the game, every file verified), then deletes the profile. The mods stay in the library and in other profiles."),
+                I18n.Text("MODS OFF, THEN DELETE"), true, FileReview.RemovalAdvice(_overview.Mods)) { CancelLabel = I18n.Text("Keep it") });
             if (!go) return;
             var modsOff = Profiles.FirstOrDefault(x => x.IsSystem);
-            if (modsOff is null) { Say("Mods off profile not found.", Tone.Block); return; }
+            if (modsOff is null) { Say(I18n.Text("Mods off profile not found."), Tone.Block); return; }
             await _host.RunAsync(c => c.SelectProfile(modsOff.Id));
             await RefreshAsync();
             await ApplyCoreAsync(PlanDecisions.None);
             var still = _overview?.Profiles.FirstOrDefault(x => x.Id == p.Id);
             if (still is { IsDeployed: true } && (_overview?.Mods.Any(m => m.InGame) ?? false))
             {
-                Say($"{p.Name} is still in the game (the switch to Mods off did not finish), so it was not deleted.", Tone.Warn);
+                Say(I18n.Format($"{p.Name} is still in the game (the switch to Mods off did not finish), so it was not deleted."), Tone.Warn);
                 return;
             }
             await _host.RunAsync(c => c.DeleteProfile(p.Id));
             await RefreshAsync();
-            Say($"The game runs without mods now; profile {p.Name} deleted. The mods stay in the library.", Tone.Ok);
+            Say(I18n.Format($"The game runs without mods now; profile {p.Name} deleted. The mods stay in the library."), Tone.Ok);
             return;
         }
-        var ok = await AskAsync(new ConfirmVm("DELETE PROFILE?",
-            $"{p.Name} and its choices (which mods are on, winners of conflicts, load order) are deleted. The mods stay in the library and in other profiles. This cannot be undone.",
-            "DELETE PROFILE", true));
+        var ok = await AskAsync(new ConfirmVm(I18n.Text("DELETE PROFILE?"),
+            I18n.Format($"{p.Name} and its choices (which mods are on, winners of conflicts, load order) are deleted. The mods stay in the library and in other profiles. This cannot be undone."),
+            I18n.Text("DELETE PROFILE"), true));
         if (!ok) return;
         await _host.RunAsync(c => c.DeleteProfile(p.Id));
         await RefreshAsync();
-        Say($"Profile {p.Name} deleted. The mods stay in the library.", Tone.Ok);
+        Say(I18n.Format($"Profile {p.Name} deleted. The mods stay in the library."), Tone.Ok);
     });
 }

@@ -33,7 +33,7 @@ public sealed partial class MainViewModel
         switch (_links.Accept(message))
         {
             case LinkDecision.Start: return HandleNxmAsync(message);
-            case LinkDecision.WaitNoLibrary: Say("No library is open. " + _links.WaitingText, Tone.Warn); break;
+            case LinkDecision.WaitNoLibrary: Say(I18n.Text("No library is open. ") + _links.WaitingText, Tone.Warn); break;
         }
         return Task.CompletedTask;
     }
@@ -81,7 +81,7 @@ public sealed partial class MainViewModel
     private async Task<bool> OpenedLaterAsync(string? message = null)
     {
         if (!_links.OpensLater(_host.IsOpen)) return false;
-        await LibraryOpenedAsync(message ?? "The library is open now: the game folder and the library could be read.");
+        await LibraryOpenedAsync(message ?? I18n.Text("The library is open now: the game folder and the library could be read."));
         return true;
     }
 
@@ -131,7 +131,7 @@ public sealed partial class MainViewModel
     private Task KeyRefusedAtSetupAsync(string reason)
     {
         reason = reason.TrimEnd().TrimEnd('.');
-        return LibraryOpenedAsync($"The Nexus key was not saved: {reason}. Add it later in Settings.", Tone.Warn, keyRefused: reason);
+        return LibraryOpenedAsync(I18n.Format($"The Nexus key was not saved: {reason}. Add it later in Settings."), Tone.Warn, keyRefused: reason);
     }
 
     /// <summary>
@@ -140,7 +140,7 @@ public sealed partial class MainViewModel
     /// </summary>
     private void AskForNexusKey(string ask)
     {
-        Say(_keyRefusedReason is { } why ? $"The Nexus key was not saved: {why}. {ask}" : ask, Tone.Warn);
+        Say(_keyRefusedReason is { } why ? I18n.Format($"The Nexus key was not saved: {why}. {ask}") : ask, Tone.Warn);
         OpenSettings();
     }
 
@@ -155,15 +155,15 @@ public sealed partial class MainViewModel
     /// <summary>Downloads a Mod Manager Download link into the library and imports it like a dropped archive.</summary>
     private Task HandleNxmAsync(string text) => RunUiAsync(async () =>
     {
-        if (LockedOffline("Mod Manager Download")) return;
+        if (LockedOffline(I18n.Text("Mod Manager Download"))) return;
         if (CollectionLink.TryParse(text, out var collection)) { await OpenCollectionAsync(collection); return; }
-        if (!NxmLink.TryParse(text, out var link)) { Say("This Nexus link could not be read.", Tone.Block); return; }
-        if (!link.IsCyberpunk) { Say($"This link is for {link.Game}, not Cyberpunk 2077.", Tone.Block); return; }
+        if (!NxmLink.TryParse(text, out var link)) { Say(I18n.Text("This Nexus link could not be read."), Tone.Block); return; }
+        if (!link.IsCyberpunk) { Say(I18n.Format($"This link is for {link.Game}, not Cyberpunk 2077."), Tone.Block); return; }
         var key = NexusKeyStore.Load();
-        if (key is null) { AskForNexusKey("To download from Nexus Mods, paste your personal API key in Settings first."); return; }
+        if (key is null) { AskForNexusKey(I18n.Text("To download from Nexus Mods, paste your personal API key in Settings first.")); return; }
         if (link.Key is null && _nexusAccount is { IsPremium: false })
         {
-            Say("Free Nexus accounts download through Mod Manager Download on the website.", Tone.Warn);
+            Say(I18n.Text("Free Nexus accounts download through Mod Manager Download on the website."), Tone.Warn);
             AppLinks.Open(link.ModPage);
             return;
         }
@@ -180,14 +180,14 @@ public sealed partial class MainViewModel
         using var client = new NexusClient(key, AppVersion);
         NexusFileInfo info;
         try { info = await client.FileInfoAsync(link); }
-        catch (NexusException ex) { Say("Nexus Mods: " + ex.Message, Tone.Block); return null; }
+        catch (NexusException ex) { Say(I18n.Text("Nexus Mods: ") + ex.Message, Tone.Block); return null; }
         var folder = Path.Combine(AppSettings.ResolveLibrary(null), "downloads");
         var dest = Path.Combine(folder, info.FileName);
-        Say($"Downloading {info.ModName ?? info.FileName} from Nexus Mods…", Tone.Info);
+        Say(I18n.Format($"Downloading {info.ModName ?? info.FileName} from Nexus Mods…"), Tone.Info);
         try
         {
             var links = await client.DownloadLinksAsync(link);
-            if (links.Count == 0) { Say("Nexus Mods returned no download server.", Tone.Block); return null; }
+            if (links.Count == 0) { Say(I18n.Text("Nexus Mods returned no download server."), Tone.Block); return null; }
             var lastShown = -1;
             var progress = new Progress<(long Done, long? Total)>(p =>
             {
@@ -196,14 +196,14 @@ public sealed partial class MainViewModel
                 var pct = (int)(p.Done * 100 / p.Total.Value);
                 if (pct / 5 == lastShown) return;
                 lastShown = pct / 5;
-                PhaseTitle = $"DOWNLOADING · {pct} %";
+                PhaseTitle = I18n.Format($"DOWNLOADING · {pct} %");
                 PhaseTone = Tone.Info;
             });
             await client.DownloadAsync(links[0], dest, progress);
             PhaseIdle();
         }
-        catch (NexusException ex) { PhaseIdle(); Say("Nexus Mods: " + ex.Message, Tone.Block); return null; }
-        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or TaskCanceledException) { PhaseIdle(); Say("Download failed: " + ex.Message, Tone.Block); return null; }
+        catch (NexusException ex) { PhaseIdle(); Say(I18n.Text("Nexus Mods: ") + ex.Message, Tone.Block); return null; }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or IOException or TaskCanceledException) { PhaseIdle(); Say(I18n.Text("Download failed: ") + ex.Message, Tone.Block); return null; }
         try
         {
             await _host.RunAsync(c => DownloadHistory.Record(c.Store, new NexusDownload(link.ModId, link.FileId, info.ModName ?? info.FileName,
@@ -241,7 +241,7 @@ public sealed partial class MainViewModel
                 await ReplaceOlderAsync(older, imported[0], batch);
                 await FinishUpdatesAsync(batch);
             }
-            else Say(imported.Count == 0 ? "No replacement imported." : "File in library. No version replaced.", Tone.Info);
+            else Say(imported.Count == 0 ? I18n.Text("No replacement imported.") : I18n.Text("File in library. No version replaced."), Tone.Info);
         }
         if (forList) ListFileArrived(link, imported.Count > 0);
         return imported;
@@ -255,8 +255,8 @@ public sealed partial class MainViewModel
     {
         var d = new Microsoft.Win32.OpenFileDialog
         {
-            Title = "Add mods",
-            Filter = "Mod archives (*.zip;*.7z;*.rar;*.archive)|*.zip;*.7z;*.rar;*.archive|All files (*.*)|*.*",
+            Title = I18n.Text("Add mods"),
+            Filter = I18n.FileFilter("Mod archives (*.zip;*.7z;*.rar;*.archive)|*.zip;*.7z;*.rar;*.archive|All files (*.*)|*.*"),
             Multiselect = true,
         };
         if (d.ShowDialog() != true) return;
@@ -287,15 +287,15 @@ public sealed partial class MainViewModel
             IReadOnlyList<FomodChoice>? fomodChoices = null;
             while (true)
             {
-                Say($"Importing {Path.GetFileName(file)}…", Tone.Info);
+                Say(I18n.Format($"Importing {Path.GetFileName(file)}…"), Tone.Info);
                 var r = await _host.RunAsync(c => c.Import(new ImportRequest(file, ModName: nexus?.ModName, Version: nexus?.Version, ExistingModId: nexus?.ExistingModId,
                     Options: new ImportOptions(root) { FomodFiles = fomodFiles }, NexusModId: nexus?.ModId, NexusFileId: nexus?.FileId)
                     { FomodChoices = fomodChoices }));
                 if (r.Succeeded)
                 {
                     var p = r.Package!;
-                    imported.Add(r.RepairedFiles > 0 ? $"{p.ModName} (repaired {Plural.Of(r.RepairedFiles, "file")})"
-                        : r.AlreadyInLibrary ? $"{p.ModName} (already in the library, no second copy)" : p.ModName);
+                    imported.Add(r.RepairedFiles > 0 ? I18n.Format($"{p.ModName} (repaired {Plural.Of(r.RepairedFiles, "file")})")
+                        : r.AlreadyInLibrary ? I18n.Format($"{p.ModName} (already in the library, no second copy)") : p.ModName);
                     packages.Add(p);
                     if (!IsModsOff && enable) await _host.RunAsync(c => c.SetEnabled(p.PackageId, true));
                     if (intoNew && !r.AlreadyInLibrary) await PutIntoNewAsync([p.PackageId]);
@@ -313,7 +313,7 @@ public sealed partial class MainViewModel
                     if (cfg.Steps.Count > 0 && presetChoices is null)
                     {
                         fomodChoices = await AskAsync(new FomodVm(Path.GetFileName(file), cfg, img => InstallCoordinator.ReadFomodImage(file, cfgPath, img)));
-                        if (fomodChoices is null) { failed.Add($"{Path.GetFileName(file)}: cancelled"); break; }
+                        if (fomodChoices is null) { failed.Add(I18n.Format($"{Path.GetFileName(file)}: cancelled")); break; }
                     }
                     fomodFiles = cfg.Resolve(fomodChoices ?? []);
                     continue;
@@ -321,7 +321,7 @@ public sealed partial class MainViewModel
                 if (r.Analysis.Status == ImportStatus.NeedsChoice && r.Analysis.RootCandidates.Count > 0)
                 {
                     root = await AskAsync(new VariantChoiceVm(Path.GetFileName(file), r.Analysis.RootCandidates, r.Analysis.Warnings));
-                    if (root is null) { failed.Add($"{Path.GetFileName(file)}: cancelled"); break; }
+                    if (root is null) { failed.Add(I18n.Format($"{Path.GetFileName(file)}: cancelled")); break; }
                     continue;
                 }
                 failed.Add($"{Path.GetFileName(file)}: {string.Join("; ", r.Analysis.Problems)}");
@@ -337,10 +337,10 @@ public sealed partial class MainViewModel
         // one line per mod, or nothing when there is nothing to say
         var lines = new List<string>();
         if (imported.Count > 0)
-            lines.Add(IsModsOff ? $"Added to the library ({imported.Count}) · select a profile to use them:"
-                : $"Added to profile {SelectedProfile?.Name} ({imported.Count}) · apply to put them in the game:");
+            lines.Add(IsModsOff ? I18n.Format($"Added to the library ({imported.Count}) · select a profile to use them:")
+                : I18n.Format($"Added to profile {SelectedProfile?.Name} ({imported.Count}) · apply to put them in the game:"));
         lines.AddRange(imported.Select(n => "  · " + n));
-        if (failed.Count > 0) lines.Add($"Not added ({failed.Count}):");
+        if (failed.Count > 0) lines.Add(I18n.Format($"Not added ({failed.Count}):"));
         lines.AddRange(failed.Select(f => "  · " + f));
         if (lines.Count > 0 && !quiet) SayLines(lines, failed.Count == 0 ? Tone.Ok : imported.Count == 0 ? Tone.Block : Tone.Warn);
         return packages;

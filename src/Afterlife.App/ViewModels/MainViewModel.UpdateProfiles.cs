@@ -28,10 +28,10 @@ public sealed partial class MainViewModel
                 else
                 {
                     var picked = await AskAsync(new UpdateProfilesVm(
-                        "Tick the profiles to update. Other profiles and locked versions stay unchanged.",
-                        available.Select(p => (p.Id, p.Id == selected.Id ? p.Name + " (this profile)" : p.Name,
-                            mods.Count == 1 ? $"{mods[0].Version} · {(p.IsEnabled(mods[0].PackageId) ? "on" : "off")}"
-                            : $"{mods.Count(m => UpdateBatch.Eligible(p, m, packages))} eligible", p.Id == selected.Id))));
+                        I18n.Text("Tick the profiles to update. Other profiles and locked versions stay unchanged."),
+                        available.Select(p => (p.Id, p.Id == selected.Id ? p.Name + I18n.Text(" (this profile)") : p.Name,
+                            mods.Count == 1 ? $"{mods[0].Version} · {(p.IsEnabled(mods[0].PackageId) ? I18n.Text("on") : I18n.Text("off"))}"
+                            : I18n.Format($"{mods.Count(m => UpdateBatch.Eligible(p, m, packages))} eligible"), p.Id == selected.Id))));
                     if (picked is null) return null;
                     ids = picked;
                 }
@@ -46,22 +46,22 @@ public sealed partial class MainViewModel
             var skipped = holders.Where(p => p.IsLocked(m.ModId)).Select(p => p.Name).ToList();
             var left = holders.Where(p => !ids.Contains(p.Id) && !p.IsLocked(m.ModId)).Select(p => p.Name).ToList();
             var changed = holders.Where(p => ids.Contains(p.Id) && !p.IsLocked(m.ModId)).Select(p => p.Name).ToList();
-            var note = skipped.Count == 0 ? "" : $" · locked in {string.Join(", ", skipped)}";
-            if (left.Count > 0) note += $" · unchanged in {string.Join(", ", left)}";
+            var note = skipped.Count == 0 ? "" : I18n.Format($" · locked in {string.Join(", ", skipped)}");
+            if (left.Count > 0) note += I18n.Format($" · unchanged in {string.Join(", ", left)}");
             if (skipped.Count > 0) locked = true;
             var version = bulkVersions is null ? "" : $" → {bulkVersions[m.PackageId]}";
-            lines.Add($"{m.ModName} {m.Version}{version} · {(changed.Count == 0 ? "skip" : ProfileNames(changed))}{note}");
+            lines.Add($"{m.ModName} {m.Version}{version} · {(changed.Count == 0 ? I18n.Text("skip") : ProfileNames(changed))}{note}");
         }
         if (bulkVersions is not null)
         {
-            var message = website ? "Open one download page per file. Click Slow download on each page. Apply changes when ready."
-                : "Download selected files. You can review changes before applying them to the game.";
-            if (!await AskAsync(new ConfirmVm(website ? "UPDATE ALL · THROUGH THE WEBSITE" : "UPDATE ALL?",
-                message + " Used versions and the last three old versions stay in the library.", "UPDATE ALL",
-                lines: lines, linesTitle: "VERSIONS AND PROFILES"))) return null;
+            var message = website ? I18n.Text("Open one download page per file. Click Slow download on each page. Apply changes when ready.")
+                : I18n.Text("Download selected files. You can review changes before applying them to the game.");
+            if (!await AskAsync(new ConfirmVm(website ? I18n.Text("UPDATE ALL · THROUGH THE WEBSITE") : I18n.Text("UPDATE ALL?"),
+                message + I18n.Text(" Used versions and the last three old versions stay in the library."), I18n.Text("UPDATE ALL"),
+                lines: lines, linesTitle: I18n.Text("VERSIONS AND PROFILES")))) return null;
         }
-        else if (locked && !await AskAsync(new ConfirmVm("VERSION LOCKS", "Only the profiles listed before each lock notice can change. Locked versions stay in place.",
-            "CONTINUE", lines: lines))) return null;
+        else if (locked && !await AskAsync(new ConfirmVm(I18n.Text("VERSION LOCKS"), I18n.Text("Only the profiles listed before each lock notice can change. Locked versions stay in place."),
+            I18n.Text("CONTINUE"), lines: lines))) return null;
         return batch;
     }
 }

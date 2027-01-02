@@ -45,7 +45,7 @@ public static class ConflictGrouping
     /// <summary>A group shows this many files; more fold behind "show all n".</summary>
     public const int FoldAfter = 5;
 
-    public const string HeldBackName = "Nobody (held back)";
+    public static string HeldBackName => I18n.Text("Nobody (held back)");
 
     /// <summary>
     /// Groups by the winning package (by name when a caller gave no id). Groups another mod or nobody wins come
@@ -84,25 +84,25 @@ public static class ConflictGrouping
     public static IReadOnlyList<string> LosingPaths(IReadOnlyList<ConflictGroup> groups) =>
         groups.Where(g => g.Kind != ConflictGroupKind.ThisMod).SelectMany(g => g.Paths).ToList();
 
-    public static string UseForAllLabel(int n) => $"USE THIS MOD FOR ALL {n} {Plural.Word(n, "FILE", "FILES")}";
+    public static string UseForAllLabel(int n) => I18n.Format($"USE THIS MOD FOR ALL {n} {Plural.Word(n, "FILE", "FILES")}");
 
-    public static string UseForAllTip(string mod) => $"{mod} gets every file it shares with other mods. Apply to update the game.";
+    public static string UseForAllTip(string mod) => I18n.Format($"{mod} gets every file it shares with other mods. Apply to update the game.");
 
     /// <summary>The coloured part of the header: the winner's name, "Nobody (held back)" or "This mod".</summary>
     public static string Who(ConflictGroup g) => g.Kind switch
     {
         ConflictGroupKind.HeldBack => HeldBackName,
-        ConflictGroupKind.ThisMod => "This mod",
+        ConflictGroupKind.ThisMod => I18n.Text("This mod"),
         _ => g.WinnerName ?? g.WinnerId ?? "",
     };
 
     /// <summary>The rest of the header after <see cref="Who"/>: "wins 6 files".</summary>
-    public static string Wins(ConflictGroup g) => "wins " + Plural.Of(g.Count, "file");
+    public static string Wins(ConflictGroup g) => I18n.Text("wins ") + Plural.Of(g.Count, "file");
 
     public static string Header(ConflictGroup g) => Who(g) + " " + Wins(g);
 
     /// <summary>Under a group another mod wins: where the decision is made.</summary>
-    public const string WinnerChoiceDecides = "only the winner choice decides · the load order does not";
+    public static string WinnerChoiceDecides => I18n.Text("only the winner choice decides · the load order does not");
 
     /// <summary>The line under the header; null for a one-file group of another mod or of nobody.</summary>
     public static string? Line(ConflictGroup g)
@@ -110,26 +110,26 @@ public static class ConflictGrouping
         if (g.Kind == ConflictGroupKind.ThisMod)
         {
             var keep = g.Keepable.Count;
-            return keep == 0 ? "nothing to do · click to see them"
-                : $"{Plural.Of(keep, "file")} in the game without a choice · another mod waits until you keep or replace {Plural.Word(keep, "it", "them")}";
+            return keep == 0 ? I18n.Text("nothing to do · click to see them")
+                : I18n.Format($"{Plural.Of(keep, "file")} in the game without a choice · another mod waits until you keep or replace {Plural.Word(keep, "it", "them")}");
         }
         if (g.Count < 2) return null;
-        return g.Kind == ConflictGroupKind.HeldBack ? "the mods that provide them are held back" : WinnerChoiceDecides;
+        return g.Kind == ConflictGroupKind.HeldBack ? I18n.Text("the mods that provide them are held back") : WinnerChoiceDecides;
     }
 
     /// <summary>The group button: WIN ALL n AGAINST ‹MOD›, or USE THIS MOD FOR THESE n FILES for the held-back group.</summary>
     public static string WinAllLabel(ConflictGroup g) => g.Kind == ConflictGroupKind.HeldBack
-        ? $"USE THIS MOD FOR THESE {g.Count} {Plural.Word(g.Count, "FILE", "FILES")}"
-        : $"WIN ALL {g.Count} AGAINST {Upper(Who(g))}";
+        ? I18n.Format($"USE THIS MOD FOR THESE {g.Count} {Plural.Word(g.Count, "FILE", "FILES")}")
+        : I18n.Format($"WIN ALL {g.Count} AGAINST {Upper(Who(g))}");
 
     public static string WinAllTip(ConflictGroup g, string mod) => g.Kind == ConflictGroupKind.HeldBack
-        ? $"The mods that provide these {Plural.Of(g.Count, "file")} are held back, so none of them is in the game now. {mod} gets them. Apply to update the game."
-        : $"{mod} gets the {Plural.Of(g.Count, "file")} that {Who(g)} wins now. Other mods keep theirs. Apply to update the game.";
+        ? I18n.Format($"The mods that provide these {Plural.Of(g.Count, "file")} are held back, so none of them is in the game now. {mod} gets them. Apply to update the game.")
+        : I18n.Format($"{mod} gets the {Plural.Of(g.Count, "file")} that {Who(g)} wins now. Other mods keep theirs. Apply to update the game.");
 
     /// <summary>The status line after the group button.</summary>
     public static string WinAllStatus(ConflictGroup g, string mod) => g.Kind == ConflictGroupKind.HeldBack
-        ? $"{mod} now wins {g.Count} conflicting {Plural.Word(g.Count, "file")}. Apply to update the game."
-        : $"{mod} now wins {Plural.Of(g.Count, "file")} against {Who(g)}. Apply to update the game.";
+        ? I18n.Format($"{mod} now wins {g.Count} conflicting {Plural.Word(g.Count, "file")}. Apply to update the game.")
+        : I18n.Format($"{mod} now wins {Plural.Of(g.Count, "file")} against {Who(g)}. Apply to update the game.");
 
     /// <summary>
     /// A file this mod wins only as the one already in the game: the contents differ and no choice counts, so the
@@ -137,25 +137,25 @@ public static class ConflictGrouping
     /// </summary>
     public static bool CanKeep(ConflictInfo c) => c.ThisModWins && c.Undecided && !c.WinnerHeldBack;
 
-    public const string KeepLabel = "KEEP THIS MOD";
+    public static string KeepLabel => I18n.Text("KEEP THIS MOD");
 
-    public const string UseLabel = "USE THIS MOD";
+    public static string UseLabel => I18n.Text("USE THIS MOD");
 
-    public const string UseTip = "The file of this mod goes into the game for this path. Apply to update the game.";
+    public static string UseTip => I18n.Text("The file of this mod goes into the game for this path. Apply to update the game.");
 
-    public const string KeepTip = "This mod keeps this file: it stays in the game, or goes there with the next APPLY. The other mods with this file stop waiting for this choice; the rest of their files can go into the game.";
+    public static string KeepTip => I18n.Text("This mod keeps this file: it stays in the game, or goes there with the next APPLY. The other mods with this file stop waiting for this choice; the rest of their files can go into the game.");
 
-    public static string KeepAllLabel(int n) => $"KEEP THIS MOD FOR THESE {n} {Plural.Word(n, "FILE", "FILES")}";
+    public static string KeepAllLabel(int n) => I18n.Format($"KEEP THIS MOD FOR THESE {n} {Plural.Word(n, "FILE", "FILES")}");
 
     public static string KeepAllTip(int n, string mod) =>
-        $"{mod} keeps {Plural.Of(n, "file")}: {Plural.Word(n, "it stays in the game, or goes", "they stay in the game, or go")} there with the next APPLY. "
-        + $"The other mods with {Plural.Word(n, "this file", "these files")} stop waiting for this choice; the rest of their files can go into the game.";
+        I18n.Format($"{mod} keeps {Plural.Of(n, "file")}: {Plural.Word(n, "it stays in the game, or goes", "they stay in the game, or go")} there with the next APPLY. ")
+        + I18n.Format($"The other mods with {Plural.Word(n, "this file", "these files")} stop waiting for this choice; the rest of their files can go into the game.");
 
     /// <summary>The status line after KEEP THIS MOD, on a row or for the group.</summary>
     public static string KeepStatus(int n, string mod) =>
-        $"{mod} keeps {Plural.Of(n, "file")}. If changes are ready, apply them; if not, there is nothing to apply.";
+        I18n.Format($"{mod} keeps {Plural.Of(n, "file")}. If changes are ready, apply them; if not, there is nothing to apply.");
 
-    public const string WinnerChosen = "Winner chosen. Apply to update the game.";
+    public static string WinnerChosen => I18n.Text("Winner chosen. Apply to update the game.");
 
     /// <summary>
     /// What is left for a mod that is still in conflict after a winner choice: how many of its files have no winner
@@ -164,18 +164,18 @@ public static class ConflictGrouping
     public static string StillUndecided(string mod, IReadOnlyList<ConflictInfo> conflicts)
     {
         var left = conflicts.Count(c => c.Undecided);
-        if (left == 0) return $"{mod} is still held back by a conflict; see its Conflicts tab.";
+        if (left == 0) return I18n.Format($"{mod} is still held back by a conflict; see its Conflicts tab.");
         var groups = Group(conflicts);
-        var all = ShowUseForAll(groups) ? $", or {UseForAllLabel(LosingPaths(groups).Count)} at the top of the tab" : "";
-        return $"{mod} is still held back: {Plural.Of(left, "more file")} {Plural.Word(left, "has", "have")} no winner yet. "
-            + $"Press USE THIS MOD on {(left == 1 ? "that file" : "each of them")}{all}.";
+        var all = ShowUseForAll(groups) ? I18n.Format($", or {UseForAllLabel(LosingPaths(groups).Count)} at the top of the tab") : "";
+        return I18n.Format($"{mod} is still held back: {Plural.Of(left, "more file")} {Plural.Word(left, "has", "have")} no winner yet. ")
+            + I18n.Format($"Press USE THIS MOD on {(left == 1 ? I18n.Text("that file") : I18n.Text("each of them"))}{all}.");
     }
 
     /// <summary>The status line after USE THIS MOD on one row.</summary>
     public static string WinnerChosenStatus(string mod, IReadOnlyList<ConflictInfo> conflicts, bool stillInConflict) =>
-        stillInConflict ? "Winner chosen. " + StillUndecided(mod, conflicts) : WinnerChosen;
+        stillInConflict ? I18n.Text("Winner chosen. ") + StillUndecided(mod, conflicts) : WinnerChosen;
 
-    public static string ShowAllLabel(ConflictGroup g) => $"show all {g.Count}";
+    public static string ShowAllLabel(ConflictGroup g) => I18n.Format($"show all {g.Count}");
 
     /// <summary>
     /// The text under a path: "this mod wins · also in A, B"; "now from Winner" with "· also in X" when a third mod
@@ -185,19 +185,19 @@ public static class ConflictGrouping
     /// </summary>
     public static string RowDetail(ConflictInfo c, ConflictGroup g, string mod)
     {
-        const string waits = "in the game once its other conflicts are decided";
-        var until = c.WinnerHeldBack && c.NowFrom is not null ? $" · until then from {(c.NowFrom == mod ? "this mod" : c.NowFrom)}" : "";
+        string waits = I18n.Text("in the game once its other conflicts are decided");
+        var until = c.WinnerHeldBack && c.NowFrom is not null ? I18n.Format($" · until then from {(c.NowFrom == mod ? I18n.Text("this mod") : c.NowFrom)}") : "";
         if (c.ThisModWins)
         {
-            if (!c.WinnerHeldBack) return $"this mod wins · also in {string.Join(", ", c.Providers.Where(n => n != mod))}";
+            if (!c.WinnerHeldBack) return I18n.Format($"this mod wins · also in {string.Join(", ", c.Providers.Where(n => n != mod))}");
             var rest = c.Providers.Where(n => n != mod && n != c.NowFrom).ToList();
-            return $"this mod is chosen · {waits}{until}" + (rest.Count == 0 ? "" : $" · also in {string.Join(", ", rest)}");
+            return I18n.Format($"this mod is chosen · {waits}{until}") + (rest.Count == 0 ? "" : I18n.Format($" · also in {string.Join(", ", rest)}"));
         }
-        if (g.Kind == ConflictGroupKind.HeldBack) return $"now from nobody (held back) · provided by {string.Join(", ", c.Providers)}";
+        if (g.Kind == ConflictGroupKind.HeldBack) return I18n.Format($"now from nobody (held back) · provided by {string.Join(", ", c.Providers)}");
         var winner = Who(g);
         var others = c.Providers.Where(n => n != mod && n != winner && n != c.NowFrom).ToList();
-        var now = c.WinnerHeldBack ? $"{winner} is chosen · {waits}{until}" : $"now from {winner}";
-        return others.Count == 0 ? now : $"{now} · also in {string.Join(", ", others)}";
+        var now = c.WinnerHeldBack ? I18n.Format($"{winner} is chosen · {waits}{until}") : I18n.Format($"now from {winner}");
+        return others.Count == 0 ? now : I18n.Format($"{now} · also in {string.Join(", ", others)}");
     }
 
     /// <summary>Mod names are upper-cased inside buttons.</summary>

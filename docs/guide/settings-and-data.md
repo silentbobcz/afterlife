@@ -13,6 +13,7 @@ The settings have tabs on the left and the chosen tab on the right. They open on
 | **05 · Kept files** | Copies AFTERLIFE keeps so you can undo: *Removed* files, downloaded archives and temporary files. Each line shows its size and has **Show** (opens the folder, so you can look first) and **Delete**; **DELETE ALL KEPT FILES** clears all three. The tab shows the total. Deleted kept files can no longer be restored; the game, the mods in the library and the profiles stay. |
 | **06 · Diagnostics** | **Log what AFTERLIFE does** (off by default) writes switches, imports, every planned file change with its reason, blockers and results into `activity-YYYYMMDD.log`, one file per day; **Open log folder** shows `%LOCALAPPDATA%\AFTERLIFE\logs`. **Copy diagnostics** copies the mod list, versions and the last errors to the clipboard for a bug report, without your key or paths. Nothing is sent anywhere. |
 | **07 · FIXER** | Off by default. FIXER is not released yet, so for now this switch has nothing to receive. For FIXER, a quest editor for Cyberpunk 2077: while this is on, AFTERLIFE takes the quests FIXER leaves in the `fixer\inbox` folder of the library. They arrive in the category **FIXER**, switched on in the selected profile, and go into the game with **APPLY CHANGES** like any other mod. A new build of a quest takes the place of the previous one; a quest FIXER withdraws is switched off in every profile. |
+| **08 · Languages** | [Choose the interface language](languages.md), see translation credits or export a copy for review. |
 
 ### Resize the panels
 

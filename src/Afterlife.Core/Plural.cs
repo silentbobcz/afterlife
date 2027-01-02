@@ -13,9 +13,9 @@ public static class Plural
 
     /// <summary>Only the word: "mod" for 1, "mods" otherwise.</summary>
     public static string Word(int count, string singular, string? plural = null) =>
-        count == 1 ? singular : plural ?? singular + "s";
+        I18n.Text(count == 1 ? singular : plural ?? (singular.All(char.IsUpper) ? singular + "S" : singular + "s"));
 
     /// <summary>Only the word, for a <see cref="long"/> count.</summary>
     public static string Word(long count, string singular, string? plural = null) =>
-        count == 1 ? singular : plural ?? singular + "s";
+        I18n.Text(count == 1 ? singular : plural ?? (singular.All(char.IsUpper) ? singular + "S" : singular + "s"));
 }

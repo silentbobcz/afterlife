@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:loc="clr-namespace:Afterlife.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:vm="clr-namespace:Afterlife.App.ViewModels">
     <!-- The version a profile uses and taking a mod out of one profile: the mark and ADD in a row, the header of the
          removed mods, the choice of version and the buttons in MOD DETAILS (the main window hosts each with one
@@ -33,16 +33,16 @@
     </ControlTemplate>
 
     <ControlTemplate x:Key="AddToProfile" TargetType="ContentControl">
-        <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0" Style="{StaticResource SmallAccentButton}" Command="{Binding AddCommand}" Content="ADD"
-                ToolTip="Back into this profile, switched off" AutomationProperties.Name="Add to this profile"
+        <Button HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0" Style="{StaticResource SmallAccentButton}" Command="{Binding AddCommand}" Content="{loc:Tr t0ecba1370b}"
+                ToolTip="{loc:Tr t703d5a78f4}" AutomationProperties.Name="{loc:Tr tacf7a94938}"
                 Visibility="{Binding AddCommand, Converter={StaticResource NullToVis}}" />
     </ControlTemplate>
 
     <!-- ===== Bar of the checked mods (DataContext: MainViewModel) ===== -->
     <ControlTemplate x:Key="BulkRemoveFromProfile" TargetType="ContentControl">
-        <Button Style="{StaticResource SmallButton}" Command="{Binding BulkRemoveFromProfileCommand}" Content="REMOVE FROM THIS PROFILE"
+        <Button Style="{StaticResource SmallButton}" Command="{Binding BulkRemoveFromProfileCommand}" Content="{loc:Tr t5b52b66c15}"
                 BorderBrush="{StaticResource O}" Foreground="{StaticResource O}" Background="{StaticResource OTint}"
-                IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="Only out of the selected profile. The mods stay in the library and in your other profiles." />
+                IsEnabled="{Binding IsModsOff, Converter={StaticResource Not}}" ToolTip="{loc:Tr t7a5502d40b}" />
     </ControlTemplate>
 
     <!-- ===== Header of the removed mods: quieter than a block, because it is none ===== -->
@@ -146,7 +146,7 @@
                            ToolTip="{Binding OnlyVersionTip}" Visibility="{Binding HasVersionChoice, Converter={StaticResource InverseBoolToVis}}" />
                 <ToggleButton x:Name="Pick" Style="{StaticResource VersionPick}" Margin="0,0,8,0" IsChecked="{Binding VersionsOpen, Mode=TwoWay}" Content="{Binding VersionLabel}"
                               HorizontalAlignment="Left" Visibility="{Binding HasVersionChoice, Converter={StaticResource BoolToVis}}"
-                              ToolTip="Choose the version of this mod for the selected profile" AutomationProperties.Name="Version for this profile" />
+                              ToolTip="{loc:Tr t9484ca5014}" AutomationProperties.Name="{loc:Tr te789da8320}" />
               </DockPanel>
               <TextBlock Margin="0,4,0,0" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding SubtitleRest}" TextWrapping="Wrap" />
               <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{Binding FileReviewText}" TextWrapping="Wrap" />
@@ -188,7 +188,7 @@
             </ScrollViewer>
             <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{Binding Foot}" TextWrapping="Wrap" />
             <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="{loc:Tr t19766ed6cc}" Margin="0,0,18,0" />
                 <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{Binding ConfirmLabel}" />
             </StackPanel>
         </StackPanel>
@@ -197,13 +197,13 @@
     <DataTemplate DataType="{x:Type vm:VersionLocksVm}">
         <StackPanel Width="542" IsEnabled="{Binding Saving, Converter={StaticResource Not}}">
             <TextBlock Style="{StaticResource Body}" TextWrapping="Wrap">
-                <Run Text="Unlock a mod to allow updates in " /><Run Text="{Binding Profile, Mode=OneWay}" Foreground="{StaticResource C}" /><Run Text="." />
-                <LineBreak /><Run Text="Unlocking keeps the current version until you choose to update." />
+                <Run Text="{loc:Tr tb8bd0600ee}" /><Run Text="{Binding Profile, Mode=OneWay}" Foreground="{StaticResource C}" /><Run Text="." />
+                <LineBreak /><Run Text="{loc:Tr t386c3a4550}" />
             </TextBlock>
             <TextBlock Margin="10,18,0,6" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding CountLabel}" />
             <Border BorderBrush="{StaticResource Line2}" BorderThickness="0,1,0,0" Background="{StaticResource Bg3}">
                 <Grid>
-                    <TextBlock Style="{StaticResource Body}" Margin="12,20" HorizontalAlignment="Center" Text="No locked versions in this profile."
+                    <TextBlock Style="{StaticResource Body}" Margin="12,20" HorizontalAlignment="Center" Text="{loc:Tr tc75db35197}"
                                Visibility="{Binding Empty, Converter={StaticResource BoolToVis}}" />
                     <ScrollViewer MaxHeight="310" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding Rows}">
@@ -221,8 +221,8 @@
                                                        Text="{Binding Name}" ToolTip="{Binding Name}" TextWrapping="Wrap" Margin="0,0,8,0" />
                                             <TextBlock Grid.Column="2" Style="{StaticResource Mono}" VerticalAlignment="Center" Margin="0,0,8,0"
                                                        Text="{Binding Version}" TextWrapping="Wrap" />
-                                            <Button Grid.Column="3" Style="{StaticResource SmallAccentButton}" Content="UNLOCK" MinHeight="30"
-                                                    AutomationProperties.Name="{Binding Name, StringFormat='Unlock {0}'}" CommandParameter="{Binding}"
+                                            <Button Grid.Column="3" Style="{StaticResource SmallAccentButton}" Content="{loc:Tr t09911d6fa2}" MinHeight="30"
+                                                    AutomationProperties.Name="{Binding Name, StringFormat={loc:Tr t6e0e1b6239}}" CommandParameter="{Binding}"
                                                     Command="{Binding DataContext.UnlockCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" />
                                         </Grid>
                                     </Border>
@@ -233,8 +233,8 @@
                 </Grid>
             </Border>
             <DockPanel Margin="0,18,0,0">
-                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding CloseCommand}" Content="DONE" MinWidth="100" />
-                <Button DockPanel.Dock="Right" Margin="8,0,16,0" Style="{StaticResource LinkButton}" Content="UNDO" Command="{Binding UndoCommand}"
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Command="{Binding CloseCommand}" Content="{loc:Tr t283e91eb85}" MinWidth="100" />
+                <Button DockPanel.Dock="Right" Margin="8,0,16,0" Style="{StaticResource LinkButton}" Content="{loc:Tr t6f8365b681}" Command="{Binding UndoCommand}"
                         Visibility="{Binding Last, Converter={StaticResource NullToVis}}" />
                 <TextBlock Style="{StaticResource Meta}" TextWrapping="Wrap" Text="{Binding Message}" VerticalAlignment="Center" />
             </DockPanel>
@@ -245,14 +245,14 @@
     <ControlTemplate x:Key="DetailsFooter" TargetType="ContentControl">
         <StackPanel>
             <Button Style="{StaticResource WarnButton}" MinHeight="28" Padding="12,0" FontSize="11.5" Margin="0,0,0,8"
-                    Command="{Binding RemoveFromProfileCommand}" IsEnabled="{Binding CanRemoveFromProfile}" Content="REMOVE FROM THIS PROFILE"
-                    ToolTip="Only out of the selected profile. The mod stays in the library and in your other profiles." ToolTipService.ShowOnDisabled="True"
+                    Command="{Binding RemoveFromProfileCommand}" IsEnabled="{Binding CanRemoveFromProfile}" Content="{loc:Tr t5b52b66c15}"
+                    ToolTip="{loc:Tr t318c610b74}" ToolTipService.ShowOnDisabled="True"
                     Visibility="{Binding IsRemoved, Converter={StaticResource InverseBoolToVis}}" />
             <Button Style="{StaticResource AccentButton}" MinHeight="28" Padding="12,0" FontSize="11.5" Margin="0,0,0,8"
-                    Command="{Binding AddToProfileCommand}" IsEnabled="{Binding CanAddToProfile}" Content="ADD TO THIS PROFILE" ToolTip="Back into this profile, switched off"
+                    Command="{Binding AddToProfileCommand}" IsEnabled="{Binding CanAddToProfile}" Content="{loc:Tr tc821865d03}" ToolTip="{loc:Tr t703d5a78f4}"
                     Visibility="{Binding IsRemoved, Converter={StaticResource BoolToVis}}" />
             <Button Style="{StaticResource DangerButton}" MinHeight="28" Padding="12,0" FontSize="11.5"
-                    Command="{Binding RemoveCommand}" Content="DELETE EVERYWHERE" ToolTip="Out of every profile, out of the game and out of the library, with all its versions" />
+                    Command="{Binding RemoveCommand}" Content="{loc:Tr tbd69b5f976}" ToolTip="{loc:Tr t67015ab644}" />
         </StackPanel>
     </ControlTemplate>
 </ResourceDictionary>

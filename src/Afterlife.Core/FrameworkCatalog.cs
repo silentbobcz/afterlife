@@ -82,39 +82,39 @@ public static class FrameworkCatalog
     public static IReadOnlyList<FrameworkContract> Contracts { get; } = new[]
     {
         new FrameworkContract(Capabilities.Cet, new[] { "bin/x64/plugins/cyber_engine_tweaks.asi" }, false, false, true,
-            "Signature path to verify in M0.") { NexusModId = "107", ShortName = "CET", RuntimeFolders = ["bin/x64/plugins/cyber_engine_tweaks"], RuntimeExclude = ["bin/x64/plugins/cyber_engine_tweaks/mods"] },
+            I18n.Text("Signature path to verify in M0.")) { NexusModId = "107", ShortName = "CET", RuntimeFolders = ["bin/x64/plugins/cyber_engine_tweaks"], RuntimeExclude = ["bin/x64/plugins/cyber_engine_tweaks/mods"] },
         new FrameworkContract(Capabilities.Red4ext, new[] { "red4ext/RED4ext.dll" }, false, false, true,
-            "Signature path to verify in M0.") { NexusModId = "2380", ShortName = "RED4ext", RuntimeFolders = ["red4ext/logs"], RuntimeFiles = ["red4ext/config.ini"] },
+            I18n.Text("Signature path to verify in M0.")) { NexusModId = "2380", ShortName = "RED4ext", RuntimeFolders = ["red4ext/logs"], RuntimeFiles = ["red4ext/config.ini"] },
         new FrameworkContract(Capabilities.Redscript, new[] { "engine/tools/scc.exe" }, false, true, true,
-            "Writes r6/cache/final.redscripts(.bk/.modded); disable contract must be verified in M0.") { NexusModId = "1511", ShortName = "redscript" },
+            I18n.Text("Writes r6/cache/final.redscripts(.bk/.modded); disable contract must be verified in M0.")) { NexusModId = "1511", ShortName = "redscript" },
         new FrameworkContract(Capabilities.ArchiveXl, new[] { "red4ext/plugins/ArchiveXL/ArchiveXL.dll" }, false, false, true,
-            "Signature path to verify in M0.") { NexusModId = "4198", ShortName = "ArchiveXL", RuntimeFolders = ["red4ext/plugins/ArchiveXL"] },
+            I18n.Text("Signature path to verify in M0.")) { NexusModId = "4198", ShortName = "ArchiveXL", RuntimeFolders = ["red4ext/plugins/ArchiveXL"] },
         new FrameworkContract(Capabilities.TweakXl, new[] { "red4ext/plugins/TweakXL/TweakXL.dll" }, false, false, true,
-            "Signature path to verify in M0.") { NexusModId = "4197", ShortName = "TweakXL", RuntimeFolders = ["red4ext/plugins/TweakXL"] },
+            I18n.Text("Signature path to verify in M0.")) { NexusModId = "4197", ShortName = "TweakXL", RuntimeFolders = ["red4ext/plugins/TweakXL"] },
         new FrameworkContract(Capabilities.Codeware, new[] { "red4ext/plugins/Codeware/Codeware.dll" }, false, false, true,
-            "Signature path to verify in M0.") { NexusModId = "7780", ShortName = "Codeware", RuntimeFolders = ["red4ext/plugins/Codeware"] },
+            I18n.Text("Signature path to verify in M0.")) { NexusModId = "7780", ShortName = "Codeware", RuntimeFolders = ["red4ext/plugins/Codeware"] },
         new FrameworkContract(Capabilities.InputLoader, new[] { "red4ext/plugins/input_loader/input_loader.dll" }, false, true, true,
-            "Creates r6/cache XML and engine/config/platform/pc/input_loader.ini; managed in P2.")
+            I18n.Text("Creates r6/cache XML and engine/config/platform/pc/input_loader.ini; managed in P2."))
         {
             NexusModId = "4575", ShortName = "Input Loader", RuntimeFolders = ["red4ext/plugins/input_loader"],
             RuntimeFiles = ["r6/cache/inputContexts.xml", "r6/cache/inputUserMappings.xml", "engine/config/platform/pc/input_loader.ini"],
         },
         // further common base mods. Folder layouts from their Nexus/GitHub install notes; still to verify.
         new FrameworkContract(Capabilities.ModSettings, new[] { "red4ext/plugins/mod_settings/mod_settings.dll" }, false, true, true,
-            "Keeps user choices in red4ext/plugins/mod_settings/user.ini.")
+            I18n.Text("Keeps user choices in red4ext/plugins/mod_settings/user.ini."))
         {
             NexusModId = "4885", ShortName = "Mod Settings", Optional = true, RuntimeFolders = ["red4ext/plugins/mod_settings"],
             RuntimeFiles = ["red4ext/plugins/mod_settings/user.ini"],
         },
         new FrameworkContract(Capabilities.NativeSettings, new[] { "bin/x64/plugins/cyber_engine_tweaks/mods/nativeSettings/init.lua" }, false, false, true,
-            "CET mod that adds the in-game Mods settings menu.") { NexusModId = "3518", ShortName = "Native Settings", Optional = true },
+            I18n.Text("CET mod that adds the in-game Mods settings menu.")) { NexusModId = "3518", ShortName = "Native Settings", Optional = true },
         new FrameworkContract(Capabilities.RedFileSystem, new[] { "red4ext/plugins/RedFileSystem/RedFileSystem.dll" }, false, false, true,
-            "Library for other mods; stores their data in r6/storages.") { NexusModId = "13378", ShortName = "RedFileSystem", Optional = true, RuntimeFolders = ["red4ext/plugins/RedFileSystem"] },
+            I18n.Text("Library for other mods; stores their data in r6/storages.")) { NexusModId = "13378", ShortName = "RedFileSystem", Optional = true, RuntimeFolders = ["red4ext/plugins/RedFileSystem"] },
         new FrameworkContract(Capabilities.Audioware, new[] { "red4ext/plugins/audioware/audioware.dll" }, false, false, true,
-            "RED4ext plugin that plays custom sounds without REDmod; sound mods keep their files in r6/audioware.")
+            I18n.Text("RED4ext plugin that plays custom sounds without REDmod; sound mods keep their files in r6/audioware."))
             { NexusModId = "12001", ShortName = "Audioware", Optional = true, RuntimeFolders = ["red4ext/plugins/audioware"] },
         new FrameworkContract(Capabilities.VirtualAtelier, new[] { "r6/scripts/virtual-atelier-full/virtual-store/VirtualStoreController.reds" }, false, false, true,
-            "Virtual clothing stores on V's computer; store mods are redscript files in r6/scripts.")
+            I18n.Text("Virtual clothing stores on V's computer; store mods are redscript files in r6/scripts."))
             { NexusModId = "2987", ShortName = "Virtual Atelier", Optional = true },
     };
 

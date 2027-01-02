@@ -100,7 +100,7 @@ public static class Planner
             desiredKeys.Add(gp.Key);
             if (gp.Key == modlistKey)
             {
-                blockers.Add(new Issue(IssueKind.ForeignFileAtTarget, Severity.Blocking, "packages may not ship modlist.txt", f.OwnerPackageId, f.Path));
+                blockers.Add(new Issue(IssueKind.ForeignFileAtTarget, Severity.Blocking, I18n.Text("packages may not ship modlist.txt"), f.OwnerPackageId, f.Path));
                 continue;
             }
             var obs = observer.Observe(gp);
@@ -108,7 +108,7 @@ public static class Planner
             {
                 if (!obs.Exists)
                 {
-                    adds.Add(Step(StepKind.Add, f.Path, ArtifactKind.Payload, f.OwnerPackageId, null, f.Hash, f.Size, f.StoredPath, null, "restore missing managed file"));
+                    adds.Add(Step(StepKind.Add, f.Path, ArtifactKind.Payload, f.OwnerPackageId, null, f.Hash, f.Size, f.StoredPath, null, I18n.Text("restore missing managed file")));
                     continue;
                 }
                 var current = obs.FastMatches(le) ? le.Hash : observer.FullHash(gp);
@@ -117,21 +117,21 @@ public static class Planner
                     if (le.Hash == f.Hash)
                     {
                         if (le.Owner != f.OwnerPackageId || !obs.FastMatches(le))
-                            retags.Add(Step(StepKind.Retag, f.Path, ArtifactKind.Payload, f.OwnerPackageId, le.Hash, f.Hash, f.Size, null, null, "ownership/metadata update"));
+                            retags.Add(Step(StepKind.Retag, f.Path, ArtifactKind.Payload, f.OwnerPackageId, le.Hash, f.Hash, f.Size, null, null, I18n.Text("ownership/metadata update")));
                     }
                     else
-                        replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, le.Hash, f.Hash, f.Size, f.StoredPath, null, "new content for managed path"));
+                        replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, le.Hash, f.Hash, f.Size, f.StoredPath, null, I18n.Text("new content for managed path")));
                 }
                 else if (current == f.Hash)
-                    retags.Add(Step(StepKind.Retag, f.Path, ArtifactKind.Payload, f.OwnerPackageId, current, f.Hash, f.Size, null, null, "content already as desired"));
+                    retags.Add(Step(StepKind.Retag, f.Path, ArtifactKind.Payload, f.OwnerPackageId, current, f.Hash, f.Size, null, null, I18n.Text("content already as desired")));
                 else if (decisions.DiscardChangesPathKeys.Contains(gp.Key))
-                    replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, current, f.Hash, f.Size, f.StoredPath, null, "discard user changes"));
+                    replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, current, f.Hash, f.Size, f.StoredPath, null, I18n.Text("discard user changes")));
                 else if (volatilePathKeys.Contains(gp.Key))
                 {
                     // the mod rewrote its own runtime file. Nothing new to deploy → leave it alone;
                     // a new version of the mod → put its copy there (the plugin rebuilds it on the next start anyway).
                     if (le.Hash != f.Hash)
-                        replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, current, f.Hash, f.Size, f.StoredPath, null, "new content for runtime file (rewritten by its mod while the game runs)"));
+                        replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, current, f.Hash, f.Size, f.StoredPath, null, I18n.Text("new content for runtime file (rewritten by its mod while the game runs)")));
                 }
                 else if (le.Hash == f.Hash && le.Owner == f.OwnerPackageId)
                 {
@@ -139,31 +139,31 @@ public static class Planner
                     // a file directly in a shared folder was edited by hand: say so, but do not hold other mods back
                     if (!GameLayout.IsInOwnFolder(f.Path))
                         warnings.Add(new Issue(IssueKind.ModifiedManagedFile, Severity.Warning,
-                            $"{f.Path} was changed outside AFTERLIFE; it stays as it is until this mod is updated or switched off", le.Owner, f.Path));
+                            I18n.Format($"{f.Path} was changed outside AFTERLIFE; it stays as it is until this mod is updated or switched off"), le.Owner, f.Path));
                 }
                 else if (GameLayout.IsInOwnFolder(f.Path))
                     // new content for a file the mod rewrote in its own folder: the current copy goes to the library first
-                    replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, current, f.Hash, f.Size, f.StoredPath, null, "new content for a file the mod changed itself (old copy saved to the library)") with { SaveAside = true });
+                    replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, current, f.Hash, f.Size, f.StoredPath, null, I18n.Text("new content for a file the mod changed itself (old copy saved to the library)")) with { SaveAside = true });
                 else
                     blockers.Add(new Issue(IssueKind.ModifiedManagedFile, Severity.Blocking,
-                        $"{f.Path} was changed outside AFTERLIFE; capture the changes as a local mod or discard them", le.Owner, f.Path));
+                        I18n.Format($"{f.Path} was changed outside AFTERLIFE; capture the changes as a local mod or discard them"), le.Owner, f.Path));
             }
             else
             {
                 if (!obs.Exists)
-                    adds.Add(Step(StepKind.Add, f.Path, ArtifactKind.Payload, f.OwnerPackageId, null, f.Hash, f.Size, f.StoredPath, null, "new file"));
+                    adds.Add(Step(StepKind.Add, f.Path, ArtifactKind.Payload, f.OwnerPackageId, null, f.Hash, f.Size, f.StoredPath, null, I18n.Text("new file")));
                 else if (GameLayout.IsDepotResource(gp.Value))
                     blockers.Add(new Issue(IssueKind.ForeignFileAtTarget, Severity.Blocking,
-                        $"{f.Path} is a manual resource. Move it aside first, even if identical, to keep a restorable copy.", f.OwnerPackageId, f.Path));
+                        I18n.Format($"{f.Path} is a manual resource. Move it aside first, even if identical, to keep a restorable copy."), f.OwnerPackageId, f.Path));
                 else if (obs.Size == f.Size && observer.FullHash(gp) == f.Hash)
                     // the very same file is already there (left from a manual install): adopt it instead of blocking.
-                    retags.Add(Step(StepKind.Retag, f.Path, ArtifactKind.Payload, f.OwnerPackageId, f.Hash, f.Hash, f.Size, null, null, "identical file already in game; adopted"));
+                    retags.Add(Step(StepKind.Retag, f.Path, ArtifactKind.Payload, f.OwnerPackageId, f.Hash, f.Hash, f.Size, null, null, I18n.Text("identical file already in game; adopted")));
                 else if (volatilePathKeys.Contains(gp.Key))
                     // a runtime file left by an earlier (manual) install of the same framework: take it over.
-                    replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, observer.FullHash(gp), f.Hash, f.Size, f.StoredPath, null, "take over runtime file of its own mod"));
+                    replaces.Add(Step(StepKind.Replace, f.Path, ArtifactKind.Payload, f.OwnerPackageId, observer.FullHash(gp), f.Hash, f.Size, f.StoredPath, null, I18n.Text("take over runtime file of its own mod")));
                 else
                     blockers.Add(new Issue(IssueKind.ForeignFileAtTarget, Severity.Blocking,
-                        $"{f.Path} is already in the game (not written by AFTERLIFE, different content)", f.OwnerPackageId, f.Path));
+                        I18n.Format($"{f.Path} is already in the game (not written by AFTERLIFE, different content)"), f.OwnerPackageId, f.Path));
             }
         }
 
@@ -174,22 +174,22 @@ public static class Planner
             var obs = observer.Observe(gp);
             if (!obs.Exists)
             {
-                removes.Add(Step(StepKind.Forget, le.Path, ArtifactKind.Payload, le.Owner, null, null, 0, null, null, "already absent"));
+                removes.Add(Step(StepKind.Forget, le.Path, ArtifactKind.Payload, le.Owner, null, null, 0, null, null, I18n.Text("already absent")));
                 continue;
             }
             var current = obs.FastMatches(le) ? le.Hash : observer.FullHash(gp);
             if (current == le.Hash)
-                removes.Add(Step(StepKind.Remove, le.Path, ArtifactKind.Payload, le.Owner, le.Hash, null, 0, null, null, "no longer in profile"));
+                removes.Add(Step(StepKind.Remove, le.Path, ArtifactKind.Payload, le.Owner, le.Hash, null, 0, null, null, I18n.Text("no longer in profile")));
             else if (decisions.DiscardChangesPathKeys.Contains(gp.Key))
-                removes.Add(Step(StepKind.Remove, le.Path, ArtifactKind.Payload, le.Owner, current, null, 0, null, null, "discard user changes"));
+                removes.Add(Step(StepKind.Remove, le.Path, ArtifactKind.Payload, le.Owner, current, null, 0, null, null, I18n.Text("discard user changes")));
             else if (volatilePathKeys.Contains(gp.Key))
-                removes.Add(Step(StepKind.Remove, le.Path, ArtifactKind.Payload, le.Owner, current, null, 0, null, null, "no longer in profile (runtime file rewritten by its mod)"));
+                removes.Add(Step(StepKind.Remove, le.Path, ArtifactKind.Payload, le.Owner, current, null, 0, null, null, I18n.Text("no longer in profile (runtime file rewritten by its mod)")));
             else if (GameLayout.IsInOwnFolder(le.Path))
                 // the mod leaves and changed this file itself (settings, database): the copy goes to the library, restorable
-                removes.Add(Step(StepKind.Remove, le.Path, ArtifactKind.Payload, le.Owner, current, null, 0, null, null, "no longer in profile (changed by its mod; copy saved to the library)") with { SaveAside = true });
+                removes.Add(Step(StepKind.Remove, le.Path, ArtifactKind.Payload, le.Owner, current, null, 0, null, null, I18n.Text("no longer in profile (changed by its mod; copy saved to the library)")) with { SaveAside = true });
             else
                 blockers.Add(new Issue(IssueKind.ModifiedManagedFile, Severity.Blocking,
-                    $"{le.Path} was changed outside AFTERLIFE; capture the changes as a local mod or discard them", le.Owner, le.Path));
+                    I18n.Format($"{le.Path} was changed outside AFTERLIFE; capture the changes as a local mod or discard them"), le.Owner, le.Path));
         }
 
         PlanModlist(snapshot, ledger, observer, modlistBaseline, decisions, modlistSteps, blockers);
@@ -224,7 +224,7 @@ public static class Planner
             if (desired is null)
             {
                 steps.Add(Step(StepKind.Forget, path.Value, ArtifactKind.Modlist, "afterlife", null, null, 0,
-                    null, null, "release a restored modlist.txt"));
+                    null, null, I18n.Text("release a restored modlist.txt")));
                 return;
             }
             le = null;
@@ -238,28 +238,28 @@ public static class Planner
             if (le is null)
             {
                 if (!obs.Exists)
-                    steps.Add(Step(StepKind.Add, path.Value, ArtifactKind.Modlist, "afterlife", null, desired.Hash, desired.Content.Length, null, desired.Content, BaselineAction.CaptureAbsent, "custom archive order"));
+                    steps.Add(Step(StepKind.Add, path.Value, ArtifactKind.Modlist, "afterlife", null, desired.Hash, desired.Content.Length, null, desired.Content, BaselineAction.CaptureAbsent, I18n.Text("custom archive order")));
                 else if (snapshot.ModlistAllowTakeover)
-                    steps.Add(Step(StepKind.Replace, path.Value, ArtifactKind.Modlist, "afterlife", current, desired.Hash, desired.Content.Length, null, desired.Content, BaselineAction.CaptureCurrent, "take over existing modlist.txt"));
+                    steps.Add(Step(StepKind.Replace, path.Value, ArtifactKind.Modlist, "afterlife", current, desired.Hash, desired.Content.Length, null, desired.Content, BaselineAction.CaptureCurrent, I18n.Text("take over existing modlist.txt")));
                 else
                     blockers.Add(new Issue(IssueKind.ModlistForeignNeedsTakeover, Severity.Blocking,
-                        "modlist.txt already exists; allow AFTERLIFE to take it over (the original is kept and restored later)", Path: path.Value));
+                        I18n.Text("modlist.txt already exists; allow AFTERLIFE to take it over (the original is kept and restored later)"), Path: path.Value));
                 return;
             }
             if (!obs.Exists)
             {
-                steps.Add(Step(StepKind.Add, path.Value, ArtifactKind.Modlist, "afterlife", null, desired.Hash, desired.Content.Length, null, desired.Content, BaselineAction.None, "recreate managed modlist.txt"));
+                steps.Add(Step(StepKind.Add, path.Value, ArtifactKind.Modlist, "afterlife", null, desired.Hash, desired.Content.Length, null, desired.Content, BaselineAction.None, I18n.Text("recreate managed modlist.txt")));
                 return;
             }
             if (current != le.Hash && !decisions.DiscardChangesPathKeys.Contains(path.Key))
             {
-                blockers.Add(new Issue(IssueKind.ModlistChangedExternally, Severity.Blocking, "modlist.txt was changed outside AFTERLIFE", Path: path.Value));
+                blockers.Add(new Issue(IssueKind.ModlistChangedExternally, Severity.Blocking, I18n.Text("modlist.txt was changed outside AFTERLIFE"), Path: path.Value));
                 return;
             }
             if (current != desired.Hash)
-                steps.Add(Step(StepKind.Replace, path.Value, ArtifactKind.Modlist, "afterlife", current, desired.Hash, desired.Content.Length, null, desired.Content, BaselineAction.None, "update archive order"));
+                steps.Add(Step(StepKind.Replace, path.Value, ArtifactKind.Modlist, "afterlife", current, desired.Hash, desired.Content.Length, null, desired.Content, BaselineAction.None, I18n.Text("update archive order")));
             else if (!obs.FastMatches(le))
-                steps.Add(Step(StepKind.Retag, path.Value, ArtifactKind.Modlist, "afterlife", current, desired.Hash, desired.Content.Length, null, null, BaselineAction.None, "metadata update"));
+                steps.Add(Step(StepKind.Retag, path.Value, ArtifactKind.Modlist, "afterlife", current, desired.Hash, desired.Content.Length, null, null, BaselineAction.None, I18n.Text("metadata update")));
             return;
         }
 
@@ -269,20 +269,20 @@ public static class Planner
         if (!obs.Exists)
         {
             if (baseline is { Existed: true, Content: not null })
-                steps.Add(Step(StepKind.Add, path.Value, ArtifactKind.Modlist, "afterlife", null, baseline.Hash, baseline.Content.Length, null, baseline.Content, BaselineAction.Clear, "restore original modlist.txt"));
+                steps.Add(Step(StepKind.Add, path.Value, ArtifactKind.Modlist, "afterlife", null, baseline.Hash, baseline.Content.Length, null, baseline.Content, BaselineAction.Clear, I18n.Text("restore original modlist.txt")));
             else
-                steps.Add(Step(StepKind.Forget, path.Value, ArtifactKind.Modlist, "afterlife", null, null, 0, null, null, BaselineAction.Clear, "already absent"));
+                steps.Add(Step(StepKind.Forget, path.Value, ArtifactKind.Modlist, "afterlife", null, null, 0, null, null, BaselineAction.Clear, I18n.Text("already absent")));
             return;
         }
         if (current != le.Hash && !decisions.DiscardChangesPathKeys.Contains(path.Key))
         {
-            blockers.Add(new Issue(IssueKind.ModlistChangedExternally, Severity.Blocking, "modlist.txt was changed outside AFTERLIFE; not restoring it blindly", Path: path.Value));
+            blockers.Add(new Issue(IssueKind.ModlistChangedExternally, Severity.Blocking, I18n.Text("modlist.txt was changed outside AFTERLIFE; not restoring it blindly"), Path: path.Value));
             return;
         }
         if (baseline is { Existed: true, Content: not null })
-            steps.Add(Step(StepKind.Replace, path.Value, ArtifactKind.Modlist, "afterlife", current, baseline.Hash, baseline.Content.Length, null, baseline.Content, BaselineAction.Clear, "restore original modlist.txt"));
+            steps.Add(Step(StepKind.Replace, path.Value, ArtifactKind.Modlist, "afterlife", current, baseline.Hash, baseline.Content.Length, null, baseline.Content, BaselineAction.Clear, I18n.Text("restore original modlist.txt")));
         else
-            steps.Add(Step(StepKind.Remove, path.Value, ArtifactKind.Modlist, "afterlife", current, null, 0, null, null, BaselineAction.Clear, "restore original absence of modlist.txt"));
+            steps.Add(Step(StepKind.Remove, path.Value, ArtifactKind.Modlist, "afterlife", current, null, 0, null, null, BaselineAction.Clear, I18n.Text("restore original absence of modlist.txt")));
     }
 
     private static PlanStep Step(StepKind k, string path, ArtifactKind a, string? owner, string? expected, string? newHash, long size,

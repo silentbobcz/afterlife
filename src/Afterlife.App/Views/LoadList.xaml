@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:loc="clr-namespace:Afterlife.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:Afterlife.App.Controls"
                     xmlns:vm="clr-namespace:Afterlife.App.ViewModels">
     <!-- Load list: the preview of an import. EXPORT ORDER and IMPORT ORDER are in the LIST & ORDER menu (ToolsMenu.xaml). -->
@@ -8,7 +8,7 @@
             <TextBlock Style="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource T2}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Subtitle}" />
             <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Text="{Binding IntoProfile}" />
             <TextBlock Style="{StaticResource Body}" FontSize="12.5" Foreground="{StaticResource T2}" TextWrapping="Wrap"
-                       Text="Order, categories and on/off already match the list."
+                       Text="{loc:Tr t32c8a95fb5}"
                        Visibility="{Binding NothingChanges, Converter={StaticResource BoolToVis}}" />
             <ScrollViewer MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource GrowWithWindow}, ConverterParameter=320}"
                           VerticalScrollBarVisibility="Auto" Focusable="False">
@@ -44,9 +44,9 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </ScrollViewer>
-            <CheckBox Margin="0,14,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding SwitchOnOff}" Content="Also switch mods on and off as in the list" />
-            <CheckBox Margin="0,6,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding SwitchOffOthers}" Content="Switch off mods that are not in the list" />
-            <CheckBox Margin="0,6,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding UnlockCollections}" Content="Unlock collections and use the order from the list"
+            <CheckBox Margin="0,14,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding SwitchOnOff}" Content="{loc:Tr tea2af95f1a}" />
+            <CheckBox Margin="0,6,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding SwitchOffOthers}" Content="{loc:Tr taf20288aa3}" />
+            <CheckBox Margin="0,6,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding UnlockCollections}" Content="{loc:Tr ta2608fb2b7}"
                       Visibility="{Binding ShowUnlock, Converter={StaticResource BoolToVis}}" />
             <ItemsControl Margin="0,14,0,0" ItemsSource="{Binding Notes}" Focusable="False">
                 <ItemsControl.ItemTemplate>
@@ -59,8 +59,8 @@
                 <Button Style="{StaticResource LinkButton}" Command="{Binding GetFromNexusCommand}" Content="{Binding DownloadLabel}" Margin="0,0,18,0"
                         Visibility="{Binding CanDownload, Converter={StaticResource BoolToVis}}"
                         ToolTip="{Binding DownloadTip}" />
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="IMPORT" MinWidth="150" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="{loc:Tr t19766ed6cc}" Margin="0,0,18,0" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{loc:Tr t40bc4983ac}" MinWidth="150" />
             </StackPanel>
         </StackPanel>
     </DataTemplate>
@@ -70,15 +70,15 @@
         <StackPanel Width="640">
             <TextBlock Style="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource T2}" Text="{Binding Subtitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Subtitle}" />
             <TextBlock Margin="0,8,0,0" Style="{StaticResource Meta}" TextWrapping="Wrap"
-                       Text="Nexus lets free accounts download only on the website. AFTERLIFE opens the page of each missing mod that names a Nexus file: click Mod Manager Download there and the file comes into the library switched off. Mods the list names without a Nexus file stay as links in IMPORT ORDER." />
+                       Text="{loc:Tr t7a1f9ae2ca}" />
             <ContentControl Margin="0,12,0,0" Content="{Binding Progress}" Focusable="False" />
             <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding SkipCommand}" Content="Skip this mod" Margin="0,0,18,0"
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding SkipCommand}" Content="{loc:Tr tb71bf13611}" Margin="0,0,18,0"
                         Visibility="{Binding CanSkip, Converter={StaticResource BoolToVis}}"
-                        ToolTip="Leave this mod out and open the next page" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding LoadAgainCommand}" Content="LOAD THE LIST AGAIN" MinWidth="150"
+                        ToolTip="{loc:Tr tf9bdd5becc}" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding LoadAgainCommand}" Content="{loc:Tr tf850f881d8}" MinWidth="150"
                         Visibility="{Binding CanLoadAgain, Converter={StaticResource BoolToVis}}"
-                        ToolTip="Show the preview of the same list again, now with the mods that came in" />
+                        ToolTip="{loc:Tr t9821cf141b}" />
             </StackPanel>
         </StackPanel>
     </DataTemplate>

@@ -22,11 +22,11 @@ public sealed partial class VariantChoiceVm : OverlayVm
         _selected = variants.FirstOrDefault();
     }
 
-    public override string Title => "CHOOSE ONE VARIANT";
+    public override string Title => I18n.Text("CHOOSE ONE VARIANT");
     public string FileName { get; }
     public IReadOnlyList<string> Variants { get; }
     public IReadOnlyList<string> Problems { get; }
-    public string Hint => "This archive contains several install options. Only one is installed; you can import the archive again for another.";
+    public string Hint => I18n.Text("This archive contains several install options. Only one is installed; you can import the archive again for another.");
     public Task<string?> Result => _tcs.Task;
 
     [ObservableProperty]
@@ -106,7 +106,7 @@ public sealed partial class ConfirmVm : OverlayVm
     public bool HasInfoLines => InfoLines.Count > 0;
 
     /// <summary>The second button can say what it does ("Keep both", "Not now").</summary>
-    public string CancelLabel { get; init; } = "Cancel";
+    public string CancelLabel { get; init; } = I18n.Text("Cancel");
 
     [RelayCommand] private void Confirm() => _tcs.TrySetResult(true);
     [RelayCommand] private void Cancel() => _tcs.TrySetResult(false);
@@ -128,7 +128,7 @@ public sealed partial class TextPromptVm : OverlayVm
     public override string Title => TitleText;
     public string Label { get; }
     public Task<string?> Result => _tcs.Task;
-    public string ConfirmLabel { get; init; } = "CREATE";
+    public string ConfirmLabel { get; init; } = I18n.Text("CREATE");
     public int MaxLength { get; init; } = 40;
     /// <summary>An empty answer is allowed (rename: back to the original name).</summary>
     public bool AllowEmpty { get; init; }
@@ -163,9 +163,9 @@ public sealed partial class ProfilePickerVm : OverlayVm
         Profiles = profiles.Select(p => new ProfileChoiceVm(p, p.Id == selectedId)).ToList();
     }
 
-    public override string Title => "ADD TO PROFILE";
+    public override string Title => I18n.Text("ADD TO PROFILE");
     public string What { get; }
-    public string Hint => $"{What} will be wanted in the checked profiles. The game changes only when you apply the profile.";
+    public string Hint => I18n.Format($"{What} will be wanted in the checked profiles. The game changes only when you apply the profile.");
     public IReadOnlyList<ProfileChoiceVm> Profiles { get; }
     public Task<IReadOnlyList<string>?> Result => _tcs.Task;
 

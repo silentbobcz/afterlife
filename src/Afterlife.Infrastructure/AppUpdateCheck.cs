@@ -46,7 +46,7 @@ public sealed class AppUpdateCheck(IAppReleaseSource source)
     public async Task<AppUpdateResult> CheckAsync(string currentVersion, CancellationToken ct = default)
     {
         var current = SemVersion.TryParse(currentVersion);
-        if (current is null) return Fail($"the version of this build ({currentVersion}) is not a release version");
+        if (current is null) return Fail(I18n.Format($"the version of this build ({currentVersion}) is not a release version"));
         try
         {
             var releases = await source.ListAsync(currentVersion, ct).ConfigureAwait(false);
@@ -55,8 +55,8 @@ public sealed class AppUpdateCheck(IAppReleaseSource source)
             return newest is null ? AppUpdateResult.Newest() : new AppUpdateResult(AppUpdateOutcome.Newer, newest.Value.Version.ToString(), newest.Value.Release.Url);
         }
         catch (AppUpdateException ex) { return Fail(ex.Message); }
-        catch (OperationCanceledException) { return Fail("the release list did not come in time"); }
-        catch (Exception ex) { return Fail("unexpected answer (" + ex.GetType().Name + ")"); }
+        catch (OperationCanceledException) { return Fail(I18n.Text("the release list did not come in time")); }
+        catch (Exception ex) { return Fail(I18n.Text("unexpected answer (") + ex.GetType().Name + ")"); }
     }
 
     /// <summary>The newest release newer than <paramref name="current"/>; tags that are no version are skipped.</summary>
@@ -125,16 +125,16 @@ public sealed class GitHubReleaseSource(HttpClient? client = null) : IAppRelease
         req.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         HttpResponseMessage resp;
         try { resp = await (client ?? Shared.Value).SendAsync(req, ct).ConfigureAwait(false); }
-        catch (HttpRequestException) { throw new AppUpdateException("no connection to GitHub"); }
-        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { throw new AppUpdateException("GitHub did not answer in time"); }
+        catch (HttpRequestException) { throw new AppUpdateException(I18n.Text("no connection to GitHub")); }
+        catch (TaskCanceledException) when (!ct.IsCancellationRequested) { throw new AppUpdateException(I18n.Text("GitHub did not answer in time")); }
         using (resp)
         {
             if (resp.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
-                throw new AppUpdateException("GitHub allows only a few checks an hour; try again later");
-            if (!resp.IsSuccessStatusCode) throw new AppUpdateException($"GitHub answered {(int)resp.StatusCode}");
+                throw new AppUpdateException(I18n.Text("GitHub allows only a few checks an hour; try again later"));
+            if (!resp.IsSuccessStatusCode) throw new AppUpdateException(I18n.Format($"GitHub answered {(int)resp.StatusCode}"));
             var body = await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             try { return Parse(body); }
-            catch (JsonException) { throw new AppUpdateException("GitHub sent an answer AFTERLIFE does not understand"); }
+            catch (JsonException) { throw new AppUpdateException(I18n.Text("GitHub sent an answer AFTERLIFE does not understand")); }
         }
     }
 
@@ -146,7 +146,7 @@ public sealed class GitHubReleaseSource(HttpClient? client = null) : IAppRelease
     public static IReadOnlyList<AppRelease> Parse(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        if (doc.RootElement.ValueKind != JsonValueKind.Array) throw new JsonException("not a list of releases");
+        if (doc.RootElement.ValueKind != JsonValueKind.Array) throw new JsonException(I18n.Text("not a list of releases"));
         var list = new List<AppRelease>();
         foreach (var e in doc.RootElement.EnumerateArray())
         {

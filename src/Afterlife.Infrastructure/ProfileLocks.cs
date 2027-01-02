@@ -13,7 +13,7 @@ public static class ProfileLocks
         return profile.LockedModIds.Distinct().Select(id =>
         {
             var entries = byMod[id].ToList();
-            if (entries.Count == 0) return new LockedVersion(id, id, "Missing");
+            if (entries.Count == 0) return new LockedVersion(id, id, I18n.Text("Missing"));
             var chosen = known[Choice(entries).PackageId];
             var active = entries.Where(e => e.Enabled).Select(e => known[e.PackageId].Version).ToList();
             return new LockedVersion(id, chosen.ModName, active.Count > 1 ? string.Join(", ", active) : chosen.Version);
@@ -43,7 +43,7 @@ public static class ProfileLocks
         var profile = c.SelectedProfile;
         if (profile.IsSystemModsOff || profile.Id != expected.Id || profile.Revision != expected.Revision ||
             profile.IsLocked(modId) != expected.IsLocked(modId) || c.PendingRecovery is not null)
-            throw new InvalidOperationException("The profile changed or needs recovery. Check the profile and try again.");
+            throw new InvalidOperationException(I18n.Text("The profile changed or needs recovery. Check the profile and try again."));
         if (profile.IsLocked(modId) == locked) return;
         var preserve = RestorePoints.KeepsOrder(c.Store, profile);
         if (locked)
@@ -51,11 +51,11 @@ public static class ProfileLocks
             var versions = c.Store.GetPackages().ToDictionary(p => p.PackageId);
             var listed = ProfileUpdates.Versions(profile, modId, versions);
             if (listed.Count(e => e.Enabled) > 1)
-                throw new InvalidOperationException("Switch off the other active versions before locking this mod.");
+                throw new InvalidOperationException(I18n.Text("Switch off the other active versions before locking this mod."));
             if (profile.IsRemoved(modId) || (listed.Count == 0
                 ? packageId is null || !versions.TryGetValue(packageId, out var pkg) || pkg.ModId != modId || pkg.LayerOfModId is not null
                 : packageId is not null && Choice(listed).PackageId != packageId))
-                throw new InvalidOperationException("Choose a version in this profile before locking it.");
+                throw new InvalidOperationException(I18n.Text("Choose a version in this profile before locking it."));
             // A library-only row has no entry yet. Pin the displayed package without switching it on.
             if (listed.Count == 0) profile = profile.WithEntry(packageId!, false);
             else profile = Remember(profile, listed);

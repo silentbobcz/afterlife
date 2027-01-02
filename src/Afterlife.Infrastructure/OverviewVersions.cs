@@ -31,18 +31,18 @@ public static partial class OverviewBuilder
         if (m.State is ModState.PendingAdd or ModState.PendingUpdate && all.Count(x => x.Wanted) == 1)
             return m with
             {
-                State = ModState.PendingUpdate, StateLabel = "↻ PENDING · APPLY", Tone = Tone.Info,
-                Explanation = $"The game still has {old}. APPLY CHANGES replaces it with {m.Package.Version}.",
+                State = ModState.PendingUpdate, StateLabel = I18n.Text("↻ PENDING · APPLY"), Tone = Tone.Info,
+                Explanation = I18n.Format($"The game still has {old}. APPLY CHANGES replaces it with {m.Package.Version}."),
             };
         if (m.State == ModState.Off && !all.Any(x => x.Wanted))
             return m with
             {
                 State = ModState.PendingRemoval, StateLabel = leaving.StateLabel, Tone = leaving.Tone,
-                Explanation = $"The game still has {old}. APPLY CHANGES takes it out of the game.",
+                Explanation = I18n.Format($"The game still has {old}. APPLY CHANGES takes it out of the game."),
             };
         // one of two versions that were on together was switched off: its row is gone, so this one says it
         if (m.Wanted && m.InGame)
-            return m with { Explanation = $"{m.Explanation} The game still has {old} too. APPLY CHANGES takes it out.".TrimStart() };
+            return m with { Explanation = I18n.Format($"{m.Explanation} The game still has {old} too. APPLY CHANGES takes it out.").TrimStart() };
         return m;
     }
 
@@ -51,14 +51,14 @@ public static partial class OverviewBuilder
     {
         m = m with { Update = null };
         if (m.State == ModState.PendingRemoval)
-            return m with { Explanation = $"Removed from {selected.Name}. APPLY CHANGES takes it out of the game." };
+            return m with { Explanation = I18n.Format($"Removed from {selected.Name}. APPLY CHANGES takes it out of the game.") };
         if (m.State != ModState.Off) return m;
         var others = profiles.Where(p => !p.IsSystemModsOff && p.Id != selected.Id && all.Any(x => ProfileUpdates.Uses(p, x.Package.PackageId, packages)))
             .Select(p => p.Name).Order(StringComparer.CurrentCultureIgnoreCase).ToList();
         return m with
         {
-            StateLabel = "– NOT IN THIS PROFILE",
-            Explanation = $"Removed from {selected.Name}. It is still in the library{(others.Count == 0 ? "" : $" and in {string.Join(", ", others)}")}.",
+            StateLabel = I18n.Text("– NOT IN THIS PROFILE"),
+            Explanation = I18n.Format($"Removed from {selected.Name}. It is still in the library{(others.Count == 0 ? "" : I18n.Format($" and in {string.Join(", ", others)}"))}."),
         };
     }
 

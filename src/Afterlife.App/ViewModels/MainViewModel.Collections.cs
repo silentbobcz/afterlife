@@ -17,31 +17,31 @@ public sealed partial class MainViewModel
     [RelayCommand]
     private Task AddCollection() => RunUiAsync(async () =>
     {
-        if (LockedOffline("Collections")) return;
-        var text = await AskAsync(new TextPromptVm("ADD COLLECTION", "Link to a Cyberpunk 2077 collection on nexusmods.com", ""));
+        if (LockedOffline(I18n.Text("Collections"))) return;
+        var text = await AskAsync(new TextPromptVm(I18n.Text("ADD COLLECTION"), I18n.Text("Link to a Cyberpunk 2077 collection on nexusmods.com"), ""));
         if (text is null) return;
-        if (!CollectionLink.TryParse(text, out var link)) { Say("This is not a link to a Nexus Mods collection.", Tone.Block); return; }
+        if (!CollectionLink.TryParse(text, out var link)) { Say(I18n.Text("This is not a link to a Nexus Mods collection."), Tone.Block); return; }
         await OpenCollectionAsync(link);
     });
 
     /// <summary>From the ADD COLLECTION button or an nxm://…/collections/… link.</summary>
     internal async Task OpenCollectionAsync(CollectionLink link)
     {
-        if (LockedOffline("Collections")) return;
-        if (!link.Game.Equals(NxmLink.Cyberpunk, StringComparison.OrdinalIgnoreCase)) { Say($"This collection is for {link.Game}, not Cyberpunk 2077.", Tone.Block); return; }
+        if (LockedOffline(I18n.Text("Collections"))) return;
+        if (!link.Game.Equals(NxmLink.Cyberpunk, StringComparison.OrdinalIgnoreCase)) { Say(I18n.Format($"This collection is for {link.Game}, not Cyberpunk 2077."), Tone.Block); return; }
         var key = NexusKeyStore.Load();
-        if (key is null) { AskForNexusKey("Collections come from Nexus Mods: add your personal API key in Settings first."); return; }
+        if (key is null) { AskForNexusKey(I18n.Text("Collections come from Nexus Mods: add your personal API key in Settings first.")); return; }
         if (_overview is null) return;
         var existing = await _host.RunAsync(c => c.Collections().FirstOrDefault(r => r.Slug == link.Slug));
         if (existing is not null) { ManageCollection(CollectionChapterPrefix + existing.Name); return; }
 
-        Say("Reading the collection from Nexus Mods…", Tone.Info);
+        Say(I18n.Text("Reading the collection from Nexus Mods…"), Tone.Info);
         var rev = await FetchRevisionAsync(link, key);
         if (rev is null) return;
         var packages = _overview.Mods.Select(m => m.Package).ToList();
         var states = CollectionLogic.States(rev, packages);
         var preview = new CollectionPreviewVm(rev, states, GameVersion, _nexusAccount is { IsPremium: true });
-        if (!await AskAsync(preview, v => ((CollectionPreviewVm)v).Result)) { Say("Collection not added.", Tone.Neutral); return; }
+        if (!await AskAsync(preview, v => ((CollectionPreviewVm)v).Result)) { Say(I18n.Text("Collection not added."), Tone.Neutral); return; }
 
         // target profile
         string profileId;
@@ -83,7 +83,7 @@ public sealed partial class MainViewModel
         try { rev = await client.CollectionRevisionAsync(link); }
         catch (Exception ex) when (ex is NexusException or System.Net.Http.HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
         {
-            Say("Nexus Mods: " + ex.Message, Tone.Block);
+            Say(I18n.Text("Nexus Mods: ") + ex.Message, Tone.Block);
             return null;
         }
         // the bundle (collection.json) has the installer choices and load rules; best effort
@@ -139,9 +139,9 @@ public sealed partial class MainViewModel
         foreach (var i in wanted)
         {
             var vm = known.TryGetValue(i.Key, out var old) ? old : new CollectionProgressItemVm(i.Key, i.Name);
-            if (r.PackageOf.ContainsKey(i.Key)) { vm.Status = "in library"; vm.Tone = Tone.Ok; }
-            else if (i.Source != CollectionSource.Nexus) { vm.Status = "add by hand"; vm.Tone = Tone.Warn; }
-            else if (vm.Tone != Tone.Block) { vm.Status = "waiting"; vm.Tone = Tone.Neutral; }
+            if (r.PackageOf.ContainsKey(i.Key)) { vm.Status = I18n.Text("in library"); vm.Tone = Tone.Ok; }
+            else if (i.Source != CollectionSource.Nexus) { vm.Status = I18n.Text("add by hand"); vm.Tone = Tone.Warn; }
+            else if (vm.Tone != Tone.Block) { vm.Status = I18n.Text("waiting"); vm.Tone = Tone.Neutral; }
             p.Items.Add(vm);
         }
         return p;
@@ -152,8 +152,8 @@ public sealed partial class MainViewModel
         if (_collectionProgress is not { } p) return;
         p.PauseRequested = true;
         // free account: stop opening further pages; a page already open may still hand its file over
-        if (_nexusAccount is not { IsPremium: true }) { p.IsPaused = true; p.IsRunning = false; p.StatusText = "Paused. Resume opens the next page."; }
-        else p.StatusText = "Pausing after the file in progress…";
+        if (_nexusAccount is not { IsPremium: true }) { p.IsPaused = true; p.IsRunning = false; p.StatusText = I18n.Text("Paused. Resume opens the next page."); }
+        else p.StatusText = I18n.Text("Pausing after the file in progress…");
     }
 
     private Task ResumeCollectionAsync(string slug)
@@ -163,7 +163,7 @@ public sealed partial class MainViewModel
             p.PauseRequested = false;
             p.IsPaused = false;
             p.Failed = 0;
-            foreach (var row in p.Items.Where(x => x.Tone == Tone.Block)) { row.Status = "waiting"; row.Tone = Tone.Neutral; }
+            foreach (var row in p.Items.Where(x => x.Tone == Tone.Block)) { row.Status = I18n.Text("waiting"); row.Tone = Tone.Neutral; }
         }
         return ContinueCollectionAsync(slug);
     }
@@ -198,7 +198,7 @@ public sealed partial class MainViewModel
             progress.IsRunning = false;
             if (!await _host.RunAsync(c => CollectionRevision.Complete(c, slug)))
             {
-                progress.StatusText = "Unresolved files. The previous revision is still active. Add missing files and check for the revision again.";
+                progress.StatusText = I18n.Text("Unresolved files. The previous revision is still active. Add missing files and check for the revision again.");
                 Say(progress.StatusText, Tone.Warn);
                 return;
             }
@@ -208,15 +208,15 @@ public sealed partial class MainViewModel
             progress.IsPaused = false;
             progress.Current = null;
             progress.CurrentPercent = 0;
-            progress.StatusText = outside == 0 ? "Complete. Apply to put the collection in the game."
-                : $"Everything from Nexus is in. {Plural.Of(outside, "item")} outside Nexus {Plural.Word(outside, "needs", "need")} adding by hand.";
-            Say(outside == 0 ? $"Collection {r.Name} is complete in the library. Apply to put it in the game."
-                : $"Collection {r.Name}: everything from Nexus is in. {Plural.Of(outside, "item")} outside Nexus {Plural.Word(outside, "needs", "need")} adding by hand (see the collection).", outside == 0 ? Tone.Ok : Tone.Warn);
+            progress.StatusText = outside == 0 ? I18n.Text("Complete. Apply to put the collection in the game.")
+                : I18n.Format($"All items from Nexus have been added. Add the remaining items manually: {Plural.Of(outside, "item")}.");
+            Say(outside == 0 ? I18n.Format($"Collection {r.Name} is complete in the library. Apply to put it in the game.")
+                : I18n.Format($"Collection {r.Name}: all items from Nexus have been added. Add the remaining items manually: {Plural.Of(outside, "item")}. See the collection for details."), outside == 0 ? Tone.Ok : Tone.Warn);
             _collectionDownloading = null;
             _collectionWaiting = null;
             return;
         }
-        if (LockedOffline("Downloading a collection")) return;
+        if (LockedOffline(I18n.Text("Downloading a collection"))) return;
         var key = NexusKeyStore.Load();
         if (key is null) { OpenSettings(); return; }
         progress.PauseRequested = false;
@@ -229,12 +229,12 @@ public sealed partial class MainViewModel
             {
                 if (progress.PauseRequested) break;
                 n++;
-                PhaseTitle = $"COLLECTION · {n}/{missing.Count}";
+                PhaseTitle = I18n.Format($"COLLECTION · {n}/{missing.Count}");
                 var row = progress.Item(item.Key);
-                if (row is not null) { row.Status = "downloading"; row.Tone = Tone.Info; }
+                if (row is not null) { row.Status = I18n.Text("downloading"); row.Tone = Tone.Info; }
                 progress.Current = item.Name;
                 progress.CurrentPercent = 0;
-                progress.StatusText = $"Downloading {item.Name}…";
+                progress.StatusText = I18n.Format($"Downloading {item.Name}…");
                 var link = new NxmLink(NxmLink.Cyberpunk, item.ModId!, item.FileId!, null, null);
                 var file = RetryFile(slug, item);
                 if (file is null)
@@ -242,13 +242,13 @@ public sealed partial class MainViewModel
                     var got = await DownloadNexusFileAsync(link, key, pct => progress.CurrentPercent = pct);
                     if (got is null)
                     {
-                        if (row is not null) { row.Status = "failed"; row.Tone = Tone.Block; }
+                        if (row is not null) { row.Status = I18n.Text("failed"); row.Tone = Tone.Block; }
                         progress.Failed++;
                         continue;
                     }
                     file = got.Value.Dest;
                 }
-                if (row is not null) { row.Status = "installing"; row.Tone = Tone.Info; }
+                if (row is not null) { row.Status = I18n.Text("installing"); row.Tone = Tone.Info; }
                 progress.CurrentPercent = 100;
                 if (!await ImportCollectionItemAsync(slug, item, file))
                 {
@@ -265,8 +265,8 @@ public sealed partial class MainViewModel
                 progress.IsRunning = false;
                 progress.IsPaused = true;
                 progress.Current = null;
-                progress.StatusText = "Paused. Resume goes on with the next mod; the ones already downloaded stay.";
-                Say($"Collection {r.Name}: download paused ({progress.Done}/{progress.Total}).", Tone.Warn);
+                progress.StatusText = I18n.Text("Paused. Resume goes on with the next mod; the ones already downloaded stay.");
+                Say(I18n.Format($"Collection {r.Name}: download paused ({progress.Done}/{progress.Total})."), Tone.Warn);
                 return;
             }
             if (progress.Failed > 0)
@@ -274,8 +274,8 @@ public sealed partial class MainViewModel
                 // no endless retry: stop, Resume tries the failed ones again
                 progress.IsRunning = false;
                 progress.Current = null;
-                progress.StatusText = $"{Plural.Of(progress.Failed, "mod")} could not be downloaded. Resume tries them again.";
-                Say($"Collection {r.Name}: {Plural.Of(progress.Failed, "mod")} could not be downloaded. Open the collection and press Resume to try again.", Tone.Warn);
+                progress.StatusText = I18n.Format($"{Plural.Of(progress.Failed, "mod")} could not be downloaded. Resume tries them again.");
+                Say(I18n.Format($"Collection {r.Name}: {Plural.Of(progress.Failed, "mod")} could not be downloaded. Open the collection and press Resume to try again."), Tone.Warn);
                 return;
             }
             await ContinueCollectionAsync(slug);
@@ -289,7 +289,7 @@ public sealed partial class MainViewModel
             var item = waitingFor.FirstOrDefault(i => i.FileId == link.FileId && i.ModId == link.ModId);
             if (item is null) return false;
             waitingFor.Remove(item);
-            if (progress.Item(item.Key) is { } row) { row.Status = "installing"; row.Tone = Tone.Info; }
+            if (progress.Item(item.Key) is { } row) { row.Status = I18n.Text("installing"); row.Tone = Tone.Info; }
             _ = RunUiAsync(() => TakeCollectionDownloadAsync(slug, item, dest));
             return true;
         };
@@ -300,7 +300,7 @@ public sealed partial class MainViewModel
             return;
         }
         OpenFilePage(progress, first.Key, first.Name, first.PageUrl!);
-        Say($"Collection {r.Name}: click Mod Manager Download on the page ({r.Wanted.Count() - missing.Count + 1}/{r.Wanted.Count()}: {first.Name}). AFTERLIFE opens the next one by itself.", Tone.Info);
+        Say(I18n.Format($"Collection {r.Name}: click Mod Manager Download on the page ({r.Wanted.Count() - missing.Count + 1}/{r.Wanted.Count()}: {first.Name}). AFTERLIFE opens the next one by itself."), Tone.Info);
     });
 
     private async Task TakeCollectionDownloadAsync(string slug, CollectionItem item, string dest)
@@ -329,9 +329,9 @@ public sealed partial class MainViewModel
             var staged = CollectionRevision.Pending(c.Store, slug);
             var r = staged ?? CollectionStore.Load(c.Store, slug);
             if (r is null || !r.Wanted.Any(i => i.Key == item.Key))
-                throw new InvalidOperationException("The collection changed during the download.");
+                throw new InvalidOperationException(I18n.Text("The collection changed during the download."));
             if (warn && staged is not null)
-                throw new InvalidOperationException("The new archive differs from the curator's copy. The previous revision remains active.");
+                throw new InvalidOperationException(I18n.Text("The new archive differs from the curator's copy. The previous revision remains active."));
             var map = new Dictionary<string, string>(r.PackageOf) { [item.Key] = p.PackageId };
             var rev = order.Count > 0 ? r.Revision with { ArchiveOrder = order } : r.Revision;
             var next = r with { PackageOf = map, Revision = rev };
@@ -342,7 +342,7 @@ public sealed partial class MainViewModel
                 if (r.ProfileId is { } pid) CollectionSwitch.SwitchOn(c, pid, [p.PackageId]);
             }
         });
-        if (warn) Say($"{item.Name}: the downloaded file differs from the one the curator used (checksum). It was added anyway.", Tone.Warn);
+        if (warn) Say(I18n.Format($"{item.Name}: the downloaded file differs from the one the curator used (checksum). It was added anyway."), Tone.Warn);
         await RefreshAsync();
     }
 
@@ -362,14 +362,14 @@ public sealed partial class MainViewModel
         });
         if (Overlay is ManageCollectionVm) Overlay = null;
         await RefreshAsync();
-        if (reset) Say("Load order set back to the collection's.", Tone.Ok);
+        if (reset) Say(I18n.Text("Load order set back to the collection's."), Tone.Ok);
     });
 
     public Task SetCollectionLockAsync(string slug, bool locked) => RunUiAsync(async () =>
     {
-        if (!locked && !await AskAsync(new ConfirmVm("UNLOCK LOAD ORDER?",
-                "The curator tested this order. If you drag its mods, crashes or missing items can be your change, not the collection's. You can go back with Reset to collection order.",
-                "UNLOCK"))) return;
+        if (!locked && !await AskAsync(new ConfirmVm(I18n.Text("UNLOCK LOAD ORDER?"),
+                I18n.Text("The curator tested this order. If you drag its mods, crashes or missing items can be your change, not the collection's. You can go back with Reset to collection order."),
+                I18n.Text("UNLOCK")))) return;
         await _host.RunAsync(c =>
         {
             if (CollectionStore.Load(c.Store, slug) is { } r) CollectionStore.Save(c.Store, r with { OrderLocked = locked });
@@ -402,14 +402,14 @@ public sealed partial class MainViewModel
         var r = all.FirstOrDefault(x => x.Slug == slug);
         if (r is null) return;
         var (remove, keep) = CollectionLogic.RemovalPlan(r, all, _overview);
-        var lines = remove.Select(x => $"− {x.Name}").Concat(keep.Select(x => $"= {x.Name}   · stays: {x.KeptBecause}")).ToList();
+        var lines = remove.Select(x => $"− {x.Name}").Concat(keep.Select(x => I18n.Format($"= {x.Name}   · stays: {x.KeptBecause}"))).ToList();
         var leaving = remove.Select(x => x.PackageId).ToHashSet();
         lines.InsertRange(0, FileReview.RemovalAdvice(_overview.Mods.Where(m => leaving.Contains(m.Package.PackageId))));
-        var vm = new ConfirmVm($"REMOVE COLLECTION {r.Name.ToUpperInvariant()}?",
-            $"{Plural.Of(remove.Count, "mod")} only this collection uses {Plural.Word(remove.Count, "leaves", "leave")} the game and the library (their downloaded archives stay, so Import again works). "
-            + $"{Plural.Of(keep.Count, "mod")} {Plural.Word(keep.Count, "stays", "stay")} because something else needs them."
-            + (r.ProfileId is null ? "" : " The profile of the collection stays; you can switch away from it."),
-            "REMOVE", danger: true, lines, "Keep all mods, remove only the collection (its chapter and labels)", false, "WHAT HAPPENS");
+        var vm = new ConfirmVm(I18n.Format($"REMOVE COLLECTION {r.Name.ToUpperInvariant()}?"),
+            I18n.Format($"{Plural.Of(remove.Count, "mod")} only this collection uses {Plural.Word(remove.Count, "leaves", "leave")} the game and the library (their downloaded archives stay, so Import again works). ")
+            + I18n.Format($"{Plural.Of(keep.Count, "mod")} {Plural.Word(keep.Count, "stays", "stay")} because something else needs them.")
+            + (r.ProfileId is null ? "" : I18n.Text(" The profile of the collection stays; you can switch away from it.")),
+            I18n.Text("REMOVE"), danger: true, lines, I18n.Text("Keep all mods, remove only the collection (its chapter and labels)"), false, I18n.Text("WHAT HAPPENS"));
         if (!await AskAsync(vm)) return;
         Overlay = null;
         var report = new List<string>();
@@ -419,7 +419,7 @@ public sealed partial class MainViewModel
             {
                 var latest = c.Collections();
                 var current = latest.SingleOrDefault(x => x.Slug == slug);
-                const string changed = "Collection or profile usage changed. Open Remove again to review the new list.";
+                string changed = I18n.Text("Collection or profile usage changed. Open Remove again to review the new list.");
                 if (current is null || current.Revision.Revision != r.Revision.Revision)
                     throw new InvalidOperationException(changed);
                 var confirmed = remove.Select(x => x.PackageId).ToHashSet();
@@ -428,22 +428,22 @@ public sealed partial class MainViewModel
                     throw new InvalidOperationException(changed);
                 return c.DeleteEverywhere(confirmed);
             });
-            report.AddRange(outcome.Deleted.Select(d => "  · removed " + d));
-            report.AddRange(outcome.Kept.Select(k => $"  · kept {k.Name}: {k.Reason}"));
+            report.AddRange(outcome.Deleted.Select(d => I18n.Text("  · removed ") + d));
+            report.AddRange(outcome.Kept.Select(k => I18n.Format($"  · kept {k.Name}: {k.Reason}")));
         }
         await _host.RunAsync(c => CollectionStore.Delete(c.Store, slug));
         if (_collectionDownloading == slug) { _collectionDownloading = null; _collectionWaiting = null; }
         if (_collectionProgress?.Slug == slug) _collectionProgress = null;
         foreach (var key in _retryFiles.Keys.Where(k => k.Slug == slug).ToList()) _retryFiles.Remove(key);
         await RefreshAsync();
-        SayLines([$"Collection {r.Name} removed."], Tone.Ok);
-        if (report.Count > 0) SayLines([$"Collection {r.Name} removed:", .. report], Tone.Ok);
+        SayLines([I18n.Format($"Collection {r.Name} removed.")], Tone.Ok);
+        if (report.Count > 0) SayLines([I18n.Format($"Collection {r.Name} removed:"), .. report], Tone.Ok);
     });
 
     /// <summary>New revision: added / updated / removed, then the same download and removal rules (4.7).</summary>
     public Task UpdateCollectionAsync(string slug) => RunUiAsync(async () =>
     {
-        if (LockedOffline("Updating a collection")) return;
+        if (LockedOffline(I18n.Text("Updating a collection"))) return;
         var key = NexusKeyStore.Load();
         if (key is null || _overview is null) { OpenSettings(); return; }
         var all = await _host.RunAsync(c => c.Collections());
@@ -451,20 +451,20 @@ public sealed partial class MainViewModel
         if (r is null) return;
         var rev = await FetchRevisionAsync(new CollectionLink(NxmLink.Cyberpunk, slug, null), key);
         if (rev is null) return;
-        if (rev.Revision <= r.Revision.Revision) { Say($"Collection {r.Name} is on the newest revision ({r.Revision.Revision}).", Tone.Ok); return; }
+        if (rev.Revision <= r.Revision.Revision) { Say(I18n.Format($"Collection {r.Name} is on the newest revision ({r.Revision.Revision})."), Tone.Ok); return; }
         var diff = CollectionLogic.Diff(r.Revision, rev);
         var lines = diff.Added.Select(i => $"+ {i.Name} {i.Version}")
             .Concat(diff.Updated.Select(u => $"~ {u.New.Name} {u.Old.Version} → {u.New.Version}"))
             .Concat(diff.Removed.Select(i => $"− {i.Name}")).ToList();
-        if (!await AskAsync(new ConfirmVm($"UPDATE TO REVISION {rev.Revision}?",
-                $"{diff.Added.Count} added · {diff.Updated.Count} updated · {diff.Removed.Count} removed · {diff.Unchanged} unchanged. Old files stay in the library. Your profile changes only after the new revision is complete.",
-                "UPDATE", lines: lines, linesTitle: "CHANGES"))) return;
+        if (!await AskAsync(new ConfirmVm(I18n.Format($"UPDATE TO REVISION {rev.Revision}?"),
+                I18n.Format($"{diff.Added.Count} added · {diff.Updated.Count} updated · {diff.Removed.Count} removed · {diff.Unchanged} unchanged. Old files stay in the library. Your profile changes only after the new revision is complete."),
+                I18n.Text("UPDATE"), lines: lines, linesTitle: I18n.Text("CHANGES")))) return;
         Overlay = null;
         await _host.RunAsync(c =>
         {
             var latest = CollectionStore.Load(c.Store, slug);
             if (latest is null || latest.Revision.Revision != r.Revision.Revision)
-                throw new InvalidOperationException("The collection changed. Check for the revision again.");
+                throw new InvalidOperationException(I18n.Text("The collection changed. Check for the revision again."));
             CollectionRevision.Stage(c, latest, rev);
         });
         _collectionProgress = null;

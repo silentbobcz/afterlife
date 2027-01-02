@@ -179,8 +179,8 @@ public sealed class ScanService
         var detected = UnmanagedGrouping.WithBlockers(groups, blockers,
             raw.Same.ToDictionary(k => k.Key, k => (IReadOnlyList<string>)k.Value, StringComparer.OrdinalIgnoreCase), hidden);
         if (raw.Unsupported.Count > 0)
-            detected = [.. detected, new DetectedMod("unsupported-paths", "Unsupported paths", DetectedKind.Other,
-                raw.Unsupported, false, $"Skipped and left untouched. Check the names and the {GamePath.MaxLength}-character limit relative to the game folder.")];
+            detected = [.. detected, new DetectedMod("unsupported-paths", I18n.Text("Unsupported paths"), DetectedKind.Other,
+                raw.Unsupported, false, I18n.Format($"Skipped and left untouched. Check the names and the {GamePath.MaxLength}-character limit relative to the game folder."))];
         return new ScanResult(raw.Unmanaged.Where(u => listed.Contains(u.Path)).ToList(), raw.External, raw.Archives)
         {
             ExternalVersions = raw.Versions,
@@ -293,7 +293,7 @@ public sealed class ScanService
                 .Where(gp => !ledger.ContainsKey(gp.Key) && _fs.FileExists(gp.ToOsPath(GameRoot))).ToList();
             if (files.Count == 0) continue;
             var name = names.TryGetValue(group.Key, out var n) ? n : group.Key;
-            try { results.Add(Removed.Remove(GameRoot, files, $"Leftovers of {name}")); }
+            try { results.Add(Removed.Remove(GameRoot, files, I18n.Format($"Leftovers of {name}"))); }
             catch (IOException) { } // a log still open: it stays and shows in Scan manual mods
         }
         return results;
@@ -308,7 +308,7 @@ public sealed class ScanService
     /// <summary>Files in the game at this package's paths that AFTERLIFE did not write.</summary>
     public IReadOnlyList<string> ForeignFilesOf(string packageId)
     {
-        var pkg = Store.GetPackage(packageId) ?? throw new InvalidOperationException($"unknown package {packageId}");
+        var pkg = Store.GetPackage(packageId) ?? throw new InvalidOperationException(I18n.Format($"unknown package {packageId}"));
         var ledger = Store.GetLedger();
         return pkg.Files.Select(f => GamePath.Parse(f.Target))
             .Where(g => !ledger.ContainsKey(g.Key) && _fs.FileExists(g.ToOsPath(GameRoot)))
@@ -321,12 +321,12 @@ public sealed class ScanService
     /// </summary>
     public RemovalResult MoveAsideFor(string packageId)
     {
-        var pkg = Store.GetPackage(packageId) ?? throw new InvalidOperationException($"unknown package {packageId}");
+        var pkg = Store.GetPackage(packageId) ?? throw new InvalidOperationException(I18n.Format($"unknown package {packageId}"));
         var files = ForeignFilesOf(packageId);
         if (files.Count == 0) return new RemovalResult(null, 0, []);
         var prot = files.Where(IsProtectedGameFile).ToList();
-        if (prot.Count > 0) throw new InvalidOperationException($"{prot[0]} is a base game file; AFTERLIFE does not move it");
-        return RemoveUnmanaged(files, $"Replaced by {pkg.ModName}");
+        if (prot.Count > 0) throw new InvalidOperationException(I18n.Format($"{prot[0]} is a base game file; AFTERLIFE does not move it"));
+        return RemoveUnmanaged(files, I18n.Format($"Replaced by {pkg.ModName}"));
     }
 
     /// <summary>Signature file → loose files that belong to the same core mod (only collected when the signature exists).</summary>
@@ -362,11 +362,11 @@ public sealed class ScanService
         foreach (var raw in paths)
         {
             var gp = GamePath.Parse(raw);
-            if (ledger.ContainsKey(gp.Key)) throw new InvalidOperationException($"{gp.Value} is managed by AFTERLIFE; switch the mod off instead");
-            if (IsProtectedGameFile(gp.Value)) throw new InvalidOperationException($"{gp.Value} is a base game file; AFTERLIFE does not move it");
+            if (ledger.ContainsKey(gp.Key)) throw new InvalidOperationException(I18n.Format($"{gp.Value} is managed by AFTERLIFE; switch the mod off instead"));
+            if (IsProtectedGameFile(gp.Value)) throw new InvalidOperationException(I18n.Format($"{gp.Value} is a base game file; AFTERLIFE does not move it"));
             // in a mod folder, or found by the scan (loose core-mod files, files in the way of a library mod)
             if (!found.Contains(gp.Key) && !ScannedFolders.Any(f => gp.Value.StartsWith(f + "/", StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException($"{gp.Value} is outside the mod folders and was not found by the scan");
+                throw new InvalidOperationException(I18n.Format($"{gp.Value} is outside the mod folders and was not found by the scan"));
             list.Add(gp);
         }
         var r = Removed.Remove(GameRoot, list, label);
@@ -409,7 +409,7 @@ public sealed class ScanService
                 list.Add(gp);
             }
         if (list.Count == 0) return null;
-        var r = Removed.Remove(GameRoot, list, $"Leftovers of {Capabilities.DisplayName(capability)}");
+        var r = Removed.Remove(GameRoot, list, I18n.Format($"Leftovers of {Capabilities.DisplayName(capability)}"));
         ActivityLog.Write("removed", $"leftovers of {Capabilities.DisplayName(capability)}: moved {Plural.Of(r.Moved, "file")} aside (batch {r.BatchId ?? "-"})\n" + string.Join("\n", list.Select(g => g.Value)));
         Scan();
         return r;

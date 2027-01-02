@@ -82,7 +82,7 @@ public sealed class AfterlifeStore : IDisposable
         var v = GetMeta("schema.version");
         if (v is null) SetMeta("schema.version", SchemaVersion.ToString());
         else if (int.Parse(v) > SchemaVersion)
-            throw new InvalidOperationException($"Library was created by a newer AFTERLIFE (schema {v}); refusing to write.");
+            throw new InvalidOperationException(I18n.Format($"Library was created by a newer AFTERLIFE (schema {v}); refusing to write."));
     }
 
     // ---------- plumbing ----------

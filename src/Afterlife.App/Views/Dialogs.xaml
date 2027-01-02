@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:loc="clr-namespace:Afterlife.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:Afterlife.App.Controls"
                     xmlns:vm="clr-namespace:Afterlife.App.ViewModels"
                     xmlns:fx="clr-namespace:Afterlife.App.Controls">
@@ -11,25 +11,25 @@
     <!-- ===== Overlay templates ===== -->
     <DataTemplate DataType="{x:Type vm:FirstRunVm}">
         <StackPanel Width="620">
-            <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource T2}" Text="AFTERLIFE keeps every mod in its own library and puts only verified files into the game. Files already in the game are scanned and left untouched." />
-            <TextBlock Margin="0,18,0,6" Style="{StaticResource MonoLabel}" Text="GAME FOLDER" />
+            <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource T2}" Text="{loc:Tr t4b2bdf8b48}" />
+            <TextBlock Margin="0,18,0,6" Style="{StaticResource MonoLabel}" Text="{loc:Tr t6adee69016}" />
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding GameFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Game folder" />
-                <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource AccentButton}" Command="{Binding BrowseGameCommand}" Content="BROWSE" />
+                <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding GameFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Tr t5ba13e9bd4}" />
+                <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource AccentButton}" Command="{Binding BrowseGameCommand}" Content="{loc:Tr t8e72c347ad}" />
             </Grid>
             <TextBlock Margin="0,6,0,0" Style="{StaticResource Body}" FontSize="12" Text="{Binding GameStatus}" Foreground="{Binding GameTone, Converter={StaticResource ToneBrush}}" />
-            <TextBlock Margin="0,16,0,6" Style="{StaticResource MonoLabel}" Text="LIBRARY FOLDER" />
+            <TextBlock Margin="0,16,0,6" Style="{StaticResource MonoLabel}" Text="{loc:Tr tcd80424680}" />
             <Grid>
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding LibraryFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Library folder" />
-                <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource AccentButton}" Command="{Binding BrowseLibraryCommand}" Content="BROWSE" />
+                <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding LibraryFolder, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Tr t955629b315}" />
+                <Button Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource AccentButton}" Command="{Binding BrowseLibraryCommand}" Content="{loc:Tr t8e72c347ad}" />
             </Grid>
             <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{Binding LibraryNote}" TextWrapping="Wrap" />
             <!-- Nexus key right away (optional); AFTERLIFE Offline has none -->
@@ -37,10 +37,10 @@
                        Visibility="{Binding IsOffline, Converter={StaticResource BoolToVis}}" />
             <StackPanel Visibility="{Binding IsOnline, Converter={StaticResource BoolToVis}}">
             <Grid Margin="0,16,0,6">
-                <TextBlock Style="{StaticResource MonoLabel}" Text="NEXUS MODS API KEY · OPTIONAL" />
-                <Button HorizontalAlignment="Right" Style="{StaticResource LinkButton}" FontSize="11.5" Command="{Binding OpenKeyPageCommand}" Content="Get my key ↗" />
+                <TextBlock Style="{StaticResource MonoLabel}" Text="{loc:Tr t3f2d11314d}" />
+                <Button HorizontalAlignment="Right" Style="{StaticResource LinkButton}" FontSize="11.5" Command="{Binding OpenKeyPageCommand}" Content="{loc:Tr tc084319c2c}" />
             </Grid>
-            <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding NexusKey, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="Nexus Mods API key" />
+            <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding NexusKey, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource MonoFont}" AutomationProperties.Name="{loc:Tr tbab15a0d0c}" />
             <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{Binding NexusHint}" TextWrapping="Wrap" />
             </StackPanel>
             <Border Margin="0,14,0,0" Padding="12,9" BorderBrush="{StaticResource O}" BorderThickness="1" Background="{StaticResource OTint}"
@@ -48,8 +48,8 @@
                 <TextBlock Style="{StaticResource Body}" FontSize="12.5" Text="{Binding Warning}" />
             </Border>
             <Button Margin="0,22,0,0" HorizontalAlignment="Left" MinWidth="220" MinHeight="40" Style="{StaticResource PrimaryButton}"
-                    Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" FontSize="15" Content="START AFTERLIFE" />
-            <TextBlock Margin="0,18,0,0" Style="{StaticResource Meta}" FontSize="11" Text="This is an unofficial fan work and is not approved/endorsed by CD PROJEKT RED." />
+                    Command="{Binding StartCommand}" IsEnabled="{Binding CanStart}" FontSize="15" Content="{loc:Tr t244dc74dec}" />
+            <TextBlock Margin="0,18,0,0" Style="{StaticResource Meta}" FontSize="11" Text="{loc:Tr t5da8860ecc}" />
         </StackPanel>
     </DataTemplate>
 
@@ -58,7 +58,7 @@
             <TextBlock Style="{StaticResource Mono}" Text="{Binding FileName}" />
             <TextBlock Margin="0,8,0,12" Style="{StaticResource Body}" Foreground="{StaticResource T2}" Text="{Binding Hint}" />
             <ListBox Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource CardItem}" MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource GrowWithWindow}, ConverterParameter=320}"
-                     ItemsSource="{Binding Variants}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Variants">
+                     ItemsSource="{Binding Variants}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{loc:Tr t63d2643b05}">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <TextBlock Style="{StaticResource Body}" FontSize="14" Text="{Binding}" />
@@ -66,8 +66,8 @@
                 </ListBox.ItemTemplate>
             </ListBox>
             <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="INSTALL THIS VARIANT" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="{loc:Tr t19766ed6cc}" Margin="0,0,18,0" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{loc:Tr tb4ae4ff117}" />
             </StackPanel>
         </StackPanel>
     </DataTemplate>
@@ -145,7 +145,7 @@
             <TextBlock Margin="0,0,0,6" Style="{StaticResource MonoLabel}" Text="{Binding Label}" />
             <TextBox Style="{StaticResource DarkTextBox}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{Binding Label}" />
             <StackPanel Margin="0,18,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" IsCancel="True" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="{loc:Tr t19766ed6cc}" Margin="0,0,18,0" IsCancel="True" />
                 <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{Binding ConfirmLabel}" IsDefault="True" />
             </StackPanel>
         </StackPanel>
@@ -155,8 +155,8 @@
         <StackPanel Width="640">
             <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource T2}" Text="{Binding Hint}" TextWrapping="Wrap" />
             <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding KeepAllCommand}" Content="Keep all" Margin="0,0,16,0" />
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding DiscardAllCommand}" Content="Discard all" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding KeepAllCommand}" Content="{loc:Tr t9b80a7419e}" Margin="0,0,16,0" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding DiscardAllCommand}" Content="{loc:Tr t5f30ee8710}" />
             </StackPanel>
             <ItemsControl Margin="0,10,0,0" ItemsSource="{Binding Groups}" MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource GrowWithWindow}, ConverterParameter=340}">
                 <ItemsControl.Template>
@@ -176,16 +176,16 @@
                                     <TextBlock Style="{StaticResource Body}" FontWeight="SemiBold" Text="{Binding Mod}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Margin="0,2,0,0" Style="{StaticResource Mono}" Foreground="{StaticResource T2}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" ToolTip="{Binding AllFiles}" />
                                 </StackPanel>
-                                <CheckBox Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource PlainCheck}" IsChecked="{Binding Keep}" Content="Keep my edits" />
+                                <CheckBox Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Style="{StaticResource PlainCheck}" IsChecked="{Binding Keep}" Content="{loc:Tr td575ed29ba}" />
                             </Grid>
                         </Border>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="Unchecked mods: their changed files are discarded." />
+            <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{loc:Tr t00bff0c5ca}" />
             <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="CONTINUE" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="{loc:Tr t19766ed6cc}" Margin="0,0,18,0" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{loc:Tr t628db0c759}" />
             </StackPanel>
         </StackPanel>
     </DataTemplate>
@@ -194,7 +194,7 @@
         <StackPanel Width="640">
             <TextBlock Style="{StaticResource Body}" Foreground="{StaticResource T2}" Text="{Binding Honest}" />
             <CheckBox Margin="0,14,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding Custom}" IsEnabled="{Binding Editable}"
-                      Content="Custom archive order (AFTERLIFE writes archive\pc\mod\modlist.txt)" />
+                      Content="{loc:Tr tedfe2627f4}" />
             <Grid Margin="0,10,0,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
@@ -202,7 +202,7 @@
                 </Grid.ColumnDefinitions>
                 <ListBox Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource RowItem}" Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource GrowWithWindow}, ConverterParameter=220}"
                          ItemsSource="{Binding Archives}" SelectedItem="{Binding Selected}" IsEnabled="{Binding Custom}"
-                         Background="{StaticResource Bg3}" AutomationProperties.Name="Archive order">
+                         Background="{StaticResource Bg3}" AutomationProperties.Name="{loc:Tr t035601c0a6}">
                     <ListBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Style="{StaticResource Mono}" Text="{Binding}" />
@@ -210,20 +210,20 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                    <Button Style="{StaticResource AccentButton}" Command="{Binding MoveUpCommand}" Content="UP" Margin="0,0,0,8" ToolTip="Load earlier (wins over later archives)" />
-                    <Button Style="{StaticResource AccentButton}" Command="{Binding MoveDownCommand}" Content="DOWN" />
+                    <Button Style="{StaticResource AccentButton}" Command="{Binding MoveUpCommand}" Content="{loc:Tr t42cb4e6f84}" Margin="0,0,0,8" ToolTip="{loc:Tr ta07f9c6141}" />
+                    <Button Style="{StaticResource AccentButton}" Command="{Binding MoveDownCommand}" Content="{loc:Tr td45b3383fa}" />
                 </StackPanel>
             </Grid>
-            <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="Top loads first. Archives not listed load after these, alphabetically." />
+            <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{loc:Tr tb0f8260596}" />
             <CheckBox Margin="0,12,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding IncludeUnmanaged}" IsEnabled="{Binding Editable}">
                 <TextBlock Style="{StaticResource Body}">
-                    <Run Text="Include archives installed outside AFTERLIFE (" /><Run Text="{Binding UnmanagedCount, Mode=OneWay}" /><Run Text=")" />
+                    <Run Text="{loc:Tr t772607f1e1}" /><Run Text="{Binding UnmanagedCount, Mode=OneWay}" /><Run Text=")" />
                 </TextBlock>
             </CheckBox>
             <CheckBox Margin="0,8,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding AllowTakeover}" IsEnabled="{Binding Editable}"
-                      Content="Take over an existing modlist.txt (the original is kept and restored later)" />
-            <TextBlock Margin="0,16,0,6" Style="{StaticResource MonoLabel}" Text="DIRECT FILE CONFLICTS" />
-            <TextBlock Style="{StaticResource Meta}" Text="None. Same-path conflicts are decided per file on a mod's Conflicts tab."
+                      Content="{loc:Tr ta6149c4dc0}" />
+            <TextBlock Margin="0,16,0,6" Style="{StaticResource MonoLabel}" Text="{loc:Tr t2bdaef13fc}" />
+            <TextBlock Style="{StaticResource Meta}" Text="{loc:Tr t06566468ad}"
                        Visibility="{Binding HasConflicts, Converter={StaticResource InverseBoolToVis}}" />
             <ItemsControl ItemsSource="{Binding ConflictLines}" MaxHeight="120">
                 <ItemsControl.ItemTemplate>
@@ -233,9 +233,9 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <StackPanel Margin="0,18,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <TextBlock Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="0,0,16,0" Text="Mods off cannot be edited."
+                <TextBlock Style="{StaticResource Meta}" VerticalAlignment="Center" Margin="0,0,16,0" Text="{loc:Tr tef71805ad2}"
                            Visibility="{Binding Editable, Converter={StaticResource InverseBoolToVis}}" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding Editable}" Content="SAVE ORDER" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsEnabled="{Binding Editable}" Content="{loc:Tr t676c91500b}" />
             </StackPanel>
         </StackPanel>
     </DataTemplate>
@@ -244,18 +244,18 @@
         <StackPanel Width="760">
             <TextBlock Style="{StaticResource Meta}" Text="{Binding Hint}" TextWrapping="Wrap" />
             <StackPanel Margin="0,10,0,0" Orientation="Horizontal">
-                <RadioButton Style="{StaticResource PlainRadio}" GroupName="scope" Content="In game now" IsChecked="{Binding AfterApply, Converter={StaticResource Not}}" Margin="0,0,18,0" />
-                <RadioButton Style="{StaticResource PlainRadio}" GroupName="scope" Content="Selected profile after apply" IsChecked="{Binding AfterApply}" Margin="0,0,18,0"
+                <RadioButton Style="{StaticResource PlainRadio}" GroupName="scope" Content="{loc:Tr tf561fc3d13}" IsChecked="{Binding AfterApply, Converter={StaticResource Not}}" Margin="0,0,18,0" />
+                <RadioButton Style="{StaticResource PlainRadio}" GroupName="scope" Content="{loc:Tr tbee2059df3}" IsChecked="{Binding AfterApply}" Margin="0,0,18,0"
                              IsEnabled="{Binding HasPending}" />
-                <CheckBox Style="{StaticResource PlainCheck}" Content="Include switched-off mods" IsChecked="{Binding IncludeOff}" />
+                <CheckBox Style="{StaticResource PlainCheck}" Content="{loc:Tr tec00166d21}" IsChecked="{Binding IncludeOff}" />
             </StackPanel>
             <TextBox Margin="0,10,0,0" Style="{StaticResource DarkTextBox}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Text="{Binding Preview, Mode=OneWay}"
                      IsReadOnly="True" Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource GrowWithWindow}, ConverterParameter=340}" TextWrapping="NoWrap" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" AcceptsReturn="True" />
             <TextBlock Margin="0,6,0,0" Style="{StaticResource Meta}" Text="{Binding Message}" Visibility="{Binding Message, Converter={StaticResource NullToVis}}" />
             <StackPanel Margin="0,12,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding SaveCsvCommand}" Content="Save as .csv" Margin="0,0,18,0" />
-                <Button Style="{StaticResource LinkButton}" Command="{Binding SaveTextCommand}" Content="Save as .txt" Margin="0,0,18,0" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding CopyCommand}" Content="COPY TO CLIPBOARD" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding SaveCsvCommand}" Content="{loc:Tr t2819c40786}" Margin="0,0,18,0" />
+                <Button Style="{StaticResource LinkButton}" Command="{Binding SaveTextCommand}" Content="{loc:Tr t174c21a0ab}" Margin="0,0,18,0" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding CopyCommand}" Content="{loc:Tr t5df418e8dc}" />
             </StackPanel>
         </StackPanel>
     </DataTemplate>
@@ -265,15 +265,15 @@
             <Grid>
                 <TextBlock Style="{StaticResource Meta}" Text="{Binding Summary}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,200,0" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Style="{StaticResource LinkButton}" Command="{Binding OpenWebHistoryCommand}" Content="Full history on Nexus ↗" Margin="0,0,14,0"
-                            ToolTip="Everything you downloaded on nexusmods.com, also outside AFTERLIFE" />
-                    <Button Style="{StaticResource QuietLinkButton}" Command="{Binding OpenNexusCommand}" Content="Get new mods ↗" />
+                    <Button Style="{StaticResource LinkButton}" Command="{Binding OpenWebHistoryCommand}" Content="{loc:Tr t8d19c70486}" Margin="0,0,14,0"
+                            ToolTip="{loc:Tr t2bc6c5c9d5}" />
+                    <Button Style="{StaticResource QuietLinkButton}" Command="{Binding OpenNexusCommand}" Content="{loc:Tr tea4a3f0ca1}" />
                 </StackPanel>
             </Grid>
             <!-- -->
             <Grid Margin="0,12,0,0" Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
-                <TextBox x:Name="HistorySearch" Style="{StaticResource DarkTextBox}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Search downloads" />
-                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Text="Search downloads…">
+                <TextBox x:Name="HistorySearch" Style="{StaticResource DarkTextBox}" Text="{Binding Search, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{loc:Tr t536c80ef59}" />
+                <TextBlock Margin="10,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False" Text="{loc:Tr t50fc80eed1}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock" BasedOn="{StaticResource Meta}">
                             <Setter Property="Visibility" Value="Collapsed" />
@@ -286,7 +286,7 @@
                     </TextBlock.Style>
                 </TextBlock>
             </Grid>
-            <TextBlock Margin="0,10,0,0" Style="{StaticResource Meta}" Text="Nothing matches the search." Visibility="{Binding NoMatch, Converter={StaticResource BoolToVis}}" />
+            <TextBlock Margin="0,10,0,0" Style="{StaticResource Meta}" Text="{loc:Tr t2b4048cd80}" Visibility="{Binding NoMatch, Converter={StaticResource BoolToVis}}" />
             <ScrollViewer Margin="0,10,0,0" MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource GrowWithWindow}, ConverterParameter=440}" VerticalScrollBarVisibility="Auto" Visibility="{Binding IsEmpty, Converter={StaticResource InverseBoolToVis}}">
                 <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
                     <ItemsControl.ItemTemplate>
@@ -298,14 +298,14 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
-                                        <Button HorizontalAlignment="Left" Style="{StaticResource LinkButton}" Foreground="{StaticResource T}" FontSize="13" Command="{Binding Open}" ToolTip="Open its page on Nexus Mods">
+                                        <Button HorizontalAlignment="Left" Style="{StaticResource LinkButton}" Foreground="{StaticResource T}" FontSize="13" Command="{Binding Open}" ToolTip="{loc:Tr t9e62ed2ef6}">
                                             <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                                         </Button>
                                         <TextBlock Style="{StaticResource Meta}" FontSize="11" Text="{Binding Detail}" />
                                     </StackPanel>
                                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Button Margin="0,0,14,0" Style="{StaticResource LinkButton}" FontSize="12" Content="Import again" Command="{Binding Reimport}"
-                                                Visibility="{Binding CanReimport, Converter={StaticResource BoolToVis}}" ToolTip="The downloaded archive is still in the library" />
+                                        <Button Margin="0,0,14,0" Style="{StaticResource LinkButton}" FontSize="12" Content="{loc:Tr t9875eab23c}" Command="{Binding Reimport}"
+                                                Visibility="{Binding CanReimport, Converter={StaticResource BoolToVis}}" ToolTip="{loc:Tr t47fb9a66cf}" />
                                         <TextBlock Style="{StaticResource Mono}" FontSize="11" Text="{Binding Status}" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" />
                                     </StackPanel>
                                 </Grid>
@@ -328,8 +328,8 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
             <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="ADD TO PROFILES" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="{loc:Tr t19766ed6cc}" Margin="0,0,18,0" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{loc:Tr td38a26e933}" />
             </StackPanel>
         </StackPanel>
     </DataTemplate>
@@ -339,7 +339,7 @@
             <DockPanel LastChildFill="True">
                 <!-- the plan by mod (default) or by file -->
                 <Button DockPanel.Dock="Right" Style="{StaticResource LinkButton}" FontSize="12" VerticalAlignment="Center" Content="{Binding ByFileLabel}" Command="{Binding ToggleViewCommand}"
-                        Visibility="{Binding HasGroups, Converter={StaticResource BoolToVis}}" ToolTip="Show the same changes grouped by mod (with the reason) or file by file" />
+                        Visibility="{Binding HasGroups, Converter={StaticResource BoolToVis}}" ToolTip="{loc:Tr t2c7fc0073b}" />
                 <TextBlock Style="{StaticResource Body}" FontSize="14" Text="{Binding Summary}" VerticalAlignment="Center" />
             </DockPanel>
             <TextBlock Margin="0,4,0,0" Style="{StaticResource Meta}" Text="{Binding SavesHint}" />
@@ -388,7 +388,7 @@
         <StackPanel Width="560">
             <TextBlock Style="{StaticResource Body}" FontSize="13.5" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,0,0,12" />
             <ListBox Style="{StaticResource PlainList}" ItemContainerStyle="{StaticResource CardItem}" MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource GrowWithWindow}, ConverterParameter=320}"
-                     ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" AutomationProperties.Name="Options">
+                     ItemsSource="{Binding Options}" SelectedItem="{Binding Selected}" AutomationProperties.Name="{loc:Tr td0db8b5e36}">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <TextBlock Style="{StaticResource Body}" FontSize="14" Text="{Binding}" TextWrapping="Wrap" />
@@ -398,7 +398,7 @@
             <CheckBox Margin="0,12,0,0" Style="{StaticResource PlainCheck}" IsChecked="{Binding OptionChecked}" Content="{Binding OptionLabel}"
                       Visibility="{Binding OptionLabel, Converter={StaticResource NullToVis}}" />
             <StackPanel Margin="0,16,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" IsCancel="True" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="{loc:Tr t19766ed6cc}" Margin="0,0,18,0" IsCancel="True" />
                 <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{Binding ConfirmLabel}" MinWidth="120" IsDefault="True" />
             </StackPanel>
         </StackPanel>
@@ -411,16 +411,16 @@
             <TextBlock Margin="0,4,0,0" Style="{StaticResource Body}" Text="{Binding Disclaimer}" />
             <TextBlock Margin="0,4,0,0" Style="{StaticResource Meta}" Text="{Binding Trademarks}" />
             <WrapPanel Margin="0,14,0,0">
-                <Button Style="{StaticResource AccentButton}" Command="{Binding SourceCommand}" Content="SOURCE CODE" Margin="0,0,10,0" />
-                <Button Style="{StaticResource AccentButton}" Command="{Binding WebsiteCommand}" Content="WEBSITE" Margin="0,0,10,0" />
-                <Button Style="{StaticResource AccentButton}" Command="{Binding SupportCommand}" Content="♥ SUPPORT AFTERLIFE" Margin="0,0,10,0" />
+                <Button Style="{StaticResource AccentButton}" Command="{Binding SourceCommand}" Content="{loc:Tr tf5c22de259}" Margin="0,0,10,0" />
+                <Button Style="{StaticResource AccentButton}" Command="{Binding WebsiteCommand}" Content="{loc:Tr te8d7ebb732}" Margin="0,0,10,0" />
+                <Button Style="{StaticResource AccentButton}" Command="{Binding SupportCommand}" Content="{loc:Tr tbbf56581c8}" Margin="0,0,10,0" />
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-                    <Button Style="{StaticResource MailIconButton}" Command="{Binding ContactCommand}" AutomationProperties.Name="Contact the author by e-mail" />
+                    <Button Style="{StaticResource MailIconButton}" Command="{Binding ContactCommand}" AutomationProperties.Name="{loc:Tr te25881a725}" />
                     <Button Margin="8,0,0,0" Style="{StaticResource LinkButton}" Command="{Binding ContactCommand}" VerticalAlignment="Center" Content="{Binding Contact}" />
                 </StackPanel>
-                <Button Style="{StaticResource LinkButton}" Command="{Binding FanContentCommand}" VerticalAlignment="Center" Content="CDPR fan content guidelines" />
+                <Button Style="{StaticResource LinkButton}" Command="{Binding FanContentCommand}" VerticalAlignment="Center" Content="{loc:Tr t68d8aa6434}" />
             </WrapPanel>
-            <TextBlock Margin="0,16,0,6" Style="{StaticResource MonoLabel}" Text="LIBRARIES AND FONTS" />
+            <TextBlock Margin="0,16,0,6" Style="{StaticResource MonoLabel}" Text="{loc:Tr tf995be3985}" />
             <ItemsControl ItemsSource="{Binding Libraries}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:LineVm}">
@@ -435,7 +435,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Margin="0,16,0,6" Style="{StaticResource MonoLabel}" Text="LICENSE" />
+            <TextBlock Margin="0,16,0,6" Style="{StaticResource MonoLabel}" Text="{loc:Tr tc693279643}" />
             <TextBox Height="170" IsReadOnly="True" Text="{Binding License, Mode=OneWay}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                      Background="{StaticResource Bg3}" Foreground="{StaticResource T}" BorderBrush="{StaticResource Line2}" FontFamily="{StaticResource MonoFont}" FontSize="11.5" Padding="8" />
         </StackPanel>
@@ -467,12 +467,12 @@
     <DataTemplate DataType="{x:Type vm:OfflineInfoVm}">
         <StackPanel Width="700">
             <TextBlock Style="{StaticResource Body}" FontSize="13" Text="{Binding Intro}" TextWrapping="Wrap" />
-            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Foreground="{StaticResource O}" Text="WAITING" />
+            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Foreground="{StaticResource O}" Text="{loc:Tr t77aaf105c2}" />
             <ItemsControl ItemsSource="{Binding Waiting}" ItemTemplate="{StaticResource OfflineLineTemplate}" ItemsPanel="{StaticResource TwoColumns}" Focusable="False" />
-            <TextBlock Margin="0,10,0,6" Style="{StaticResource MonoLabel}" Foreground="{StaticResource G}" Text="WORKS NOW" />
+            <TextBlock Margin="0,10,0,6" Style="{StaticResource MonoLabel}" Foreground="{StaticResource G}" Text="{loc:Tr tbbac0b5901}" />
             <ItemsControl ItemsSource="{Binding Works}" ItemTemplate="{StaticResource WorksLineTemplate}" ItemsPanel="{StaticResource TwoColumns}" Focusable="False" />
             <TextBlock Margin="0,10,0,0" Style="{StaticResource Body}" FontSize="12.5" Text="{Binding HowTo}" TextWrapping="Wrap" />
-            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Text="CORE MODS ON NEXUS MODS" />
+            <TextBlock Margin="0,14,0,6" Style="{StaticResource MonoLabel}" Text="{loc:Tr t0d6ec8c720}" />
             <ItemsControl ItemsSource="{Binding CoreMods}" ItemsPanel="{StaticResource ThreeColumns}" Focusable="False">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="{x:Type vm:CoreLinkVm}">

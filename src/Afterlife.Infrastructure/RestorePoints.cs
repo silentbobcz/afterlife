@@ -17,7 +17,7 @@ public static class RestorePoints
 {
     private const string Key = "profiles.restore.v1";
     private const string OrderKey = "profiles.saved-order.";
-    internal const string KeptReason = "protected by a restore point or Crash Hunter";
+    internal static string KeptReason => I18n.Text("protected by a restore point or Crash Hunter");
 
     public static IReadOnlyList<RestorePoint> List(AfterlifeStore store)
     {
@@ -31,7 +31,7 @@ public static class RestorePoints
         }
         catch (System.Text.Json.JsonException ex)
         {
-            throw new InvalidOperationException("The saved profiles cannot be read. Package deletion is blocked to protect them.", ex);
+            throw new InvalidOperationException(I18n.Text("The saved profiles cannot be read. Package deletion is blocked to protect them."), ex);
         }
     }
 
@@ -55,7 +55,7 @@ public static class RestorePoints
         var reasons = new List<string>();
         if (labels.Count > 0) reasons.Add($"restore {(labels.Count == 1 ? "point" : "points")} {string.Join(", ", labels)}");
         if (hunting) reasons.Add("Crash Hunter");
-        return (reasons.Count == 0 ? null : "Protected by " + string.Join(" and ", reasons) + ".", hunting);
+        return (reasons.Count == 0 ? null : I18n.Text("Protected by ") + string.Join(I18n.Text(" and "), reasons) + ".", hunting);
     }
 
     public static bool Protects(AfterlifeStore store, string packageId) => ProtectedIds(store).Contains(packageId);
@@ -69,28 +69,28 @@ public static class RestorePoints
         using var guard = InstallLock.Acquire(c.Library, c.GameRoot);
         var status = c.Status();
         var profile = status.Selected;
-        if (string.IsNullOrWhiteSpace(label)) throw new InvalidOperationException("Name this restore point.");
+        if (string.IsNullOrWhiteSpace(label)) throw new InvalidOperationException(I18n.Text("Name this restore point."));
         if (profile.IsSystemModsOff || status.LastGeneration?.ProfileId != profile.Id)
-            throw new InvalidOperationException("First select the profile you applied and played with.");
+            throw new InvalidOperationException(I18n.Text("First select the profile you applied and played with."));
         var preview = c.Preview();
         if (!preview.CanApply || !preview.Plan.IsNoop || preview.Snapshot.ExcludedPackages.Count != 0 ||
             !preview.Snapshot.IncludedPackages.ToHashSet().SetEquals(Json.Deserialize<DeploymentSnapshot>(status.LastGeneration.SnapshotJson).IncludedPackages))
-            throw new InvalidOperationException("Apply pending changes and resolve held-back mods before saving a working profile.");
+            throw new InvalidOperationException(I18n.Text("Apply pending changes and resolve held-back mods before saving a working profile."));
 
         var packages = c.Store.GetPackages().ToDictionary(p => p.PackageId);
         var saved = profile.Entries.Select(e =>
         {
             if (!packages.TryGetValue(e.PackageId, out var p))
-                throw new InvalidOperationException($"Missing package {e.PackageId}. Check the library first.");
+                throw new InvalidOperationException(I18n.Format($"Missing package {e.PackageId}. Check the library first."));
             return new SavedPackage(p.PackageId, p.ModName, p.Version, p.ManifestDigest, p.Files.Sum(f => f.Size));
         }).ToList();
         var problems = LibraryDoctor.Check(c, saved.Select(p => p.PackageId).ToList());
-        if (problems.Count != 0) throw new InvalidOperationException($"Check the library first. {problems[0]}");
+        if (problems.Count != 0) throw new InvalidOperationException(I18n.Format($"Check the library first. {problems[0]}"));
         var point = new RestorePoint(Guid.NewGuid().ToString("N"), label.Trim(), DateTimeOffset.UtcNow, status.Fingerprint, profile, saved);
         c.Store.InTransaction(() =>
         {
             if (Json.Serialize(c.SelectedProfile) != Json.Serialize(profile))
-                throw new InvalidOperationException("The profile changed during verification. Save it again.");
+                throw new InvalidOperationException(I18n.Text("The profile changed during verification. Save it again."));
             c.Store.SetMeta(Key, Json.Serialize(List(c.Store).Prepend(point).ToList()));
         });
         return point;
@@ -105,10 +105,10 @@ public static class RestorePoints
         var status = c.Status();
         var problems = new List<string>();
         var warnings = new List<string>();
-        if (target.IsSystemModsOff) problems.Add("Select a mod profile.");
-        if (status.Unfinished is not null) problems.Add("Finish recovery first.");
+        if (target.IsSystemModsOff) problems.Add(I18n.Text("Select a mod profile."));
+        if (status.Unfinished is not null) problems.Add(I18n.Text("Finish recovery first."));
         if (point is not null && (status.Fingerprint is null || point.Build is null || !point.Build.SameExecutable(status.Fingerprint)))
-            warnings.Add($"Check game compatibility. Saved with {point.Build?.Display ?? "unknown build"}, now {status.Fingerprint?.Display ?? "unknown build"}.");
+            warnings.Add(I18n.Format($"Check game compatibility. Saved with {point.Build?.Display ?? I18n.Text("unknown build")}, now {status.Fingerprint?.Display ?? I18n.Text("unknown build")}."));
         var known = c.Store.GetPackages().ToDictionary(p => p.PackageId);
         var expected = point?.Packages.ToDictionary(p => p.PackageId);
         var present = new List<string>();
@@ -116,9 +116,9 @@ public static class RestorePoints
         {
             var saved = expected?.GetValueOrDefault(e.PackageId);
             if (!known.TryGetValue(e.PackageId, out var p))
-                problems.Add($"Missing package · {(saved is null ? e.PackageId : $"{saved.Name} {saved.Version}")}");
+                problems.Add(I18n.Format($"Missing package · {(saved is null ? e.PackageId : $"{saved.Name} {saved.Version}")}"));
             else if (saved is not null && saved.Digest != p.ManifestDigest)
-                problems.Add($"The contents of {saved.Name} {saved.Version} have changed.");
+                problems.Add(I18n.Format($"The contents of {saved.Name} {saved.Version} have changed."));
             else present.Add(e.PackageId);
         }
         problems.AddRange(LibraryDoctor.Check(c, present));
@@ -141,17 +141,17 @@ public static class RestorePoints
     {
         if (review.Problems.Count > 0) throw new InvalidOperationException(review.Problems[0]);
         if (review.Target.IsSystemModsOff || string.IsNullOrWhiteSpace(name))
-            throw new InvalidOperationException("Choose a name for the new profile.");
+            throw new InvalidOperationException(I18n.Text("Choose a name for the new profile."));
         using var guard = InstallLock.Acquire(c.Library, c.GameRoot);
         var copy = review.Target with { Id = "p-" + Guid.NewGuid().ToString("N"), Name = name.Trim(), Revision = 1 };
         c.Store.InTransaction(() =>
         {
-            if (c.Store.GetUnfinishedOperation() is not null) throw new InvalidOperationException("Finish recovery first.");
+            if (c.Store.GetUnfinishedOperation() is not null) throw new InvalidOperationException(I18n.Text("Finish recovery first."));
             if (c.Profiles.Any(p => p.Name.Equals(copy.Name, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidOperationException("A profile with that name already exists.");
+                throw new InvalidOperationException(I18n.Text("A profile with that name already exists."));
             var ids = c.Store.GetPackages().Select(p => p.PackageId).ToHashSet(StringComparer.Ordinal);
             if (copy.Entries.Any(e => !ids.Contains(e.PackageId)))
-                throw new InvalidOperationException("The library changed. Review the profile again.");
+                throw new InvalidOperationException(I18n.Text("The library changed. Review the profile again."));
             c.Store.SaveProfile(copy);
             if (copy.ArchiveOrder.Custom) c.Store.SetMeta(OrderKey + copy.Id, OrderStamp(copy));
             c.SelectProfile(copy.Id);

@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:loc="clr-namespace:Afterlife.App.Localization" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:c="clr-namespace:Afterlife.App.Controls"
                     xmlns:vm="clr-namespace:Afterlife.App.ViewModels"
                     xmlns:fx="clr-namespace:Afterlife.App.Controls">
@@ -15,10 +15,10 @@
                        Visibility="{Binding Summary, Converter={StaticResource NullToVis}}" />
             <TextBlock Margin="0,6,0,0" Style="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource O}" Text="{Binding Warning}" TextWrapping="Wrap"
                        Visibility="{Binding Warning, Converter={StaticResource NullToVis}}" />
-            <TextBlock Margin="0,4,0,0" Style="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource M}" Text="Contains adult content."
+            <TextBlock Margin="0,4,0,0" Style="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource M}" Text="{loc:Tr tccd0b4b016}"
                        Visibility="{Binding Adult, Converter={StaticResource BoolToVis}}" />
             <Button Margin="0,8,0,0" HorizontalAlignment="Left" Style="{StaticResource LinkButton}" FontSize="12" Command="{Binding ToggleInstructionsCommand}"
-                    Content="Curator's instructions" Visibility="{Binding HasInstructions, Converter={StaticResource BoolToVis}}" />
+                    Content="{loc:Tr t0e93b56bd1}" Visibility="{Binding HasInstructions, Converter={StaticResource BoolToVis}}" />
             <Border Margin="0,6,0,0" Padding="10,8" Background="{StaticResource Bg3}" BorderBrush="{StaticResource Line2}" BorderThickness="1" MaxHeight="140"
                     Visibility="{Binding ShowInstructions, Converter={StaticResource BoolToVis}}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -27,20 +27,20 @@
             </Border>
             <ScrollViewer Margin="0,12,0,0" MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource GrowWithWindow}, ConverterParameter=300}" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Style="{StaticResource MonoLabel}" Text="REQUIRED" Margin="0,0,0,6" />
+                    <TextBlock Style="{StaticResource MonoLabel}" Text="{loc:Tr t373dbf1197}" Margin="0,0,0,6" />
                     <ItemsControl ItemsSource="{Binding Required}" ItemTemplate="{StaticResource CollectionItemTemplate}" Focusable="False" />
-                    <TextBlock Style="{StaticResource MonoLabel}" Text="OPTIONAL · TICK WHAT YOU WANT" Margin="0,12,0,6" Visibility="{Binding HasOptional, Converter={StaticResource BoolToVis}}" />
+                    <TextBlock Style="{StaticResource MonoLabel}" Text="{loc:Tr t90fd788bba}" Margin="0,12,0,6" Visibility="{Binding HasOptional, Converter={StaticResource BoolToVis}}" />
                     <ItemsControl ItemsSource="{Binding Optional}" ItemTemplate="{StaticResource CollectionItemTemplate}" Focusable="False" />
                 </StackPanel>
             </ScrollViewer>
             <TextBlock Margin="0,10,0,0" Style="{StaticResource Meta}" Text="{Binding DownloadNote}" TextWrapping="Wrap" />
             <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowTarget, Converter={StaticResource BoolToVis}}">
                 <RadioButton Style="{StaticResource PlainRadio}" GroupName="ctarget" Content="{Binding ProfileLabel}" IsChecked="{Binding NewProfile}" />
-                <RadioButton Style="{StaticResource PlainRadio}" GroupName="ctarget" Content="Add to the current profile (mix with your own mods)" IsChecked="{Binding NewProfile, Converter={StaticResource Not}}" />
+                <RadioButton Style="{StaticResource PlainRadio}" GroupName="ctarget" Content="{loc:Tr ta237aaa402}" IsChecked="{Binding NewProfile, Converter={StaticResource Not}}" />
             </StackPanel>
             <StackPanel Margin="0,14,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
-                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" IsCancel="True" />
-                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="ADD COLLECTION" MinWidth="150" IsDefault="True" />
+                <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="{loc:Tr t19766ed6cc}" Margin="0,0,18,0" IsCancel="True" />
+                <Button Style="{StaticResource PrimaryButton}" Command="{Binding ConfirmCommand}" Content="{loc:Tr tba1810c829}" MinWidth="150" IsDefault="True" />
             </StackPanel>
         </StackPanel>
     </DataTemplate>
@@ -59,14 +59,14 @@
                     <TextBlock Style="{StaticResource MonoLabel}" FontWeight="Bold" Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" Text="{Binding StateLabel}" VerticalAlignment="Center" />
                     <TextBlock Grid.Column="1" Margin="12,0" Style="{StaticResource Mono}" FontSize="12" Foreground="{StaticResource T}" Text="{Binding CountText}" VerticalAlignment="Center" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
-                        <Button Style="{StaticResource AccentButton}" Command="{Binding PauseCommand}" Content="PAUSE" Margin="0,0,8,0"
+                        <Button Style="{StaticResource AccentButton}" Command="{Binding PauseCommand}" Content="{loc:Tr tca6456daec}" Margin="0,0,8,0"
                                 Visibility="{Binding CanPause, Converter={StaticResource BoolToVis}}" />
-                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding ResumeCommand}" Content="RESUME"
+                        <Button Style="{StaticResource PrimaryButton}" Command="{Binding ResumeCommand}" Content="{loc:Tr t0747c96a23}"
                                 Visibility="{Binding CanResume, Converter={StaticResource BoolToVis}}" />
                     </StackPanel>
                 </Grid>
                 <ProgressBar Margin="0,10,0,0" Style="{StaticResource NeonBar}" Height="16" Value="{Binding OverallPercent, Mode=OneWay}"
-                             Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" AutomationProperties.Name="Download progress" />
+                             Foreground="{Binding Tone, Converter={StaticResource ToneBrush}}" AutomationProperties.Name="{loc:Tr t984b84c29b}" />
                 <!-- one bar is enough; the file in progress is a line of text -->
                 <TextBlock Margin="0,8,0,0" Style="{StaticResource Mono}" FontSize="11" Foreground="{StaticResource T2}" Text="{Binding CurrentLine}" TextTrimming="CharacterEllipsis"
                            Visibility="{Binding CurrentLine, Converter={StaticResource NullToVis}}" />
@@ -95,7 +95,7 @@
         <StackPanel Width="760">
             <Grid>
                 <TextBlock Style="{StaticResource Meta}" Text="{Binding Header}" TextWrapping="Wrap" Margin="0,0,140,0" />
-                <Button HorizontalAlignment="Right" Style="{StaticResource LinkButton}" FontSize="12" Command="{Binding OpenPageCommand}" Content="Open on Nexus ↗" />
+                <Button HorizontalAlignment="Right" Style="{StaticResource LinkButton}" FontSize="12" Command="{Binding OpenPageCommand}" Content="{loc:Tr tdbf5932170}" />
             </Grid>
             <TextBlock Margin="0,6,0,0" Style="{StaticResource Mono}" FontSize="11.5" Foreground="{StaticResource C}" Text="{Binding LockState}" />
             <!-- download of the collection (the CollectionProgressVm template above) -->
@@ -111,12 +111,12 @@
             </Border>
             <Grid Margin="0,14,0,0">
                 <StackPanel Orientation="Horizontal">
-                    <Button Style="{StaticResource DangerButton}" Command="{Binding RemoveCommand}" Content="REMOVE…" Margin="0,0,18,0" />
+                    <Button Style="{StaticResource DangerButton}" Command="{Binding RemoveCommand}" Content="{loc:Tr t508082c936}" Margin="0,0,18,0" />
                     <Button Style="{StaticResource QuietLinkButton}" Command="{Binding LockCommand}" Content="{Binding LockLabel}" Margin="0,0,18,0" VerticalAlignment="Center" />
-                    <Button Style="{StaticResource QuietLinkButton}" Command="{Binding ResetOrderCommand}" Content="Reset to collection order" VerticalAlignment="Center" />
+                    <Button Style="{StaticResource QuietLinkButton}" Command="{Binding ResetOrderCommand}" Content="{loc:Tr tb46d66bc64}" VerticalAlignment="Center" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Style="{StaticResource LinkButton}" Command="{Binding UpdateCommand}" Content="Check for new revision" Margin="0,0,18,0" VerticalAlignment="Center" />
+                    <Button Style="{StaticResource LinkButton}" Command="{Binding UpdateCommand}" Content="{loc:Tr t70026a879a}" Margin="0,0,18,0" VerticalAlignment="Center" />
                     <Button Style="{StaticResource PrimaryButton}" Command="{Binding ContinueCommand}" Content="{Binding ContinueLabel}"
                             Visibility="{Binding ShowContinue, Converter={StaticResource BoolToVis}}" />
                 </StackPanel>
@@ -192,8 +192,8 @@
                 <TextBlock Style="{StaticResource Meta}" Foreground="{StaticResource M}" Text="{Binding Problem}" VerticalAlignment="Center"
                            Visibility="{Binding Problem, Converter={StaticResource NullToVis}}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="Cancel" Margin="0,0,18,0" IsCancel="True" />
-                    <Button Style="{StaticResource LinkButton}" Command="{Binding BackCommand}" Content="Back" Margin="0,0,18,0" Visibility="{Binding CanBack, Converter={StaticResource BoolToVis}}" />
+                    <Button Style="{StaticResource QuietLinkButton}" Command="{Binding CancelCommand}" Content="{loc:Tr t19766ed6cc}" Margin="0,0,18,0" IsCancel="True" />
+                    <Button Style="{StaticResource LinkButton}" Command="{Binding BackCommand}" Content="{loc:Tr t76900f1bfd}" Margin="0,0,18,0" Visibility="{Binding CanBack, Converter={StaticResource BoolToVis}}" />
                     <Button Style="{StaticResource PrimaryButton}" Command="{Binding NextCommand}" Content="{Binding NextLabel}" MinWidth="130" IsDefault="True" />
                 </StackPanel>
             </Grid>

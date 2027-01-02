@@ -16,14 +16,14 @@ public sealed partial class SettingsVm
 
     public bool HasLeftovers => Leftovers.Count > 0;
     public string LeftoversSummary => $"{Plural.Of(Leftovers.Count, "folder")} · {Size(Leftovers.Sum(l => l.Bytes))}";
-    public string LeftoversHint => "Folders in the library that belong to no mod, for example left over when an import was interrupted or another program blocked a delete; nothing uses them, they only take space.";
+    public string LeftoversHint => I18n.Text("Folders in the library that belong to no mod, for example left over when an import was interrupted or another program blocked a delete; nothing uses them, they only take space.");
 
     /// <summary>One row of the confirm dialog: folder, the name its files give, when it last changed, size.</summary>
     public static string LeftoverRow(LeftoverFolder f)
     {
         var changed = f.LastChanged.ToLocalTime();
         var date = changed.ToString(changed.Year == DateTime.Now.Year ? "MMM d" : "MMM d, yyyy", CultureInfo.InvariantCulture);
-        return $"{f.Id} · {f.Name ?? LibraryLeftovers.NoName} · last changed {date} · {Size(f.Bytes)}";
+        return I18n.Format($"{f.Id} · {f.Name ?? LibraryLeftovers.NoName} · last changed {date} · {Size(f.Bytes)}");
     }
 
     public void LoadLeftoversLater() => _ = _a.LoadLeftovers(this);

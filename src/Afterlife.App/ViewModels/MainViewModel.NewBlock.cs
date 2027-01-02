@@ -38,7 +38,7 @@ public sealed partial class MainViewModel
         var selected = _overview.Status.Selected;
         var on = ids.Count(selected.IsEnabled);
         var (up, down) = StepCommands(BlockLayout.NewBlock);
-        map[NewChapter] = marks(new CollectionChapterVm(ChapterKind.New, BlockLayout.NewBlock, "NEW", "Freshly installed · drag each mod to where it belongs",
+        map[NewChapter] = marks(new CollectionChapterVm(ChapterKind.New, BlockLayout.NewBlock, I18n.Text("NEW"), I18n.Text("Freshly installed · drag each mod to where it belongs"),
             on, ids.Count, canEdit, folded(NewChapter), new AsyncRelayCommand(() => SetChapterEnabledAsync(NewChapter, on == 0)), null, fold(NewChapter))
         {
             BlockKey = BlockLayout.NewBlock, MoveUpCommand = up, MoveDownCommand = down,
@@ -56,6 +56,6 @@ public sealed partial class MainViewModel
         if (moved.Count == 0) return;
         order.RemoveAll(fresh.Contains);
         order.AddRange(moved); // the stable sort by section puts them at the end of MODS without a category
-        await ApplyLayoutAsync(_layout.RemoveNew(_layout.NewIds.ToList()), order, $"{Plural.Of(moved.Count, "mod")} moved from NEW to the end of MODS.");
+        await ApplyLayoutAsync(_layout.RemoveNew(_layout.NewIds.ToList()), order, I18n.Format($"{Plural.Of(moved.Count, "mod")} moved from NEW to the end of MODS."));
     });
 }

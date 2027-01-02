@@ -24,10 +24,10 @@ public static class ModListExport
             var active = scope == ExportScope.InGameNow ? m.InGame : m.Included;
             // off: what the list shows as off; not the versions of other profiles, nor mods removed from this one
             if (!active && !(includeOff && !m.Wanted && rows.IsRow(m.Package.PackageId) && !m.RemovedFromProfile)) continue;
-            var state = active ? (scope == ExportScope.InGameNow ? "in game" : "after apply") : "off";
-            if (active && m.Missing.Count > 0) state += " · missing " + string.Join(", ", m.Missing);
-            if (m.State == ModState.HeldBack) state += " · held back";
-            if (m.State == ModState.NoOwnFiles) state += " · no files of its own";
+            var state = active ? (scope == ExportScope.InGameNow ? I18n.Text("in game") : I18n.Text("after apply")) : I18n.Text("off");
+            if (active && m.Missing.Count > 0) state += I18n.Text(" · missing ") + string.Join(", ", m.Missing);
+            if (m.State == ModState.HeldBack) state += I18n.Text(" · held back");
+            if (m.State == ModState.NoOwnFiles) state += I18n.Text(" · no files of its own");
             list.Add(new Row(active ? ++n : 0, m.Package.ModName, m.Package.Version, NexusInfo.IdOf(m.Package).Id, m.Package.SourceArchiveName,
                 Kinds(m.Package), state, m.Collections.Count == 0 ? null : string.Join(", ", m.Collections)));
         }
@@ -38,14 +38,14 @@ public static class ModListExport
     {
         var k = new List<string>();
         var t = p.Files.Select(f => f.Target.ToLowerInvariant()).ToList();
-        if (t.Any(x => x.StartsWith("archive/", StringComparison.Ordinal))) k.Add("Archive");
+        if (t.Any(x => x.StartsWith("archive/", StringComparison.Ordinal))) k.Add(I18n.Text("Archive"));
         if (t.Any(x => x.EndsWith(".reds", StringComparison.Ordinal))) k.Add("redscript");
         if (t.Any(x => x.StartsWith("bin/x64/plugins/cyber_engine_tweaks/mods/", StringComparison.Ordinal))) k.Add("CET");
-        if (t.Any(x => x.StartsWith("red4ext/plugins/", StringComparison.Ordinal))) k.Add("RED4ext plugin");
-        if (t.Any(x => x.StartsWith("r6/tweaks/", StringComparison.Ordinal))) k.Add("Tweak");
+        if (t.Any(x => x.StartsWith("red4ext/plugins/", StringComparison.Ordinal))) k.Add(I18n.Text("RED4ext plugin"));
+        if (t.Any(x => x.StartsWith("r6/tweaks/", StringComparison.Ordinal))) k.Add(I18n.Text("Tweak"));
         if (t.Any(x => x.StartsWith("mods/", StringComparison.Ordinal))) k.Add("REDmod");
         if (t.Any(x => x.StartsWith("r6/audioware/", StringComparison.Ordinal))) k.Add("Audioware");
-        return k.Count == 0 ? "Other" : string.Join(", ", k);
+        return k.Count == 0 ? I18n.Text("Other") : string.Join(", ", k);
     }
 
     public static string StoreOf(string gameRoot)
@@ -54,7 +54,7 @@ public static class ModListExport
         if (Has("bin/x64/steam_api64.dll")) return "Steam";
         if (Has("bin/x64/GameServicesGOG.dll") || Has("bin/x64/Galaxy64.dll")) return "GOG";
         if (Has("bin/x64/EOSSDK-Win64-Shipping.dll") || Has("bin/x64/GameServicesEpic.dll")) return "Epic";
-        return "unknown store";
+        return I18n.Text("unknown store");
     }
 
     public static string Text(InstallOverview o, ExportScope scope, bool includeOff, string appVersion, DateTimeOffset now)
@@ -63,14 +63,14 @@ public static class ModListExport
         var fp = o.Status.Fingerprint;
         var sb = new StringBuilder();
         var active = rows.Count(r => r.Order > 0);
-        sb.Append(CultureInfo.InvariantCulture, $"AFTERLIFE {appVersion} · {now:yyyy-MM-dd HH:mm} · profile {o.Status.Selected.Name}");
+        sb.Append(I18n.Format($"AFTERLIFE {appVersion} · {now:yyyy-MM-dd HH:mm} · profile {o.Status.Selected.Name}"));
         sb.Append(CultureInfo.InvariantCulture, $" · Cyberpunk 2077 {fp?.GameVersion ?? "?"} (build {fp?.FileVersion ?? "?"}, {StoreOf(o.Status.GameRoot)})");
-        sb.Append(CultureInfo.InvariantCulture, $" · {active} mods {(scope == ExportScope.InGameNow ? "in game" : "after apply")}");
-        if (o.Status.BuildChanged) sb.Append(" · GAME UPDATED SINCE LAST APPLY");
+        sb.Append(I18n.Format($" · {active} mods {(scope == ExportScope.InGameNow ? I18n.Text("in game") : I18n.Text("after apply"))}"));
+        if (o.Status.BuildChanged) sb.Append(I18n.Text(" · GAME UPDATED SINCE LAST APPLY"));
         sb.AppendLine();
         var core = o.CoreMods.Where(c => c.Source != CoreSource.Missing).ToList();
         if (core.Count > 0)
-            sb.AppendLine("CORE  " + string.Join(" · ", core.Select(c => $"{c.Name} {c.Version ?? "?"}{(c.Source == CoreSource.Manual ? " (by hand)" : "")}")));
+            sb.AppendLine(I18n.Text("CORE  ") + string.Join(" · ", core.Select(c => $"{c.Name} {c.Version ?? "?"}{(c.Source == CoreSource.Manual ? I18n.Text(" (by hand)") : "")}")));
         var w = Math.Clamp(rows.Count == 0 ? 10 : rows.Max(r => r.Name.Length), 10, 44);
         foreach (var r in rows)
         {
@@ -78,14 +78,14 @@ public static class ModListExport
             var order = r.Order > 0 ? r.Order.ToString("00", CultureInfo.InvariantCulture) : "--";
             sb.Append(CultureInfo.InvariantCulture, $"{order}  {name}  {r.Version,-10}  {(r.NexusId is null ? "-" : "nexus " + r.NexusId),-12}  {r.Kinds}");
             if (r.Collection is not null) sb.Append("  [" + r.Collection + "]");
-            if (r.State is not ("in game" or "after apply")) sb.Append("  · " + r.State);
+            if (r.State != I18n.Text("in game") && r.State != I18n.Text("after apply")) sb.Append("  · " + r.State);
             sb.AppendLine();
         }
         var manual = o.Detected.Where(d => d.Removable).ToList();
         if (manual.Count > 0)
         {
-            sb.AppendLine("MANUAL (not managed by AFTERLIFE)");
-            foreach (var d in manual) sb.AppendLine(CultureInfo.InvariantCulture, $"    {d.Name} ({d.Files.Count} file{(d.Files.Count == 1 ? "" : "s")})");
+            sb.AppendLine(I18n.Text("MANUAL (not managed by AFTERLIFE)"));
+            foreach (var d in manual) sb.AppendLine(I18n.Format($"    {d.Name} ({Afterlife.Core.Plural.Of(d.Files.Count, "file")})"));
         }
         return sb.ToString();
     }
@@ -99,7 +99,7 @@ public static class ModListExport
         foreach (var c in o.CoreMods.Where(c => c.Source != CoreSource.Missing))
             sb.Append(CultureInfo.InvariantCulture, $",{Q(c.Name)},{Q(c.Version)},,,core,{Q(c.SourceLabel)},\r\n");
         foreach (var d in o.Detected.Where(d => d.Removable))
-            sb.Append(CultureInfo.InvariantCulture, $",{Q(d.Name)},,,,manual,{Q($"{d.Files.Count} files, not managed")},\r\n");
+            sb.Append(CultureInfo.InvariantCulture, $",{Q(d.Name)},,,,manual,{Q(I18n.Format($"{d.Files.Count} files, not managed"))},\r\n");
         return sb.ToString();
     }
 }

@@ -66,17 +66,17 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
     /// </summary>
     public LibraryMovePlan Check(string from, string to, string gameRoot)
     {
-        if (string.IsNullOrWhiteSpace(to)) throw new InvalidOperationException("Choose a folder for the library.");
+        if (string.IsNullOrWhiteSpace(to)) throw new InvalidOperationException(I18n.Text("Choose a folder for the library."));
         var src = FolderRules.Normalize(from);
         var dst = FolderRules.Normalize(to);
-        if (!AppSettings.IsInitialized(src)) throw new InvalidOperationException("There is no AFTERLIFE library in " + src);
+        if (!AppSettings.IsInitialized(src)) throw new InvalidOperationException(I18n.Text("There is no AFTERLIFE library in ") + src);
         if (FolderRules.Overlap(src, dst))
-            throw new InvalidOperationException("Choose a folder outside the current library folder (and not a folder that contains it).");
+            throw new InvalidOperationException(I18n.Text("Choose a folder outside the current library folder (and not a folder that contains it)."));
         if (FolderRules.Overlap(dst, gameRoot))
-            throw new InvalidOperationException("The library must not be inside the game folder, and the game must not be inside the library.");
-        if (File.Exists(dst)) throw new InvalidOperationException("That is a file, not a folder.");
+            throw new InvalidOperationException(I18n.Text("The library must not be inside the game folder, and the game must not be inside the library."));
+        if (File.Exists(dst)) throw new InvalidOperationException(I18n.Text("That is a file, not a folder."));
         if (Directory.Exists(dst) && Directory.EnumerateFileSystemEntries(dst).Any())
-            throw new InvalidOperationException("That folder is not empty. Choose an empty folder or type a new one.");
+            throw new InvalidOperationException(I18n.Text("That folder is not empty. Choose an empty folder or type a new one."));
         EnsureWritable(dst);
 
         var files = FilesOf(src);
@@ -87,7 +87,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
             var free = (freeSpace ?? FreeSpaceOf)(dst);
             var needed = bytes + bytes / 20 + (64L << 20);
             if (free is { } f && f < needed)
-                throw new InvalidOperationException($"Not enough free space on that drive: the library needs {Sized(needed)}, {Sized(f)} is free.");
+                throw new InvalidOperationException(I18n.Format($"Not enough free space on that drive: the library needs {Sized(needed)}, {Sized(f)} is free."));
         }
         return new LibraryMovePlan(src, dst, bytes, files.Count, sameVolume);
     }
@@ -99,9 +99,9 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
     public void Move(LibraryMovePlan plan, IProgress<LibraryMoveProgress>? progress = null, CancellationToken ct = default)
     {
         EnsureNotInUse(plan.From);
-        if (Pending() is not null) throw new InvalidOperationException("Finish the previous library move first.");
+        if (Pending() is not null) throw new InvalidOperationException(I18n.Text("Finish the previous library move first."));
         if (Directory.Exists(plan.To) && Directory.EnumerateFileSystemEntries(plan.To).Any())
-            throw new InvalidOperationException("The destination is no longer empty. Choose another folder.");
+            throw new InvalidOperationException(I18n.Text("The destination is no longer empty. Choose another folder."));
         if (File.Exists(CopyLog)) File.Delete(CopyLog);
         WriteState(new LibraryMoveState(plan.From, plan.To, LibraryMoveStage.Copying));
         if (plan.SameVolume && RenameInto(plan.From, plan.To))
@@ -113,7 +113,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or OperationCanceledException)
         {
             Undo();
-            throw ex is OperationCanceledException ? ex : new InvalidOperationException("The library was not moved: " + ex.Message + " Everything is still in the old folder.", ex);
+            throw ex is OperationCanceledException ? ex : new InvalidOperationException(I18n.Text("The library was not moved: ") + ex.Message + I18n.Text(" Everything is still in the old folder."), ex);
         }
         Switch(plan.From, plan.To);
     }
@@ -143,8 +143,8 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
     /// <summary>Last step of a move that already has the library in the new folder; returns that folder.</summary>
     public string FinishPending()
     {
-        var s = Pending() ?? throw new InvalidOperationException("no library move to finish");
-        if (Inspect() != LibraryMovePending.Finish) throw new InvalidOperationException("The copy is incomplete.");
+        var s = Pending() ?? throw new InvalidOperationException(I18n.Text("no library move to finish"));
+        if (Inspect() != LibraryMovePending.Finish) throw new InvalidOperationException(I18n.Text("The copy is incomplete."));
         if (AppSettings.IsInitialized(s.From)) VerifyCopies(s.From, s.To);
         Switch(s.From, s.To);
         return s.To;
@@ -153,9 +153,9 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
     /// <summary>Continues a copy that stopped half-way; files already copied are not copied again.</summary>
     public void Continue(IProgress<LibraryMoveProgress>? progress = null, CancellationToken ct = default)
     {
-        var s = Pending() ?? throw new InvalidOperationException("no library move to continue");
+        var s = Pending() ?? throw new InvalidOperationException(I18n.Text("no library move to continue"));
         if (s.Stage != LibraryMoveStage.Copying || FolderRules.Overlap(s.From, s.To))
-            throw new InvalidOperationException("Cannot resume this move.");
+            throw new InvalidOperationException(I18n.Text("Cannot resume this move."));
         EnsureNotInUse(s.From);
         CopyAll(s.From, s.To, progress, ct);
         Switch(s.From, s.To);
@@ -170,7 +170,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
         if (Pending() is not { } s) return;
         if (s.Stage == LibraryMoveStage.Copying && AppSettings.IsInitialized(s.From) && Directory.Exists(s.To))
         {
-            if (FolderRules.Overlap(s.From, s.To)) throw new InvalidOperationException("The move folders overlap.");
+            if (FolderRules.Overlap(s.From, s.To)) throw new InvalidOperationException(I18n.Text("The move folders overlap."));
             // Only our completed copies are disposable. A new, changed or unrecorded file belongs to the user.
             var receipts = ReadCopies();
             foreach (var file in FilesOf(s.To))
@@ -259,7 +259,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
     private string CopyLog => stateFile + ".files";
     private static string Digest(string file) => Convert.ToHexString(HashOf(file));
     private static IOException Mismatch(string from, string file) =>
-        new($"The copy of {Path.GetRelativePath(from, file)} differs. Keep both folders and check the files before continuing.");
+        new(I18n.Format($"The copy of {Path.GetRelativePath(from, file)} differs. Keep both folders and check the files before continuing."));
 
     private Dictionary<string, string> ReadCopies()
     {
@@ -356,7 +356,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
-            throw new InvalidOperationException("AFTERLIFE cannot write to that folder: " + ex.Message);
+            throw new InvalidOperationException(I18n.Text("AFTERLIFE cannot write to that folder: ") + ex.Message);
         }
         finally
         {
@@ -376,7 +376,7 @@ public sealed class LibraryMover(string stateFile, Action<string> saveLibraryRoo
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            throw new InvalidOperationException("The library is in use by another AFTERLIFE window or program. Close it and try again.");
+            throw new InvalidOperationException(I18n.Text("The library is in use by another AFTERLIFE window or program. Close it and try again."));
         }
     }
 

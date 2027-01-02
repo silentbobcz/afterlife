@@ -30,8 +30,8 @@ public sealed partial class MainViewModel
             else
             {
                 await _host.RunAsync(c => c.SetEnabledMany(c.SelectedProfile.Id, ids, want));
-                Say(want ? $"{row.Name} and {Plural.Of(ids.Count - 1, "mod")} it needs {Plural.Word(ids.Count - 1, "is", "are")} in the profile. Apply to put them in the game."
-                         : $"{row.Name} and {ids.Count - 1} related {Plural.Word(ids.Count - 1, "mod")} {Plural.Word(ids.Count - 1, "is", "are")} switched off. Apply to remove them from the game.", Tone.Info);
+                Say(want ? I18n.Format($"{row.Name} and {Plural.Of(ids.Count - 1, "mod")} it needs {Plural.Word(ids.Count - 1, "is", "are")} in the profile. Apply to put them in the game.")
+                         : I18n.Format($"{row.Name} and {ids.Count - 1} related {Plural.Word(ids.Count - 1, "mod")} {Plural.Word(ids.Count - 1, "is", "are")} switched off. Apply to remove them from the game."), Tone.Info);
             }
             await RefreshAsync();
         }
@@ -62,10 +62,10 @@ public sealed partial class MainViewModel
         if (!on) return await WithRelatedOffAsync(ids, offerRequirements);
         var related = OverviewBuilder.InactiveRequirements(_overview, ids);
         if (related.Count == 0) return ids;
-        var vm = new ConfirmVm("ALSO SWITCH ON WHAT IT NEEDS?",
-            $"{SubjectOf(ids)} needs {Plural.Of(related.Count, "mod")} that {Plural.Word(related.Count, "is", "are")} in your library but switched off in this profile. Without {Plural.Word(related.Count, "it", "them")} it may not work.",
-            "SWITCH ON", false, related.Select(r => $"{r.Name}   · needed by {r.NeededBy}").ToList(),
-            $"Also switch on the {related.Count} needed {Plural.Word(related.Count, "mod")}", true, "NEEDED, NOW OFF");
+        var vm = new ConfirmVm(I18n.Text("ALSO SWITCH ON WHAT IT NEEDS?"),
+            I18n.Format($"{SubjectOf(ids)} needs {Plural.Of(related.Count, "mod")} that {Plural.Word(related.Count, "is", "are")} in your library but switched off in this profile. Without {Plural.Word(related.Count, "it", "them")} it may not work."),
+            I18n.Text("SWITCH ON"), false, related.Select(r => I18n.Format($"{r.Name}   · needed by {r.NeededBy}")).ToList(),
+            I18n.Format($"Also switch on the {related.Count} needed {Plural.Word(related.Count, "mod")}"), true, I18n.Text("NEEDED, NOW OFF"));
         if (!await AskAsync(vm)) return null;
         return vm.OptionChecked ? ids.Concat(related.Select(r => r.PackageId)).Distinct().ToList() : ids;
     }
@@ -86,18 +86,18 @@ public sealed partial class MainViewModel
         var subject = SubjectOf(ids);
         var many = NamesOf(ids).Count != 1;
         var n = dependents.Count;
-        var it = many ? "them" : "it";
+        var it = many ? I18n.Text("them") : I18n.Text("it");
         ConfirmVm? vm = null;
-        vm = new ConfirmVm($"SWITCH OFF {TitleSubjectOf(ids)}?", $"{subject} will be switched off in this profile.", "SWITCH OFF", false,
-            dependents.Select(r => $"{r.Name}   · needs {r.NeededBy}").ToList(),
-            n == 0 ? null : n == 1 ? "Switch off this mod too" : $"Switch off these {n} mods too", true,
-            n > 0 ? "WILL STOP WORKING" : null)
+        vm = new ConfirmVm(I18n.Format($"SWITCH OFF {TitleSubjectOf(ids)}?"), I18n.Format($"{subject} will be switched off in this profile."), I18n.Text("SWITCH OFF"), false,
+            dependents.Select(r => I18n.Format($"{r.Name}   · needs {r.NeededBy}")).ToList(),
+            n == 0 ? null : n == 1 ? I18n.Text("Switch off this mod too") : I18n.Format($"Switch off these {n} mods too"), true,
+            n > 0 ? I18n.Text("WILL STOP WORKING") : null)
         {
             LinesNote = n == 0 ? null
-                : n == 1 ? $"This mod needs {subject}. Without {it}, it may not work or may show errors in game."
-                : $"These {n} mods need {subject}. Without {it}, they may not work or may show errors in game.",
-            ExtraTitle = "NOT NEEDED ANY MORE",
-            InfoTitle = "STAYS ON",
+                : n == 1 ? I18n.Format($"This mod needs {subject}. Without {it}, it may not work or may show errors in game.")
+                : I18n.Format($"These {n} mods need {subject}. Without {it}, they may not work or may show errors in game."),
+            ExtraTitle = I18n.Text("NOT NEEDED ANY MORE"),
+            InfoTitle = I18n.Text("STAYS ON"),
             OptionChanged = () =>
             {
                 parts = Compute(vm!.OptionChecked);
@@ -118,15 +118,15 @@ public sealed partial class MainViewModel
     {
         var u = parts.Unneeded.Count;
         var k = parts.Kept.Count;
-        vm.ExtraLines = parts.Unneeded.Select(r => $"{r.Name}   · only needed by {r.NeededBy}").ToList();
-        vm.ExtraOptionLabel = u == 1 ? "Also switch off this mod" : $"Also switch off these {u} mods";
-        vm.ExtraNote = (many ? $"{subject} were the only switched-on mods that needed " : $"{subject} was the only switched-on mod that needed ")
-            + (u == 1 ? "this mod. Nothing else needs it now." : $"these {u} mods. Nothing else needs them now.")
-            + " Core mods always stay on.";
+        vm.ExtraLines = parts.Unneeded.Select(r => I18n.Format($"{r.Name}   · only needed by {r.NeededBy}")).ToList();
+        vm.ExtraOptionLabel = u == 1 ? I18n.Text("Also switch off this mod") : I18n.Format($"Also switch off these {u} mods");
+        vm.ExtraNote = (many ? I18n.Format($"{subject} were the only switched-on mods that needed ") : I18n.Format($"{subject} was the only switched-on mod that needed "))
+            + (u == 1 ? I18n.Text("this mod. Nothing else needs it now.") : I18n.Format($"these {u} mods. Nothing else needs them now."))
+            + I18n.Text(" Core mods always stay on.");
         vm.InfoLines = parts.Kept.Select(r => $"{r.Name}   · {r.What}").ToList();
-        vm.InfoNote = $"{subject} {(many ? "need" : "needs")} "
-            + (k == 1 ? "this mod, but other switched-on mods use it too, so it stays on."
-                      : $"these {k} mods, but other switched-on mods use them too, so they stay on.");
+        vm.InfoNote = $"{subject} {(many ? I18n.Text("need") : I18n.Text("needs"))} "
+            + (k == 1 ? I18n.Text("this mod, but other switched-on mods use it too, so it stays on.")
+                      : I18n.Format($"these {k} mods, but other switched-on mods use them too, so they stay on."));
     }
 
     private List<string> NamesOf(IReadOnlyList<string> ids) =>
@@ -135,23 +135,23 @@ public sealed partial class MainViewModel
     private string SubjectOf(IReadOnlyList<string> ids)
     {
         var names = NamesOf(ids);
-        return names.Count == 1 ? names[0] : $"{names.Count} mods";
+        return names.Count == 1 ? names[0] : I18n.Format($"{names.Count} mods");
     }
 
     /// <summary>The subject for a dialog title: upper case, a long mod name cut to about 30 characters.</summary>
     private string TitleSubjectOf(IReadOnlyList<string> ids)
     {
         var names = NamesOf(ids);
-        if (names.Count != 1) return $"{names.Count} MODS";
+        if (names.Count != 1) return I18n.Format($"{names.Count} MODS");
         var name = names[0].Length <= 30 ? names[0] : names[0][..29].TrimEnd() + "…";
         return name.ToUpperInvariant();
     }
 
     public Task OverrideRequirementsAsync(string packageId, IReadOnlyList<string> capabilities) => RunUiAsync(async () =>
     {
-        var ok = await AskAsync(new ConfirmVm("ENABLE ANYWAY?",
-            "The mod will be deployed although a requirement is missing. It may not work and can show errors in game. This is shown as a warning until the requirement is in the profile.",
-            "ENABLE ANYWAY"));
+        var ok = await AskAsync(new ConfirmVm(I18n.Text("ENABLE ANYWAY?"),
+            I18n.Text("The mod will be deployed although a requirement is missing. It may not work and can show errors in game. This is shown as a warning until the requirement is in the profile."),
+            I18n.Text("ENABLE ANYWAY")));
         if (!ok) return;
         await _host.RunAsync(c => c.UpdateSelected(p => capabilities.Aggregate(p, (q, cap) => q.WithOverride(packageId, cap))));
         await RefreshAsync();
@@ -162,7 +162,7 @@ public sealed partial class MainViewModel
     {
         await _host.RunAsync(c => c.UpdateSelected(p => paths.Aggregate(p, (acc, path) => acc.WithWinner(GamePath.Parse(path).Key, packageId))));
         await RefreshAsync();
-        var text = status ?? $"{name} now wins {paths.Count} conflicting {Plural.Word(paths.Count, "file")}. Apply to update the game.";
+        var text = status ?? I18n.Format($"{name} now wins {paths.Count} conflicting {Plural.Word(paths.Count, "file")}. Apply to update the game.");
         var left = StillInConflict(packageId);
         if (left is null) Say(text, Tone.Info);
         else Say(text + " " + ConflictGrouping.StillUndecided(left.Package.ModName, left.Conflicts), Tone.Warn);
@@ -207,56 +207,56 @@ public sealed partial class MainViewModel
             if (protection.Reason is { } why)
             {
                 if (protection.Hunting)
-                    Say($"{why} Finish the Crash Hunter test before removing this mod.", Tone.Warn);
+                    Say(I18n.Format($"{why} Finish the Crash Hunter test before removing this mod."), Tone.Warn);
                 else if (profile.IsLocked(rows[0].Package.ModId))
-                    Say($"{why} Unlock the mod in VERSION LOCKS before removing it from this profile.", Tone.Warn);
+                    Say(I18n.Format($"{why} Unlock the mod in VERSION LOCKS before removing it from this profile."), Tone.Warn);
                 else if (!CanEditProfile || _overview?.Status.Selected.Id != profile.Id || rows.All(r => r.RemovedFromProfile))
-                    Say($"{why} To remove the mod from the game, select a profile containing it and use REMOVE FROM THIS PROFILE.", Tone.Warn);
+                    Say(I18n.Format($"{why} To remove the mod from the game, select a profile containing it and use REMOVE FROM THIS PROFILE."), Tone.Warn);
                 else
-                    await RemoveFromThisProfileAsync(ids, $"{why} Deleting every version would break recovery. ");
+                    await RemoveFromThisProfileAsync(ids, I18n.Format($"{why} Deleting every version would break recovery. "));
                 return;
             }
         }
-        var subject = mods.Count > 1 ? $"{mods.Count} mods" : allVersions ? rows[0].Package.ModName : $"{rows[0].Package.ModName} {rows[0].Package.Version}";
+        var subject = mods.Count > 1 ? I18n.Format($"{mods.Count} mods") : allVersions ? rows[0].Package.ModName : $"{rows[0].Package.ModName} {rows[0].Package.Version}";
         var inGame = mods.Count(g => g.Any(r => r.InGame));
         var profiles = _overview.Profiles.Where(p => !p.IsSystem).Select(p => p.Name).ToList();
         var lines = FileReview.RemovalAdvice(rows);
         var caps = rows.SelectMany(r => r.Package.Provides).Where(c => c.StartsWith("framework:", StringComparison.Ordinal)).ToList();
         var dependents = caps.Count == 0 ? [] : await _host.RunAsync(c => c.DependentsOf(caps, ids));
-        var msg = $"{subject} will be removed from every profile ({string.Join(", ", profiles)}), "
-            + (inGame == 0 ? "" : mods.Count == 1 ? "taken out of the game " : $"taken out of the game ({inGame} in game now) ")
-            + $"and deleted from the AFTERLIFE library{(rows.Count == mods.Count ? "" : mods.Count == 1 ? " with all its versions" : " with all their versions")}. Your original archives on disk are not touched.";
+        var msg = I18n.Format($"{subject} will be removed from every profile ({string.Join(", ", profiles)}), ")
+            + (inGame == 0 ? "" : mods.Count == 1 ? I18n.Text("taken out of the game ") : I18n.Format($"taken out of the game ({inGame} in game now) "))
+            + I18n.Format($"and deleted from the AFTERLIFE library{(rows.Count == mods.Count ? "" : mods.Count == 1 ? I18n.Text(" with all its versions") : I18n.Text(" with all their versions"))}. Your original archives on disk are not touched.");
         if (dependents.Count > 0)
         {
             lines.Add("");
-            lines.Add("NEEDED BY:");
-            lines.AddRange(dependents.Select(d => $"{d.Name}   · {(d.InGame ? "deployed" : string.Join(", ", d.Profiles))}"));
+            lines.Add(I18n.Text("NEEDED BY:"));
+            lines.AddRange(dependents.Select(d => $"{d.Name}   · {(d.InGame ? I18n.Text("deployed") : string.Join(", ", d.Profiles))}"));
         }
-        var vm = new ConfirmVm("DELETE EVERYWHERE?", msg, "DELETE EVERYWHERE", danger: true, lines,
-            dependents.Count == 0 ? null : dependents.Count == 1 ? "Switch off this mod too" : $"Switch off these {dependents.Count} mods too", true,
-            "WHAT HAPPENS") { Pairs = DeleteLines(rows) };
+        var vm = new ConfirmVm(I18n.Text("DELETE EVERYWHERE?"), msg, I18n.Text("DELETE EVERYWHERE"), danger: true, lines,
+            dependents.Count == 0 ? null : dependents.Count == 1 ? I18n.Text("Switch off this mod too") : I18n.Format($"Switch off these {dependents.Count} mods too"), true,
+            I18n.Text("WHAT HAPPENS")) { Pairs = DeleteLines(rows) };
         if (!await AskAsync(vm)) return;
         var switchOff = vm.OptionChecked ? dependents : null;
 
         IsOperating = true;
-        if (inGame > 0) BeginBreach($"PURGE · {subject}", rows.Sum(r => r.InstallMap.Count));
+        if (inGame > 0) BeginBreach(I18n.Format($"PURGE · {subject}"), rows.Sum(r => r.InstallMap.Count));
         try
         {
             var progress = DeployProgressSink();
             var r = await _host.RunAsync(c => c.LibraryService.DeleteEverywhere(ids, progress, switchOff));
-            if (inGame > 0) EndBreach(r.Kept.Count == 0, r.Kept.Count == 0 ? "removed from game" : "needs attention");
+            if (inGame > 0) EndBreach(r.Kept.Count == 0, r.Kept.Count == 0 ? I18n.Text("removed from game") : I18n.Text("needs attention"));
             if (r.Execution is not null && r.Kept.Count == 0) SetPhase(DeployPhase.Done, 0, 0);
             var report = new List<string>();
-            if (r.Deleted.Count > 0) report.Add($"Deleted everywhere ({r.Deleted.Count}):");
-            report.AddRange(r.Deleted.GroupBy(n => n).Select(g => "  · " + g.Key + (g.Count() > 1 ? $" ({g.Count()} versions)" : "")));
-            if (r.Kept.Count > 0) report.Add($"Not deleted ({r.Kept.Count}):");
+            if (r.Deleted.Count > 0) report.Add(I18n.Format($"Deleted everywhere ({r.Deleted.Count}):"));
+            report.AddRange(r.Deleted.GroupBy(n => n).Select(g => "  · " + g.Key + (g.Count() > 1 ? I18n.Format($" ({g.Count()} versions)") : "")));
+            if (r.Kept.Count > 0) report.Add(I18n.Format($"Not deleted ({r.Kept.Count}):"));
             report.AddRange(r.Kept.Select(k => $"  · {k.Name}: {k.Reason}"));
-            if (r.SwitchedOff > 0) report.Add($"Switched off {Plural.Of(r.SwitchedOff, "mod")} that needed it.");
-            if (r.Leftovers > 0) report.Add($"{Plural.Of(r.Leftovers, "file")} the deleted mods had created themselves (logs, settings) moved to Removed.");
+            if (r.SwitchedOff > 0) report.Add(I18n.Format($"Switched off {Plural.Of(r.SwitchedOff, "mod")} that needed it."));
+            if (r.Leftovers > 0) report.Add(I18n.Format($"{Plural.Of(r.Leftovers, "file")} the deleted mods had created themselves (logs, settings) moved to Removed."));
             if (r.Kept.Count == 0) report.AddRange(await CleanLeftoversAsync(caps));
             SayLines(report, r.Kept.Count > 0 ? Tone.Warn : Tone.Ok);
         }
-        catch { if (inGame > 0) EndBreach(false, "stopped"); throw; }
+        catch { if (inGame > 0) EndBreach(false, I18n.Text("stopped")); throw; }
         finally
         {
             IsOperating = false;
@@ -294,7 +294,7 @@ public sealed partial class MainViewModel
         UpdateChecked();
     }
 
-    private const string OnlyRemovedChecked = "The checked mods are not in this profile. ADD brings a mod back.";
+    private static string OnlyRemovedChecked => I18n.Text("The checked mods are not in this profile. ADD brings a mod back.");
 
     [RelayCommand]
     private Task BulkActivate() => RunUiAsync(async () =>
@@ -306,7 +306,7 @@ public sealed partial class MainViewModel
         if (ids is null) return;
         await _host.RunAsync(c => c.SetEnabledMany(_overview.Status.Selected.Id, ids, true));
         await RefreshAsync();
-        Say($"{ids.Count} mods in profile {_overview.Status.Selected.Name}. Apply to put them in the game.", Tone.Info);
+        Say(I18n.Format($"{ids.Count} mods in profile {_overview.Status.Selected.Name}. Apply to put them in the game."), Tone.Info);
     });
 
     [RelayCommand]
@@ -319,7 +319,7 @@ public sealed partial class MainViewModel
         if (ids is null) return;
         await _host.RunAsync(c => c.SetEnabledMany(_overview.Status.Selected.Id, ids, false));
         await RefreshAsync();
-        Say($"{ids.Count} mods switched off in {_overview.Status.Selected.Name}. Apply to remove them from the game.", Tone.Info);
+        Say(I18n.Format($"{ids.Count} mods switched off in {_overview.Status.Selected.Name}. Apply to remove them from the game."), Tone.Info);
     });
 
     [RelayCommand]
@@ -338,46 +338,46 @@ public sealed partial class MainViewModel
         if (_overview is null || IsModsOff) return;
         await _host.RunAsync(c => c.ResetOrder(_overview.Status.Selected.Id));
         await RefreshAsync();
-        Say("Back to the game's default order (alphabetical). Apply to update the game.", Tone.Info);
+        Say(I18n.Text("Back to the game's default order (alphabetical). Apply to update the game."), Tone.Info);
     });
 
     public Task RemoveDetectedAsync(IReadOnlyList<DetectedMod> mods) => RunUiAsync(async () =>
     {
         if (mods.Count == 0) return;
         var files = mods.SelectMany(m => m.Files.Select(f => f.Path)).ToList();
-        var label = mods.Count == 1 ? mods[0].Name : $"{mods.Count} mods";
-        var lines = mods.Select(m => $"{m.Name}   · {Plural.Of(m.Files.Count, "file")}{(m.IsFramework ? " · core mod" : "")}").ToList();
+        var label = mods.Count == 1 ? mods[0].Name : I18n.Format($"{mods.Count} mods");
+        var lines = mods.Select(m => $"{m.Name}   · {Plural.Of(m.Files.Count, "file")}{(m.IsFramework ? I18n.Text(" · core mod") : "")}").ToList();
         var caps = mods.Select(m => m.Capability).OfType<string>().ToList();
         var dependents = caps.Count == 0 ? [] : await _host.RunAsync(c => c.DependentsOf(caps));
         if (caps.Count > 0)
         {
             lines.Add("");
-            lines.Add(dependents.Count == 0 ? "No AFTERLIFE mod needs these core mods. Manually installed mods may still need them." : "NEEDED BY:");
-            lines.AddRange(dependents.Select(d => $"{d.Name}   · {(d.InGame ? "deployed" : string.Join(", ", d.Profiles))}"));
+            lines.Add(dependents.Count == 0 ? I18n.Text("No AFTERLIFE mod needs these core mods. Manually installed mods may still need them.") : I18n.Text("NEEDED BY:"));
+            lines.AddRange(dependents.Select(d => $"{d.Name}   · {(d.InGame ? I18n.Text("deployed") : string.Join(", ", d.Profiles))}"));
         }
-        var vm = new ConfirmVm("REMOVE FROM GAME?",
-            $"{label} ({files.Count} files) will be moved out of the game into the AFTERLIFE library (folder \"removed\"). Nothing is deleted; you can restore it at any time from Scan manual mods.",
-            "REMOVE FROM GAME", danger: true, lines,
-            dependents.Count == 0 ? null : dependents.Count == 1 ? "Switch off this mod too" : $"Switch off these {dependents.Count} mods too", true, "WHAT HAPPENS");
+        var vm = new ConfirmVm(I18n.Text("REMOVE FROM GAME?"),
+            I18n.Format($"{label} ({files.Count} files) will be moved out of the game into the AFTERLIFE library (folder \"removed\"). Nothing is deleted; you can restore it at any time from Scan manual mods."),
+            I18n.Text("REMOVE FROM GAME"), danger: true, lines,
+            dependents.Count == 0 ? null : dependents.Count == 1 ? I18n.Text("Switch off this mod too") : I18n.Format($"Switch off these {dependents.Count} mods too"), true, I18n.Text("WHAT HAPPENS"));
         if (!await AskAsync(vm)) return;
         if (dependents.Count > 0 && vm.OptionChecked)
         {
             await _host.RunAsync(c => c.DeactivateEverywhere(dependents.Select(d => d.PackageId).ToList()));
-            if (dependents.Any(d => d.InGame)) Say("The mods that need it are switched off in every profile. Apply to take them out of the game.", Tone.Info);
+            if (dependents.Any(d => d.InGame)) Say(I18n.Text("The mods that need it are switched off in every profile. Apply to take them out of the game."), Tone.Info);
         }
         Overlay = null; // show the breach panel; Inbox can be reopened
-        BeginBreach($"PURGE · {label}", files.Count);
+        BeginBreach(I18n.Format($"PURGE · {label}"), files.Count);
         try
         {
             var r = await _host.RunAsync(c => c.RemoveUnmanaged(files, label));
-            foreach (var f in files.Take(9)) AddBreachLine($"> PURGE   {f}", Tone.Warn);
-            EndBreach(r.Skipped.Count == 0, $"{Plural.Of(r.Moved, "file")} moved out");
+            foreach (var f in files.Take(9)) AddBreachLine(I18n.Format($"> PURGE   {f}"), Tone.Warn);
+            EndBreach(r.Skipped.Count == 0, I18n.Format($"{Plural.Of(r.Moved, "file")} moved out"));
             await RefreshAsync();
             Say(r.Skipped.Count == 0
-                ? $"Removed {label} from the game. Restore it from Scan manual mods if you need it back."
-                : $"Removed {Plural.Of(r.Moved, "file")}; {r.Skipped.Count} changed meanwhile and stayed in the game.", r.Skipped.Count == 0 ? Tone.Ok : Tone.Warn);
+                ? I18n.Format($"Removed {label} from the game. Restore it from Scan manual mods if you need it back.")
+                : I18n.Format($"Removed {Plural.Of(r.Moved, "file")}; {r.Skipped.Count} changed meanwhile and stayed in the game."), r.Skipped.Count == 0 ? Tone.Ok : Tone.Warn);
         }
-        catch { EndBreach(false, "stopped"); throw; }
+        catch { EndBreach(false, I18n.Text("stopped")); throw; }
     });
 
     /// <summary>
@@ -386,46 +386,46 @@ public sealed partial class MainViewModel
     /// </summary>
     public Task ReplaceForeignAsync(string packageId, string name, IReadOnlyList<string> paths) => RunUiAsync(async () =>
     {
-        var vm = new ConfirmVm("REPLACE FILES IN THE GAME?",
-            $"These files are in the game but were not written by AFTERLIFE. They will be moved into the library (folder \"removed\") and {name} takes their place. You can put them back any time in Scan manual mods.",
-            "REPLACE", danger: true, paths, linesTitle: "MOVED ASIDE");
+        var vm = new ConfirmVm(I18n.Text("REPLACE FILES IN THE GAME?"),
+            I18n.Format($"These files are in the game but were not written by AFTERLIFE. They will be moved into the library (folder \"removed\") and {name} takes their place. You can put them back any time in Scan manual mods."),
+            I18n.Text("REPLACE"), danger: true, paths, linesTitle: I18n.Text("MOVED ASIDE"));
         if (!await AskAsync(vm)) return;
-        BeginBreach($"PURGE · in the way of {name}", paths.Count);
+        BeginBreach(I18n.Format($"PURGE · in the way of {name}"), paths.Count);
         try
         {
             var r = await _host.RunAsync(c => c.MoveAsideFor(packageId));
-            foreach (var f in paths.Take(9)) AddBreachLine($"> PURGE   {f}", Tone.Warn);
-            EndBreach(r.Skipped.Count == 0, $"{Plural.Of(r.Moved, "file")} moved aside");
+            foreach (var f in paths.Take(9)) AddBreachLine(I18n.Format($"> PURGE   {f}"), Tone.Warn);
+            EndBreach(r.Skipped.Count == 0, I18n.Format($"{Plural.Of(r.Moved, "file")} moved aside"));
             await RefreshAsync();
-            var lines = new List<string> { $"Moved aside {Plural.Of(r.Moved, "file")} for {name} (restorable in Scan manual mods)." };
-            if (r.Skipped.Count > 0) lines.Add($"Skipped {r.Skipped.Count}: {string.Join(", ", r.Skipped.Take(3))}");
+            var lines = new List<string> { I18n.Format($"Moved aside {Plural.Of(r.Moved, "file")} for {name} (restorable in Scan manual mods).") };
+            if (r.Skipped.Count > 0) lines.Add(I18n.Format($"Skipped {r.Skipped.Count}: {string.Join(", ", r.Skipped.Take(3))}"));
             lines.Add(_overview?.Mods.FirstOrDefault(m => m.Package.PackageId == packageId)?.Wanted == true
-                ? "Apply to install it." : $"Switch {name} on and apply to install it.");
+                ? I18n.Text("Apply to install it.") : I18n.Format($"Switch {name} on and apply to install it."));
             SayLines(lines, r.Skipped.Count == 0 ? Tone.Ok : Tone.Warn);
         }
-        catch { EndBreach(false, "stopped"); throw; }
+        catch { EndBreach(false, I18n.Text("stopped")); throw; }
     });
 
     public Task RestoreRemovedAsync(RemovedBatch batch) => RunUiAsync(async () =>
     {
         Overlay = null;
-        BeginBreach($"RESTORE · {batch.Label}", batch.Pending);
+        BeginBreach(I18n.Format($"RESTORE · {batch.Label}"), batch.Pending);
         try
         {
             var r = await _host.RunAsync(c => c.RestoreRemoved(batch.Id));
-            foreach (var f in batch.Files.Take(9)) AddBreachLine($"> RESTORE {f.Path}", Tone.Info);
-            EndBreach(r.Skipped.Count == 0, $"{Plural.Of(r.Moved, "file")} restored");
+            foreach (var f in batch.Files.Take(9)) AddBreachLine(I18n.Format($"> RESTORE {f.Path}"), Tone.Info);
+            EndBreach(r.Skipped.Count == 0, I18n.Format($"{Plural.Of(r.Moved, "file")} restored"));
             await RefreshAsync();
             Say(r.RestoreMessage(batch.Label), r.Skipped.Count == 0 ? Tone.Ok : Tone.Warn);
         }
-        catch { EndBreach(false, "stopped"); throw; }
+        catch { EndBreach(false, I18n.Text("stopped")); throw; }
     });
 
     public Task RenameModAsync(string packageId) => RunUiAsync(async () =>
     {
         var m = _overview?.Mods.FirstOrDefault(x => x.Package.PackageId == packageId);
         if (m is null) return;
-        var name = await AskAsync(new TextPromptVm("RENAME MOD", "Name", m.Package.ModName) { ConfirmLabel = "RENAME", MaxLength = 120, AllowEmpty = true });
+        var name = await AskAsync(new TextPromptVm(I18n.Text("RENAME MOD"), I18n.Text("Name"), m.Package.ModName) { ConfirmLabel = I18n.Text("RENAME"), MaxLength = 120, AllowEmpty = true });
         if (name is null || name == m.Package.ModName) return;
         await _host.RunAsync(c => c.RenamePackage(packageId, name));
         await RefreshAsync();

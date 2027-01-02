@@ -52,12 +52,12 @@ public sealed partial class MainViewModel
         var wanted = o.Mods.Count(m => m.Wanted);
         // the old version in the game and the new one in the profile are one mod
         var deployed = o.Mods.Where(m => m.InGame).Select(m => ModKey(m.Package)).Distinct(StringComparer.Ordinal).Count();
-        return $"{Plural.Of(Mods.Count, "mod")} · {wanted} in profile {o.Status.Selected.Name} · {deployed} in game"
-            + (o.OrderIsCustom ? " · custom load order" : "");
+        return I18n.Format($"{Plural.Of(Mods.Count, "mod")} · {wanted} in profile {o.Status.Selected.Name} · {deployed} in game")
+            + (o.OrderIsCustom ? I18n.Text(" · custom load order") : "");
     }
 
     /// <summary>The same for every version of one mod; captured edits stand alone.</summary>
-    private static string ModKey(PackageManifest p) => p.LayerOfModId is null ? "mod " + p.ModId : "edits " + p.PackageId;
+    private static string ModKey(PackageManifest p) => p.LayerOfModId is null ? I18n.Text("mod ") + p.ModId : I18n.Text("edits ") + p.PackageId;
 
     /// <summary>The mods UPDATE ALL takes: the ones that show an update in the list.</summary>
     private List<(string ModName, NexusUpdate Update, string PackageId)> OfferedUpdates()
@@ -84,14 +84,14 @@ public sealed partial class MainViewModel
             string? text = null, tip = null;
             if (!IsModsOff && !r.IsRemoved && r.TwinText is null && p.LayerOfModId is null && _modRows?.VersionsOf(p.ModId) is { Count: > 1 } versions)
             {
-                text = $"{versions.Count} VERSIONS";
+                text = I18n.Format($"{versions.Count} VERSIONS");
                 var list = Enumerable.Reverse(versions).Select(v => $"{v.Version} ({UsersOf(v, markSelected: false)})").ToList();
-                tip = $"The library has {list.Count} versions of this mod: {string.Join(", ", list.Take(list.Count - 1))} and {list[^1]}.{(CanEditProfile ? " Click to choose the version for this profile." : "")}";
+                tip = I18n.Format($"The library has {list.Count} versions of this mod: {string.Join(", ", list.Take(list.Count - 1))} and {list[^1]}.{(CanEditProfile ? I18n.Text(" Click to choose the version for this profile.") : "")}");
             }
             if (_overview?.Status.Selected.IsLocked(p.ModId) == true)
             {
-                text = "LOCKED";
-                tip = $"Unlock {p.ModName} in {SelectedProfileName}. The installed version stays in place.";
+                text = I18n.Text("LOCKED");
+                tip = I18n.Format($"Unlock {p.ModName} in {SelectedProfileName}. The installed version stays in place.");
                 r.SetVersions(text, tip, new AsyncRelayCommand(() => SetVersionLockAsync(p, false)), null, locked: true);
                 continue;
             }
@@ -110,7 +110,7 @@ public sealed partial class MainViewModel
         }, DispatcherPriority.Background);
     }
 
-    private const string NoUser = "not used by any profile";
+    private static string NoUser => I18n.Text("not used by any profile");
 
     /// <summary>"CORE 2.50 (this profile), CORE 2.51", the selected profile first, or "not used by any profile".</summary>
     private string UsersOf(PackageManifest p, bool markSelected)
@@ -119,7 +119,7 @@ public sealed partial class MainViewModel
         var selected = o.Status.Selected.Id;
         var names = o.ProfileStates.Where(x => !x.IsSystemModsOff && ProfileUpdates.Uses(x, p.PackageId, _rowPackages))
             .OrderBy(x => x.Id == selected ? 0 : 1).ThenBy(x => x.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(x => markSelected && x.Id == selected ? x.Name + " (this profile)" : x.Name).ToList();
+            .Select(x => markSelected && x.Id == selected ? x.Name + I18n.Text(" (this profile)") : x.Name).ToList();
         return names.Count == 0 ? NoUser : string.Join(", ", names);
     }
 
@@ -164,10 +164,10 @@ public sealed partial class MainViewModel
         });
         if (choice is not null) await KeepPlaceAsync(choice.Previous, chosen);
         await RefreshAsync();
-        var text = $"{profile.Name} now uses {chosen.ModName} {chosen.Version}{(choice is null ? "" : $" instead of {choice.Previous.Version}")}. "
-            + (!now.IsEnabled(packageId) ? $"The mod is {(choice is null ? "" : "still ")}switched off."
-                : target.InGame ? "It is the version in the game now." : "APPLY CHANGES puts it into the game.");
-        Say(text + (choice is null ? "" : $" {choice.Previous.Version} stays in the library."), Tone.Info);
+        var text = I18n.Format($"{profile.Name} now uses {chosen.ModName} {chosen.Version}{(choice is null ? "" : I18n.Format($" instead of {choice.Previous.Version}"))}. ")
+            + (!now.IsEnabled(packageId) ? I18n.Format($"The mod is {(choice is null ? "" : I18n.Text("still "))}switched off.")
+                : target.InGame ? I18n.Text("It is the version in the game now.") : I18n.Text("APPLY CHANGES puts it into the game."));
+        Say(text + (choice is null ? "" : I18n.Format($" {choice.Previous.Version} stays in the library.")), Tone.Info);
     });
 
     /// <summary>The chosen version goes where the list shows the mod now; a category of its own stays.</summary>
@@ -195,11 +195,11 @@ public sealed partial class MainViewModel
         if (_overview is not { } o || !CanEditProfile || IsOperating) return;
         var mods = o.Mods.Where(m => packageIds.Contains(m.Package.PackageId) && m.Package.LayerOfModId is null && !m.RemovedFromProfile)
             .DistinctBy(m => m.Package.ModId).ToList();
-        if (mods.Count == 0) { Say("Nothing to remove: the checked mods are out of this profile already, or they are captured edits, which go with their mod.", Tone.Info); return; }
+        if (mods.Count == 0) { Say(I18n.Text("Nothing to remove: the checked mods are out of this profile already, or they are captured edits, which go with their mod."), Tone.Info); return; }
         var profile = o.Status.Selected;
         var packages = PackagesOf(o);
         var one = mods.Count == 1;
-        var subject = one ? mods[0].Package.ModName : $"{mods.Count} mods";
+        var subject = one ? mods[0].Package.ModName : I18n.Format($"{mods.Count} mods");
         var modIds = mods.Select(m => m.Package.ModId).ToHashSet(StringComparer.Ordinal);
         var inGame = o.Mods.Any(m => m.InGame && m.Package.LayerOfModId is null && modIds.Contains(m.Package.ModId));
         var others = o.ProfileStates.Where(p => !p.IsSystemModsOff && p.Id != profile.Id).OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
@@ -208,19 +208,19 @@ public sealed partial class MainViewModel
         foreach (var m in mods)
         {
             var holders = others.Select(p => (p.Name, Entries: ProfileUpdates.Versions(p, m.Package.ModId, packages))).Where(x => x.Entries.Count > 0).ToList();
-            if (one) lines.AddRange(holders.Select(x => new LineVm(x.Name, x.Entries.Any(e => e.Enabled) ? "keeps it, switched on" : "keeps it, switched off")));
-            else lines.Add(new LineVm(m.Package.ModName, holders.Count > 0 ? "stays in " + string.Join(", ", holders.Select(x => x.Name)) : "in no other profile, stays in the library"));
+            if (one) lines.AddRange(holders.Select(x => new LineVm(x.Name, x.Entries.Any(e => e.Enabled) ? I18n.Text("keeps it, switched on") : I18n.Text("keeps it, switched off"))));
+            else lines.Add(new LineVm(m.Package.ModName, holders.Count > 0 ? I18n.Text("stays in ") + string.Join(", ", holders.Select(x => x.Name)) : I18n.Text("in no other profile, stays in the library")));
         }
-        var them = one ? "it" : "them";
-        var stay = one ? "It stays" : "They stay";
-        var ok = await AskAsync(new ConfirmVm($"REMOVE {(one ? "" : $"{mods.Count} MODS ")}FROM {profile.Name.ToUpperInvariant()}?",
-            $"{explanation}{subject} will be removed from the profile {profile.Name} only. "
-            + (inGame ? $"{stay} in the library, and APPLY CHANGES takes {them} out of the game." : $"{stay} in the library. The game does not change."),
-            "REMOVE FROM THIS PROFILE", linesTitle: "WHAT HAPPENS")
+        var them = one ? I18n.Text("it") : I18n.Text("them");
+        var stay = one ? I18n.Text("It stays") : I18n.Text("They stay");
+        var ok = await AskAsync(new ConfirmVm(I18n.Format($"REMOVE {(one ? "" : I18n.Format($"{mods.Count} MODS "))}FROM {profile.Name.ToUpperInvariant()}?"),
+            I18n.Format($"{explanation}{subject} will be removed from the profile {profile.Name} only. ")
+            + (inGame ? I18n.Format($"{stay} in the library, and APPLY CHANGES takes {them} out of the game.") : I18n.Format($"{stay} in the library. The game does not change.")),
+            I18n.Text("REMOVE FROM THIS PROFILE"), linesTitle: I18n.Text("WHAT HAPPENS"))
         {
             Pairs = lines,
-            NoteBelow = $"To bring {them} back, open {RemovedChapter} at the end of the list and press ADD. {(one ? "It comes" : "They come")} back switched off. "
-                + $"The conflict winners and edits you set for {them} in this profile are not kept.",
+            NoteBelow = I18n.Format($"To bring {them} back, open {I18n.Text(RemovedChapter)} at the end of the list and press ADD. {(one ? I18n.Text("It comes") : I18n.Text("They come"))} back switched off. ")
+                + I18n.Format($"The conflict winners and edits you set for {them} in this profile are not kept."),
         });
         if (!ok) return;
         var ids = mods.Select(m => m.Package.PackageId).ToList();
@@ -228,8 +228,8 @@ public sealed partial class MainViewModel
         // what left the profile is not part of the selection any more
         foreach (var r in Mods.Where(r => modIds.Contains(r.Overview.Package.LayerOfModId ?? r.Overview.Package.ModId)).ToList()) r.IsChecked = false;
         await RefreshAsync();
-        Say($"{subject} {(one ? "is" : "are")} no longer in {profile.Name}. {(inGame ? $"APPLY CHANGES takes {them} out of the game. " : "")}"
-            + $"You find {them} under {RemovedChapter} at the end of the list.", Tone.Info);
+        Say(I18n.Format($"{subject} {(one ? I18n.Text("is") : I18n.Text("are"))} no longer in {profile.Name}. {(inGame ? I18n.Format($"APPLY CHANGES takes {them} out of the game. ") : "")}")
+            + I18n.Format($"You find {them} under {I18n.Text(RemovedChapter)} at the end of the list."), Tone.Info);
     });
 
     internal Task AddToThisProfileAsync(string packageId) => RunUiAsync(async () =>
@@ -241,7 +241,7 @@ public sealed partial class MainViewModel
         await RefreshAsync();
         // with more versions in the library it says which one came back
         var version = _modRows?.VersionsOf(p.ModId).Count > 1 ? " " + p.Version : "";
-        Say($"{p.ModName}{version} is back in {profile.Name}, switched off.", Tone.Ok);
+        Say(I18n.Format($"{p.ModName}{version} is back in {profile.Name}, switched off."), Tone.Ok);
     });
 
     /// <summary>The section at the end of the list; only while the profile has removed mods.</summary>
@@ -272,6 +272,6 @@ public sealed partial class MainViewModel
         {
             var users = UsersOf(m.Package, markSelected: false);
             return new LineVm($"{m.Package.ModName} {m.Package.Version}",
-                $"deleted · {(users == NoUser ? NoUser : "used by " + users)}{(m.InGame ? " · in game" : "")}");
+                I18n.Format($"deleted · {(users == NoUser ? NoUser : I18n.Text("used by ") + users)}{(m.InGame ? I18n.Text(" · in game") : "")}"));
         }).ToList();
 }

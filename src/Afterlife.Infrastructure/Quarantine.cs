@@ -28,17 +28,17 @@ public sealed record RemovalResult(string? BatchId, int Moved, IReadOnlyList<str
     /// <summary>What the window says after a restore: how many files went back and, per reason, which stayed.</summary>
     public string RestoreMessage(string label)
     {
-        if (Skipped.Count == 0) return $"{label} is back in the game.";
-        var text = new List<string> { $"Restored {Plural.Of(Moved, "file")}." };
+        if (Skipped.Count == 0) return I18n.Format($"{label} is back in the game.");
+        var text = new List<string> { I18n.Format($"Restored {Plural.Of(Moved, "file")}.") };
         void Add(RestoreSkip reason, string one, string many)
         {
             var paths = SkippedWhy.Where(s => s.Reason == reason).Select(s => s.Path).ToList();
             if (paths.Count == 0) return;
-            var more = paths.Count > 3 ? $" and {paths.Count - 3} more" : "";
-            text.Add($"Skipped {paths.Count} because {(paths.Count == 1 ? one : many)}: {string.Join(", ", paths.Take(3))}{more}.");
+            var more = paths.Count > 3 ? I18n.Format($" and {paths.Count - 3} more") : "";
+            text.Add(I18n.Format($"Skipped {paths.Count} because {(paths.Count == 1 ? one : many)}: {string.Join(", ", paths.Take(3))}{more}."));
         }
-        Add(RestoreSkip.PlaceTaken, "a file with the same name is in the game now", "files with the same names are in the game now");
-        Add(RestoreSkip.StoredCopyBad, "its stored copy is missing or damaged", "their stored copies are missing or damaged");
+        Add(RestoreSkip.PlaceTaken, I18n.Text("a file with the same name is in the game now"), I18n.Text("files with the same names are in the game now"));
+        Add(RestoreSkip.StoredCopyBad, I18n.Text("its stored copy is missing or damaged"), I18n.Text("their stored copies are missing or damaged"));
         return string.Join(" ", text);
     }
 }
@@ -171,7 +171,7 @@ public sealed class Quarantine(LibraryPaths lib, IFileOps fs, Func<string, strin
     public RemovalResult Restore(string gameRoot, string batchId)
     {
         var m = Manifest(batchId);
-        if (!File.Exists(m)) throw new InvalidOperationException($"no removed batch {batchId}");
+        if (!File.Exists(m)) throw new InvalidOperationException(I18n.Format($"no removed batch {batchId}"));
         var batch = Json.Deserialize<RemovedBatch>(File.ReadAllText(m));
         var skipped = new List<SkippedRestore>();
         var updated = new List<RemovedFile>();

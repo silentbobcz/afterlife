@@ -59,7 +59,7 @@ public static class NexusHttp
     }
 
     private static HttpClient Get(Lazy<HttpClient> client) =>
-        _disabled ? throw new InvalidOperationException("AFTERLIFE Offline does not connect to Nexus Mods") : client.Value;
+        _disabled ? throw new InvalidOperationException(I18n.Text("AFTERLIFE Offline does not connect to Nexus Mods")) : client.Value;
 
     private static HttpClient Create(HttpClient client, TimeSpan timeout)
     {

@@ -30,6 +30,6 @@ public sealed partial class MainViewModel
         var current = CurrentOrder();
         var order = LoadOrder.MoveInSection(current, rows.Select(r => r.PackageId), id => sectionOf.TryGetValue(id, out var s) ? s : "", step);
         if (order.SequenceEqual(current)) return;
-        await ApplyLayoutAsync(_layout, order, "Load order changed.");
+        await ApplyLayoutAsync(_layout, order, I18n.Text("Load order changed."));
     });
 }

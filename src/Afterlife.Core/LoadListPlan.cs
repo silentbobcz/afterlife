@@ -98,7 +98,7 @@ public static class LoadListPlanner
         a is not null && b is not null && string.Equals(a.Trim(), b.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Name of the category made for a collection the library does not have.</summary>
-    public static string CollectionCategoryName(string collection) => collection.Trim() + " (collection)";
+    public static string CollectionCategoryName(string collection) => collection.Trim() + I18n.Text(" (collection)");
 
     /// <summary>Cuts a category name to <see cref="BlockLayout.MaxNameLength"/>.</summary>
     public static string CutName(string name)
@@ -256,11 +256,11 @@ public static class LoadListPlanner
             if (collectionOf.TryGetValue(si, out var col))
             {
                 target = BlockLayout.CollectionKey(col.Slug);
-                if (p.Section != target) { stayOutside.Add($"{p.Name} – not part of {col.Name} in your library"); continue; }
+                if (p.Section != target) { stayOutside.Add(I18n.Format($"{p.Name} – not part of {col.Name} in your library")); continue; }
             }
             else
             {
-                if (!InModsFamily(p)) { stayOutside.Add($"{p.Name} – part of a collection in your library"); continue; }
+                if (!InModsFamily(p)) { stayOutside.Add(I18n.Format($"{p.Name} – part of a collection in your library")); continue; }
                 string? category = categoryOf.TryGetValue(si, out var id) ? id : null;
                 if (s.Kind == LoadListSectionKind.Collection && category is null) continue;
                 target = category is null ? BlockLayout.ModsBlock : BlockLayout.CategoryKey(category);

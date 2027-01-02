@@ -15,7 +15,7 @@ public sealed partial class MainViewModel
 
     private static string? MoveBlockedByEnvironment() =>
         string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("AFTERLIFE_LIBRARY")) ? null
-            : "The library folder is set by the AFTERLIFE_LIBRARY environment variable. Remove the variable to move the library from here.";
+            : I18n.Text("The library folder is set by the AFTERLIFE_LIBRARY environment variable. Remove the variable to move the library from here.");
 
     /// <summary>Settings → Game &amp; library → MOVE…: check, ask, move, and open the library at its new place.</summary>
     private async Task MoveLibraryAsync(SettingsVm vm, string folder)
@@ -23,7 +23,7 @@ public sealed partial class MainViewModel
         void Tell(string text, Tone tone) { vm.Message = text; vm.MessageTone = tone; }
 
         if (MoveBlockedByEnvironment() is { } blocked) { Tell(blocked, Tone.Block); return; }
-        if (IsBusy) { Tell("AFTERLIFE is working on something else. Wait until it finishes, then move the library.", Tone.Warn); return; }
+        if (IsBusy) { Tell(I18n.Text("AFTERLIFE is working on something else. Wait until it finishes, then move the library."), Tone.Warn); return; }
 
         // Nothing downloads now (a download keeps the window busy) and from here until the move ended no link starts:
         // a download would write into the folder being moved. The guard is set in the same UI turn as the check above,
@@ -55,45 +55,45 @@ public sealed partial class MainViewModel
             plan = await _host.RunAsync(c =>
             {
                 if (c.Store.GetUnfinishedOperation() is not null)
-                    throw new InvalidOperationException("A change to the game did not finish. Finish or undo it first, then move the library.");
+                    throw new InvalidOperationException(I18n.Text("A change to the game did not finish. Finish or undo it first, then move the library."));
                 return mover.Check(c.Library.Root, folder, c.GameRoot);
             });
         }
         catch (Exception ex) when (IsExpected(ex)) { Tell(ex.Message, Tone.Block); return null; }
 
-        var confirm = new ConfirmVm("MOVE THE LIBRARY?",
-            "AFTERLIFE moves everything it keeps (imported mods, profiles, downloads, removed files) to the new folder and uses it from now on. "
-            + "The game folder is not touched: mods that are in the game stay there and keep working. Do not close AFTERLIFE while it moves.",
-            "MOVE",
+        var confirm = new ConfirmVm(I18n.Text("MOVE THE LIBRARY?"),
+            I18n.Text("AFTERLIFE moves everything it keeps (imported mods, profiles, downloads, removed files) to the new folder and uses it from now on. ")
+            + I18n.Text("The game folder is not touched: mods that are in the game stay there and keep working. Do not close AFTERLIFE while it moves."),
+            I18n.Text("MOVE"),
             lines:
             [
-                $"From: {plan.From}",
-                $"To: {plan.To}",
-                $"Size: {SettingsVm.Size(plan.Bytes)} in {plan.Files} files",
+                I18n.Format($"From: {plan.From}"),
+                I18n.Format($"To: {plan.To}"),
+                I18n.Format($"Size: {SettingsVm.Size(plan.Bytes)} in {plan.Files} files"),
                 plan.SameVolume
-                    ? "Same drive: the folder is renamed, which takes a moment"
-                    : "Another drive: every file is copied and checked; the old folder is emptied only after that",
+                    ? I18n.Text("Same drive: the folder is renamed, which takes a moment")
+                    : I18n.Text("Another drive: every file is copied and checked; the old folder is emptied only after that"),
             ],
-            linesTitle: "WHAT HAPPENS");
+            linesTitle: I18n.Text("WHAT HAPPENS"));
         if (!await AskAsync(confirm)) return null;
 
         string? failed = null;
         await RunUiAsync(async () =>
         {
-            Tell("Moving the library…", Tone.Info);
+            Tell(I18n.Text("Moving the library…"), Tone.Info);
             var last = -1;
             var progress = new Progress<LibraryMoveProgress>(p =>
             {
                 if (p.Percent == last) return;
                 last = p.Percent;
-                Tell($"Moving the library… {p.Percent} % ({SettingsVm.Size(p.DoneBytes)} of {SettingsVm.Size(p.TotalBytes)})", Tone.Info);
+                Tell(I18n.Format($"Moving the library… {p.Percent} % ({SettingsVm.Size(p.DoneBytes)} of {SettingsVm.Size(p.TotalBytes)})"), Tone.Info);
             });
             try
             {
                 await _host.MoveLibraryAsync(plan.To, c =>
                 {
                     if (c.Store.GetUnfinishedOperation() is not null)
-                        throw new InvalidOperationException("A change to the game did not finish. Finish or undo it first, then move the library.");
+                        throw new InvalidOperationException(I18n.Text("A change to the game did not finish. Finish or undo it first, then move the library."));
                 }, () => mover.Move(plan, progress));
             }
             catch (Exception ex) when (IsExpected(ex)) { failed = ex.Message; }
@@ -104,8 +104,8 @@ public sealed partial class MainViewModel
         if (failed is not null) { Tell(failed, Tone.Block); return null; }
         // the Settings overlay shows the old folder; close it and say where the library is now
         Overlay = null;
-        var rest = Directory.Exists(plan.From) ? " The old folder still holds files AFTERLIFE did not put there or could not delete; nothing in it is needed any more." : "";
-        return $"Library moved to {plan.To}. Nothing changed in the game." + rest;
+        var rest = Directory.Exists(plan.From) ? I18n.Text(" The old folder still holds files AFTERLIFE did not put there or could not delete; nothing in it is needed any more.") : "";
+        return I18n.Format($"Library moved to {plan.To}. Nothing changed in the game.") + rest;
     }
 
     /// <summary>
@@ -122,14 +122,14 @@ public sealed partial class MainViewModel
             {
                 case LibraryMovePending.Finish:
                     var to = await Task.Run(() => mover.FinishPending());
-                    Say($"The library move was finished: the library is in {to}.", Tone.Ok);
+                    Say(I18n.Format($"The library move was finished: the library is in {to}."), Tone.Ok);
                     break;
                 case LibraryMovePending.Interrupted when mover.Pending() is { } state:
-                    var ask = new ConfirmVm("THE LIBRARY MOVE DID NOT FINISH",
-                        "AFTERLIFE was closed while it was copying the library to a new folder. The library in the old folder is complete, nothing is lost. "
-                        + "Continue the move, or keep the library where it is? Only verified copies will be cleaned up. Other files stay in the new folder.",
-                        "CONTINUE THE MOVE", lines: [$"Old folder: {state.From}", $"New folder: {state.To}"])
-                    { CancelLabel = "Keep it where it is" };
+                    var ask = new ConfirmVm(I18n.Text("THE LIBRARY MOVE DID NOT FINISH"),
+                        I18n.Text("AFTERLIFE was closed while it was copying the library to a new folder. The library in the old folder is complete, nothing is lost. ")
+                        + I18n.Text("Continue the move, or keep the library where it is? Only verified copies will be cleaned up. Other files stay in the new folder."),
+                        I18n.Text("CONTINUE THE MOVE"), lines: [I18n.Format($"Old folder: {state.From}"), I18n.Format($"New folder: {state.To}")])
+                    { CancelLabel = I18n.Text("Keep it where it is") };
                     if (await AskAsync(ask))
                     {
                         var last = -1;
@@ -137,19 +137,19 @@ public sealed partial class MainViewModel
                         {
                             if (p.Percent / 5 == last) return;
                             last = p.Percent / 5;
-                            Say($"Moving the library… {p.Percent} %", Tone.Info);
+                            Say(I18n.Format($"Moving the library… {p.Percent} %"), Tone.Info);
                         });
                         await Task.Run(() => mover.Continue(progress));
-                        Say($"Library moved to {state.To}. Nothing changed in the game.", Tone.Ok);
+                        Say(I18n.Format($"Library moved to {state.To}. Nothing changed in the game."), Tone.Ok);
                     }
                     else
                     {
                         await Task.Run(() => mover.Undo());
-                        Say("The library stays where it was. Check the destination for any files kept there.", Tone.Info);
+                        Say(I18n.Text("The library stays where it was. Check the destination for any files kept there."), Tone.Info);
                     }
                     break;
             }
         }
-        catch (Exception ex) when (IsExpected(ex)) { Say("The library move could not be finished: " + ex.Message, Tone.Block); }
+        catch (Exception ex) when (IsExpected(ex)) { Say(I18n.Text("The library move could not be finished: ") + ex.Message, Tone.Block); }
     }
 }

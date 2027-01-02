@@ -159,15 +159,15 @@ public static class CollectionLogic
         var list = new List<CollectionItemState>();
         foreach (var i in rev.Items)
         {
-            if (Match(i, packages) is { } pid) { list.Add(new(i, ItemStatus.InLibrary, pid, "in library")); continue; }
-            if (i.Source == CollectionSource.Bundle) { list.Add(new(i, ItemStatus.Bundled, null, "comes with the collection")); continue; }
-            if (i.Source is CollectionSource.Browse or CollectionSource.Direct || i.ModId is null) { list.Add(new(i, ItemStatus.OutsideNexus, null, "outside Nexus · add by hand")); continue; }
+            if (Match(i, packages) is { } pid) { list.Add(new(i, ItemStatus.InLibrary, pid, I18n.Text("in library"))); continue; }
+            if (i.Source == CollectionSource.Bundle) { list.Add(new(i, ItemStatus.Bundled, null, I18n.Text("comes with the collection"))); continue; }
+            if (i.Source is CollectionSource.Browse or CollectionSource.Direct || i.ModId is null) { list.Add(new(i, ItemStatus.OutsideNexus, null, I18n.Text("outside Nexus · add by hand"))); continue; }
             var other = packages.FirstOrDefault(p => p.LayerOfModId is null && p.NexusModId == i.ModId);
             // a core mod already in the library is used as it is (no second version, the core is not touched)
             if (other is not null && other.Provides.Any(c => c.StartsWith("framework:", StringComparison.Ordinal)))
-            { list.Add(new(i, ItemStatus.InLibrary, other.PackageId, $"core mod in library ({other.Version}) · kept as it is")); continue; }
-            list.Add(other is null ? new(i, ItemStatus.Missing, null, "missing · download")
-                : new(i, ItemStatus.OtherVersion, other.PackageId, $"other version in library ({other.Version}) · download {i.Version}"));
+            { list.Add(new(i, ItemStatus.InLibrary, other.PackageId, I18n.Format($"core mod in library ({other.Version}) · kept as it is"))); continue; }
+            list.Add(other is null ? new(i, ItemStatus.Missing, null, I18n.Text("missing · download"))
+                : new(i, ItemStatus.OtherVersion, other.PackageId, I18n.Format($"other version in library ({other.Version}) · download {i.Version}")));
         }
         return list;
     }
@@ -224,9 +224,9 @@ public static class CollectionLogic
             var holders = o.ProfileStates.Where(profile => !profile.IsSystemModsOff &&
                 (profile.Id != r.ProfileId || profile.IsLocked(m.Package.ModId)) && ProfileUpdates.Has(profile, pid))
                 .Select(profile => profile.Name).ToList();
-            string? why = holders.Count > 0 ? $"kept by profile: {string.Join(", ", holders)}"
-                : other is not null ? $"also in collection {other.Name}"
-                : r.PreExisting.Contains(pid) ? "added by you before the collection"
+            string? why = holders.Count > 0 ? I18n.Format($"kept by profile: {string.Join(", ", holders)}")
+                : other is not null ? I18n.Format($"also in collection {other.Name}")
+                : r.PreExisting.Contains(pid) ? I18n.Text("added by you before the collection")
                 : null;
             if (why is null) leaving.Add(pid); else keep.Add(new RemovalGroup(pid, m.Package.ModName, why));
         }
@@ -245,7 +245,7 @@ public static class CollectionLogic
                 leaving.Remove(pid);
                 var kept = o.Mods.First(x => x.Package.PackageId == pid);
                 staying.Add(kept);
-                keep.Add(new RemovalGroup(pid, p.ModName, $"required by {needer.Package.ModName} outside this collection"));
+                keep.Add(new RemovalGroup(pid, p.ModName, I18n.Format($"required by {needer.Package.ModName} outside this collection")));
                 changed = true;
             }
         }
@@ -360,7 +360,7 @@ public static class CollectionLogic
         {
             var msg = root.TryGetProperty("errors", out var errs) && errs.ValueKind == JsonValueKind.Array && errs.GetArrayLength() > 0
                 && errs[0].TryGetProperty("message", out var m) ? m.GetString() : null;
-            throw new NexusException(msg is null ? "Nexus Mods does not know this collection" : "Nexus Mods: " + msg);
+            throw new NexusException(msg is null ? I18n.Text("Nexus Mods does not know this collection") : I18n.Text("Nexus Mods: ") + msg);
         }
         static string? S(JsonElement e, string n) => e.ValueKind == JsonValueKind.Object && e.TryGetProperty(n, out var v)
             ? v.ValueKind switch { JsonValueKind.String => v.GetString(), JsonValueKind.Number => v.ToString(), _ => null } : null;

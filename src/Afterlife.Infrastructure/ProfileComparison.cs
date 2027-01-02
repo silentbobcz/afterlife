@@ -35,14 +35,14 @@ public sealed class ProfileComparison
     private Dictionary<string, List<ProfileEntry>> Group(ProfileState profile) =>
         profile.Entries.GroupBy(e => GroupOf(e.PackageId)).ToDictionary(g => g.Key, g => g.ToList());
 
-    private string NameOf(string? id) => id is null ? "no choice"
+    private string NameOf(string? id) => id is null ? I18n.Text("no choice")
         : _packages.TryGetValue(id, out var p) ? $"{p.ModName} {p.Version}" : id;
 
     private string State(ProfileState profile, string mod, List<ProfileEntry> entries)
     {
-        if (profile.IsRemoved(mod)) return "removed";
-        var lines = entries.Select(e => $"{NameOf(e.PackageId)} ({(e.Enabled ? "on" : "off")}{(e.PreferredVersion ? ", selected" : "")})");
-        return (entries.Count == 0 ? "not listed" : string.Join(", ", lines)) + (profile.IsLocked(mod) ? " · locked" : "");
+        if (profile.IsRemoved(mod)) return I18n.Text("removed");
+        var lines = entries.Select(e => $"{NameOf(e.PackageId)} ({(e.Enabled ? I18n.Text("on") : I18n.Text("off"))}{(e.PreferredVersion ? I18n.Text(", selected") : "")})");
+        return (entries.Count == 0 ? I18n.Text("not listed") : string.Join(", ", lines)) + (profile.IsLocked(mod) ? I18n.Text(" · locked") : "");
     }
 
     private IEnumerable<ProfileChange> Compare()
@@ -68,18 +68,18 @@ public sealed class ProfileComparison
             var details = new List<string> { $"{name} · {left}  →  {right}" };
             var oldNeeds = Needs(a);
             var newNeeds = Needs(b);
-            details.AddRange(newNeeds.Except(oldNeeds).Select(n => $"{name} · now requires {n}"));
-            details.AddRange(oldNeeds.Except(newNeeds).Select(n => $"{name} · no longer requires {n}"));
+            details.AddRange(newNeeds.Except(oldNeeds).Select(n => I18n.Format($"{name} · now requires {n}")));
+            details.AddRange(oldNeeds.Except(newNeeds).Select(n => I18n.Format($"{name} · no longer requires {n}")));
             yield return new ProfileChange(Mod + mod, name, details);
         }
 
         var order = OrderChanges();
-        if (order.Count != 0) yield return new ProfileChange(Order, "Load order", order);
+        if (order.Count != 0) yield return new ProfileChange(Order, I18n.Text("Load order"), order);
         var wins = WinnerChanges();
-        if (wins.Count != 0) yield return new ProfileChange(Winners, "Conflict winners", wins);
-        var overrides = _current.Overrides.Except(_other.Overrides).Select(o => $"Remove exception · {NameOf(o.PackageId)} · {o.Capability}")
-            .Concat(_other.Overrides.Except(_current.Overrides).Select(o => $"Allow missing · {NameOf(o.PackageId)} · {o.Capability}")).ToList();
-        if (overrides.Count != 0) yield return new ProfileChange(Exceptions, "Requirement exceptions", overrides);
+        if (wins.Count != 0) yield return new ProfileChange(Winners, I18n.Text("Conflict winners"), wins);
+        var overrides = _current.Overrides.Except(_other.Overrides).Select(o => I18n.Format($"Remove exception · {NameOf(o.PackageId)} · {o.Capability}"))
+            .Concat(_other.Overrides.Except(_current.Overrides).Select(o => I18n.Format($"Allow missing · {NameOf(o.PackageId)} · {o.Capability}"))).ToList();
+        if (overrides.Count != 0) yield return new ProfileChange(Exceptions, I18n.Text("Requirement exceptions"), overrides);
     }
 
     private HashSet<string> Needs(IEnumerable<ProfileEntry> entries) =>
@@ -103,11 +103,11 @@ public sealed class ProfileComparison
         var changes = new List<string>();
         var a = _current.ArchiveOrder;
         var b = _other.ArchiveOrder;
-        if (a.Custom != b.Custom) changes.Add(b.Custom ? "Load order · default → custom" : "Load order · custom → default");
+        if (a.Custom != b.Custom) changes.Add(b.Custom ? I18n.Text("Load order · default → custom") : I18n.Text("Load order · custom → default"));
         if (a.IncludeUnmanagedArchives != b.IncludeUnmanagedArchives)
-            changes.Add($"Include manual archives · {a.IncludeUnmanagedArchives} → {b.IncludeUnmanagedArchives}");
+            changes.Add(I18n.Format($"Include manual archives · {a.IncludeUnmanagedArchives} → {b.IncludeUnmanagedArchives}"));
         if (a.AllowModlistTakeover != b.AllowModlistTakeover)
-            changes.Add($"Take over modlist.txt · {a.AllowModlistTakeover} → {b.AllowModlistTakeover}");
+            changes.Add(I18n.Format($"Take over modlist.txt · {a.AllowModlistTakeover} → {b.AllowModlistTakeover}"));
         if (!a.Order.SequenceEqual(b.Order, StringComparer.OrdinalIgnoreCase))
         {
             var positions = a.Order.Index().ToLookup(x => x.Item, x => x.Index + 1, StringComparer.OrdinalIgnoreCase);
@@ -116,7 +116,7 @@ public sealed class ProfileComparison
                 var old = positions[file].FirstOrDefault();
                 if (old != index + 1) changes.Add($"{file} · {(old == 0 ? "new" : $"#{old}")} → #{index + 1}");
             }
-            foreach (var file in a.Order.Except(b.Order, StringComparer.OrdinalIgnoreCase)) changes.Add($"{file} · out of the list");
+            foreach (var file in a.Order.Except(b.Order, StringComparer.OrdinalIgnoreCase)) changes.Add(I18n.Format($"{file} · out of the list"));
         }
         else if (!_current.Entries.Select(e => e.PackageId).SequenceEqual(_other.Entries.Select(e => e.PackageId)))
         {
@@ -126,7 +126,7 @@ public sealed class ProfileComparison
             {
                 var old = before.GetValueOrDefault(entry.PackageId, byMod[GroupOf(entry.PackageId)].FirstOrDefault());
                 if (old > 0 && old != index + 1)
-                    changes.Add($"{NameOf(entry.PackageId)} · profile position #{old} → #{index + 1}");
+                    changes.Add(I18n.Format($"{NameOf(entry.PackageId)} · profile position #{old} → #{index + 1}"));
             }
         }
         return changes;
@@ -143,7 +143,7 @@ public sealed class ProfileComparison
         // is being replaced is removed and appears as such in the final preview.
         if (selected.Contains(Winners) && wins.Values.Any(id => !ids.Contains(id) && _other.Entries.Any(e => e.PackageId == id))
             || selected.Contains(Exceptions) && overrides.Any(o => !ids.Contains(o.PackageId) && _other.Entries.Any(e => e.PackageId == o.PackageId)))
-            throw new InvalidOperationException("Also select the mods and versions used by the chosen winners or exceptions.");
+            throw new InvalidOperationException(I18n.Text("Also select the mods and versions used by the chosen winners or exceptions."));
         List<string> Merge(IEnumerable<string> a, IEnumerable<string> b) =>
             a.Where(m => !Takes(m)).Concat(b.Where(Takes)).Distinct().ToList();
         return _current with

@@ -15,18 +15,18 @@ public sealed partial class MainViewModel
 {
     private void CopyDiagnostics()
     {
-        if (_overview is null) { ShowToast("Open a game install first."); return; }
+        if (_overview is null) { ShowToast(I18n.Text("Open a game install first.")); return; }
         var sb = new System.Text.StringBuilder();
         sb.AppendLine(ModListExport.Text(_overview, ExportScope.InGameNow, true, AppVersion, DateTimeOffset.Now));
-        sb.AppendLine($"Windows {Environment.OSVersion.Version} · .NET {Environment.Version} · {System.Globalization.CultureInfo.CurrentUICulture.Name}");
-        sb.AppendLine($"Unfinished change: {(_overview.Status.Unfinished is null ? "no" : "yes")} · library files in game: {_overview.Status.LedgerFiles}");
+        sb.AppendLine(I18n.Format($"Windows {Environment.OSVersion.Version} · .NET {Environment.Version} · {System.Globalization.CultureInfo.CurrentUICulture.Name}"));
+        sb.AppendLine(I18n.Format($"Unfinished change: {(_overview.Status.Unfinished is null ? I18n.Text("no") : I18n.Text("yes"))} · library files in game: {_overview.Status.LedgerFiles}"));
         try
         {
             var log = Directory.Exists(App.LogDirectory) ? Directory.GetFiles(App.LogDirectory, "*.log").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault() : null;
             if (log is not null)
             {
                 var lines = File.ReadAllLines(log).Where(l => l.Contains("ERR", StringComparison.OrdinalIgnoreCase) || l.Contains("WARN", StringComparison.OrdinalIgnoreCase)).TakeLast(30).ToList();
-                if (lines.Count > 0) { sb.AppendLine("LAST WARNINGS AND ERRORS"); foreach (var l in lines) sb.AppendLine("  " + l); }
+                if (lines.Count > 0) { sb.AppendLine(I18n.Text("LAST WARNINGS AND ERRORS")); foreach (var l in lines) sb.AppendLine("  " + l); }
             }
         }
         catch (IOException) { }
@@ -49,17 +49,17 @@ public sealed partial class MainViewModel
             "removed" => (true, false, false), "downloads" => (false, true, false), "temp" => (false, false, true), _ => (true, true, true),
         };
         var lines = new List<string>();
-        if (removed) lines.Add($"Removed files ({vm.RemovedSize}): mods, manual mods and leftovers you took out. They can no longer be restored.");
-        if (downloads) lines.Add($"Downloaded archives ({vm.DownloadSize}): Import again in Download history stops working; the mods in your library stay.");
-        if (temp) lines.Add($"Temporary files ({vm.TempSize}): unpacked imports that did not finish.");
-        var ok = await AskAsync(new ConfirmVm("DELETE KEPT FILES?",
-            "These files are deleted for good. Your game, the mods in the library and your profiles are not touched.",
-            "DELETE", danger: true, lines, null, true, "WHAT GOES"));
+        if (removed) lines.Add(I18n.Format($"Removed files ({vm.RemovedSize}): mods, manual mods and leftovers you took out. They can no longer be restored."));
+        if (downloads) lines.Add(I18n.Format($"Downloaded archives ({vm.DownloadSize}): Import again in Download history stops working; the mods in your library stay."));
+        if (temp) lines.Add(I18n.Format($"Temporary files ({vm.TempSize}): unpacked imports that did not finish."));
+        var ok = await AskAsync(new ConfirmVm(I18n.Text("DELETE KEPT FILES?"),
+            I18n.Text("These files are deleted for good. Your game, the mods in the library and your profiles are not touched."),
+            I18n.Text("DELETE"), danger: true, lines, null, true, I18n.Text("WHAT GOES")));
         if (!ok) return;
         try
         {
             var freed = await _host.RunAsync(c => c.PurgeStorage(removed, downloads, temp));
-            vm.Message = $"Freed {SettingsVm.Size(freed)}.";
+            vm.Message = I18n.Format($"Freed {SettingsVm.Size(freed)}.");
             vm.MessageTone = Tone.Ok;
             await RefreshAsync();
         }
@@ -70,10 +70,10 @@ public sealed partial class MainViewModel
     /// <summary>Undoes what AFTERLIFE set up in Windows; the game and the library stay unless chosen.</summary>
     private async Task RemoveFromPcAsync(SettingsVm vm)
     {
-        var confirm = new ConfirmVm("REMOVE AFTERLIFE FROM THIS PC?",
-            "AFTERLIFE gives Mod Manager Download links back to the previous app, deletes its settings and your saved Nexus key. Then delete AFTERLIFE.exe yourself. "
-            + "Mods stay in the game as they are now; to take them out first, switch to Mods off and apply.",
-            "REMOVE", danger: true, [$"Library: {AppSettings.ResolveLibrary(null)}"], "Also delete the library (all imported mods and removed files)", false, "KEPT UNLESS CHECKED");
+        var confirm = new ConfirmVm(I18n.Text("REMOVE AFTERLIFE FROM THIS PC?"),
+            I18n.Text("AFTERLIFE gives Mod Manager Download links back to the previous app, deletes its settings and your saved Nexus key. Then delete AFTERLIFE.exe yourself. ")
+            + I18n.Text("Mods stay in the game as they are now; to take them out first, switch to Mods off and apply."),
+            I18n.Text("REMOVE"), danger: true, [I18n.Format($"Library: {AppSettings.ResolveLibrary(null)}")], I18n.Text("Also delete the library (all imported mods and removed files)"), false, I18n.Text("KEPT UNLESS CHECKED"));
         if (!await AskAsync(confirm)) return;
         try
         {
@@ -86,15 +86,25 @@ public sealed partial class MainViewModel
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
         {
-            vm.Message = "Windows refused it: " + ex.Message;
+            vm.Message = I18n.Text("Windows refused it: ") + ex.Message;
             vm.MessageTone = Tone.Block;
         }
     }
 
     [RelayCommand]
-    private void OpenSettings()
+    private void OpenLanguages()
     {
-        var vm = new SettingsVm(GameFolder, GameVersion is null ? GameBuild : $"{GameVersion} · build {GameBuild}", AppSettings.ResolveLibrary(null),
+        // Never replace a modal question or discard edits on another settings tab.
+        if (Overlay is null) ShowSettings(SettingsTab.Languages);
+        else if (Overlay is SettingsVm settings) settings.Tab = SettingsTab.Languages;
+    }
+
+    [RelayCommand]
+    private void OpenSettings() => ShowSettings(null);
+
+    private void ShowSettings(SettingsTab? initialTab)
+    {
+        var vm = new SettingsVm(GameFolder, GameVersion is null ? GameBuild : I18n.Format($"{GameVersion} · build {GameBuild}"), AppSettings.ResolveLibrary(null),
             AppSettings.Load().ReduceMotion, AppSettings.Load().ActivityLog, NexusKeyStore.Load() is not null, SafeNxmRegistered(), SafeOtherHandler(),
             new SettingsActions(ChangeGameFolderAsync, SetReduceMotion, SetActivityLog, SaveNexusKeyAsync, ForgetNexusKey, CheckNexusAsync, SetNxmHandlerAsync,
                 () => OpenGameFolder(), () => OpenInbox(), LoadStorageAsync, PurgeAsync, CopyDiagnostics, RemoveFromPcAsync, SetFixerAsync,
@@ -102,6 +112,7 @@ public sealed partial class MainViewModel
                 SetUpdateChecks, () => { Overlay = null; CheckUpdatesFullCommand.Execute(null); }, MoveLibraryAsync,
                 LoadLeftoversAsync, DeleteLeftoversAsync, LoadOldVersionsAsync, DeleteOldVersionsAsync))
         { CloseCommand = new RelayCommand(() => Overlay = null) };
+        if (initialTab is { } tab) vm.Tab = tab;
         vm.SetFixerSilently(_fixerOn);
         vm.SetVirtualizeListSilently(VirtualizeList);
         var saved = AppSettings.Load();
@@ -111,7 +122,17 @@ public sealed partial class MainViewModel
         vm.LoadStorageLater();
         vm.LoadLeftoversLater();
         vm.LoadOldVersionsLater();
-        if (vm.HasNexusKey) _ = CheckNexusAsync(vm);
+        if (!vm.HasNexusKey) return;
+        if (!vm.IsLanguagesTab) _ = CheckNexusAsync(vm);
+        else vm.PropertyChanged += CheckAfterLanguages;
+
+        // Opening the language picker and exporting a review must not start a network request.
+        void CheckAfterLanguages(object? sender, PropertyChangedEventArgs args)
+        {
+            if (args.PropertyName != nameof(SettingsVm.Tab) || vm.IsLanguagesTab) return;
+            vm.PropertyChanged -= CheckAfterLanguages;
+            _ = CheckNexusAsync(vm);
+        }
     }
 
     private static bool SafeNxmRegistered() { try { return NxmProtocol.IsRegistered; } catch (Exception) { return false; } }
@@ -129,7 +150,7 @@ public sealed partial class MainViewModel
             await ReopenAfterFailedStartAsync();
             await _host.RunAsync(c => c.ChangeGameRoot(folder));
             vm.GameFolder = folder;
-            vm.Message = "Game folder changed. The new folder was scanned; nothing in it was changed.";
+            vm.Message = I18n.Text("Game folder changed. The new folder was scanned; nothing in it was changed.");
             vm.MessageTone = Tone.Ok;
             await RefreshAsync();
             ScanCompleted?.Invoke();
@@ -145,7 +166,7 @@ public sealed partial class MainViewModel
 
     private async Task SaveNexusKeyAsync(SettingsVm vm, string key)
     {
-        vm.NexusStatus = NexusTokens.From(key) is null ? "Checking the key with Nexus Mods…" : "Checking the login with Nexus Mods…";
+        vm.NexusStatus = NexusTokens.From(key) is null ? I18n.Text("Checking the key with Nexus Mods…") : I18n.Text("Checking the login with Nexus Mods…");
         vm.NexusTone = Tone.Info;
         try
         {
@@ -157,7 +178,7 @@ public sealed partial class MainViewModel
         }
         catch (NexusException ex)
         {
-            vm.NexusStatus = "Not saved: " + ex.Message;
+            vm.NexusStatus = I18n.Text("Not saved: ") + ex.Message;
             vm.NexusTone = Tone.Block;
         }
     }
@@ -167,7 +188,7 @@ public sealed partial class MainViewModel
         if (AppEdition.Offline) { _nexusAccount = null; ShowOfflineBadge(); return; } // a key of the full edition stays
         NexusKeyStore.Clear();
         _nexusAccount = null;
-        NexusBadge = "NEXUS · no key";
+        NexusBadge = I18n.Text("NEXUS · no key");
         NexusTone = Tone.Neutral;
     }
 
@@ -178,7 +199,7 @@ public sealed partial class MainViewModel
         if (key is null)
         {
             ForgetNexusKey();
-            if (vm is not null) { vm.HasNexusKey = false; vm.NexusStatus = "No key yet"; vm.NexusTone = Tone.Neutral; }
+            if (vm is not null) { vm.HasNexusKey = false; vm.NexusStatus = I18n.Text("No key yet"); vm.NexusTone = Tone.Neutral; }
             return;
         }
         try
@@ -193,7 +214,7 @@ public sealed partial class MainViewModel
         }
         catch (NexusException ex)
         {
-            NexusBadge = "NEXUS · offline";
+            NexusBadge = I18n.Text("NEXUS · offline");
             NexusTone = Tone.Warn;
             if (vm is not null) { vm.NexusStatus = ex.Message; vm.NexusTone = Tone.Warn; }
         }
@@ -203,14 +224,14 @@ public sealed partial class MainViewModel
     {
         _nexusAccount = acc;
         OnPropertyChanged(nameof(CanUpdateAll));
-        NexusBadge = $"NEXUS · {acc.Tier.ToUpperInvariant()}";
+        NexusBadge = I18n.Format($"NEXUS · {acc.Tier.ToUpperInvariant()}");
         NexusTone = acc.IsPremium ? Tone.Ok : Tone.Info;
         if (vm is null) return;
         vm.NexusTier = acc.Tier;
         vm.NexusTone = acc.IsPremium ? Tone.Ok : Tone.Info;
         vm.NexusStatus = acc.IsPremium
-            ? $"{acc.Name} · Premium. Mod Manager Download links install straight away; direct downloads from AFTERLIFE work too."
-            : $"{acc.Name} · {acc.Tier}. Nexus allows free accounts to download only from the website: click Mod Manager Download and the mod arrives here.";
+            ? I18n.Format($"{acc.Name} · Premium. Mod Manager Download links install straight away; direct downloads from AFTERLIFE work too.")
+            : I18n.Format($"{acc.Name} · {acc.Tier}. Nexus allows free accounts to download only from the website: click Mod Manager Download and the mod arrives here.");
     }
 
     private Task SetNxmHandlerAsync(SettingsVm vm, bool on)
@@ -218,13 +239,13 @@ public sealed partial class MainViewModel
         try
         {
             if (on) NxmProtocol.Register(); else NxmProtocol.Unregister();
-            vm.Message = on ? "Mod Manager Download links now open AFTERLIFE." : "AFTERLIFE no longer handles Mod Manager Download links.";
+            vm.Message = on ? I18n.Text("Mod Manager Download links now open AFTERLIFE.") : I18n.Text("AFTERLIFE no longer handles Mod Manager Download links.");
             vm.MessageTone = Tone.Ok;
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or System.Security.SecurityException or IOException)
         {
             vm.SetNxmSilently(!on);
-            vm.Message = "Windows refused the change: " + ex.Message;
+            vm.Message = I18n.Text("Windows refused the change: ") + ex.Message;
             vm.MessageTone = Tone.Block;
         }
         return Task.CompletedTask;

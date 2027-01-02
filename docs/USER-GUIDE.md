@@ -1,4 +1,4 @@
-# AFTERLIFE 1.0.2 user guide
+# AFTERLIFE 1.3.0 user guide
 
 This guide covers everything in AFTERLIFE (`AFTERLIFE.exe`), from the first run to removing it again. It is also on the web at [afterlife.silentbob.cz](https://afterlife.silentbob.cz); **Guide & website ↗** in the footer of the window opens it.
 
@@ -48,3 +48,8 @@ This guide covers everything in AFTERLIFE (`AFTERLIFE.exe`), from the first run 
    - [Crash Hunter](guide/troubleshooting.md#crash-hunter)
    - [After a game update](guide/troubleshooting.md#after-a-game-update)
    - [If something goes wrong](guide/troubleshooting.md#if-something-goes-wrong)
+9. **[Languages and translation credits](guide/languages.md)**\
+   Choose a language and help improve the translations.
+   - [Choose a language](guide/languages.md#choose-a-language)
+   - [Review a translation](guide/languages.md#review-a-translation)
+   - [Translation credits](guide/languages.md#translation-credits)

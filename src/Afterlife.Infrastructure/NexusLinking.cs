@@ -21,9 +21,9 @@ public sealed record NexusLinkMatch(string PackageId, string ModId, string? File
 {
     public string EvidenceLabel => Evidence switch
     {
-        LinkEvidence.Content => "same file",
-        LinkEvidence.FileName => "same file name",
-        _ => "same upload time",
+        LinkEvidence.Content => I18n.Text("same file"),
+        LinkEvidence.FileName => I18n.Text("same file name"),
+        _ => I18n.Text("same upload time"),
     };
 }
 

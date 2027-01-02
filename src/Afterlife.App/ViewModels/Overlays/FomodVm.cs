@@ -30,7 +30,7 @@ public sealed partial class FomodVm : OverlayVm
         Build();
     }
 
-    public override string Title => "INSTALL OPTIONS";
+    public override string Title => I18n.Text("INSTALL OPTIONS");
     public string FileName { get; }
     public string ModName => _config.Name;
     public Task<IReadOnlyList<FomodChoice>?> Result => _tcs.Task;
@@ -44,7 +44,7 @@ public sealed partial class FomodVm : OverlayVm
     [ObservableProperty] private string? _problem;
     public bool CanBack => Index > 0;
     public bool IsLast => Index >= Steps.Count - 1;
-    public string NextLabel => IsLast ? "INSTALL" : "NEXT";
+    public string NextLabel => IsLast ? I18n.Text("INSTALL") : I18n.Text("NEXT");
 
     /// <summary>Positions in the config of the steps shown for the current picks.</summary>
     private IReadOnlyList<int> Steps => _config.VisibleStepIndices(Choices());
@@ -54,12 +54,12 @@ public sealed partial class FomodVm : OverlayVm
     private void Build()
     {
         var steps = Steps;
-        if (steps.Count == 0) { StepName = "No options"; Groups = []; return; }
+        if (steps.Count == 0) { StepName = I18n.Text("No options"); Groups = []; return; }
         if (Index >= steps.Count) Index = steps.Count - 1;
         var si = steps[Index];
         var step = _config.Steps[si];
         StepName = step.Name;
-        StepCounter = $"STEP {Index + 1} / {steps.Count}";
+        StepCounter = I18n.Format($"STEP {Index + 1} / {steps.Count}");
         Groups = step.Groups.Select((g, gi) => new FomodGroupVm(this, si, gi, g)).ToList();
         OnPropertyChanged(nameof(CanBack));
         OnPropertyChanged(nameof(IsLast));
@@ -120,9 +120,9 @@ public sealed partial class FomodVm : OverlayVm
         {
             var g = groups[gi];
             var n = _picks.Count(si, gi);
-            var where = string.IsNullOrWhiteSpace(g.Name) ? $"group {gi + 1}" : $"\"{g.Name.Trim()}\"";
-            if (g.Type == FomodGroupType.SelectExactlyOne && n != 1) return $"Choose one option in {where}.";
-            if (g.Type == FomodGroupType.SelectAtLeastOne && n < 1) return $"Choose at least one option in {where}.";
+            var where = string.IsNullOrWhiteSpace(g.Name) ? I18n.Format($"group {gi + 1}") : $"\"{g.Name.Trim()}\"";
+            if (g.Type == FomodGroupType.SelectExactlyOne && n != 1) return I18n.Format($"Choose one option in {where}.");
+            if (g.Type == FomodGroupType.SelectAtLeastOne && n < 1) return I18n.Format($"Choose at least one option in {where}.");
         }
         return null;
     }
@@ -156,11 +156,11 @@ public sealed partial class FomodGroupVm : ObservableObject
         Name = g.Name;
         Rule = g.Type switch
         {
-            FomodGroupType.SelectExactlyOne => "choose one",
-            FomodGroupType.SelectAtMostOne => "choose one or none",
-            FomodGroupType.SelectAtLeastOne => "choose at least one",
-            FomodGroupType.SelectAll => "all included",
-            _ => "choose any",
+            FomodGroupType.SelectExactlyOne => I18n.Text("choose one"),
+            FomodGroupType.SelectAtMostOne => I18n.Text("choose one or none"),
+            FomodGroupType.SelectAtLeastOne => I18n.Text("choose at least one"),
+            FomodGroupType.SelectAll => I18n.Text("all included"),
+            _ => I18n.Text("choose any"),
         };
         var radio = g.Type is FomodGroupType.SelectExactlyOne or FomodGroupType.SelectAtMostOne;
         var options = g.Plugins.Select(p => new FomodOptionVm(owner, step, group, g, p, radio)).ToList();
@@ -179,7 +179,7 @@ public sealed partial class FomodGroupVm : ObservableObject
 /// <summary>One option of a group; a null plugin is the None button of a "choose one or none" group.</summary>
 public sealed partial class FomodOptionVm(FomodVm owner, int step, int groupIndex, FomodGroup group, FomodPlugin? plugin, bool radio) : ObservableObject
 {
-    public string Name => plugin?.Name ?? "None";
+    public string Name => plugin?.Name ?? I18n.Text("None");
     public bool IsRadio => radio;
     public bool IsCheck => !radio;
     /// <summary>Radio buttons of one group switch each other off; the key is the group's position, never its name.</summary>
@@ -187,9 +187,9 @@ public sealed partial class FomodOptionVm(FomodVm owner, int step, int groupInde
     public bool IsEnabled => plugin is null || (plugin.Type is not (FomodPluginType.NotUsable or FomodPluginType.Required) && group.Type != FomodGroupType.SelectAll);
     public string? Badge => plugin?.Type switch
     {
-        FomodPluginType.Recommended => "RECOMMENDED",
-        FomodPluginType.Required => "REQUIRED",
-        FomodPluginType.NotUsable => "NOT USABLE",
+        FomodPluginType.Recommended => I18n.Text("RECOMMENDED"),
+        FomodPluginType.Required => I18n.Text("REQUIRED"),
+        FomodPluginType.NotUsable => I18n.Text("NOT USABLE"),
         _ => null,
     };
 

@@ -40,7 +40,7 @@ public sealed partial class ModRowVm
 public sealed record VersionItemVm(string Version, string UsedBy, bool IsCurrent, ICommand Choose)
 {
     public string Dot => IsCurrent ? "●" : "○";
-    public string AccessibleName => $"Version {Version}, {UsedBy}";
+    public string AccessibleName => I18n.Format($"Version {Version}, {UsedBy}");
 }
 
 public sealed partial class DetailsVm
@@ -57,7 +57,7 @@ public sealed partial class DetailsVm
     public bool CanLockVersion { get; private set; }
     public ICommand ChangeLockCommand { get; private set; } = null!;
     /// <summary>The line under the name without the version, which is on the button.</summary>
-    public string SubtitleRest => Subtitle[$"v{Overview.Package.Version} · ".Length..];
+    public string SubtitleRest { get; }
     public string VersionsFoot { get; private set; } = "";
     public string FileReviewText { get; private set; } = "";
     /// <summary>Why there is nothing to choose, when the library has only one version.</summary>
@@ -77,14 +77,14 @@ public sealed partial class DetailsVm
         FileReviewText = main.GameDetails + "\n" + Overview.FileSummary;
         var locked = main.VersionLocked(p.ModId);
         CanLockVersion = main.CanEditProfile && !IsRemoved && p.LayerOfModId is null;
-        LockLabel = locked ? "UNLOCK" : "LOCK VERSION";
-        LockTip = locked ? $"Allow updates in {main.SelectedProfileName}. This does not install an update."
-            : $"Keep this mod at its current version in {main.SelectedProfileName}.";
+        LockLabel = locked ? I18n.Text("UNLOCK") : I18n.Text("LOCK VERSION");
+        LockTip = locked ? I18n.Format($"Allow updates in {main.SelectedProfileName}. This does not install an update.")
+            : I18n.Format($"Keep this mod at its current version in {main.SelectedProfileName}.");
         ChangeLockCommand = new AsyncRelayCommand(() => main.SetVersionLockAsync(p, !locked));
         Versions = locked ? [] : main.VersionItemsOf(Overview, () => VersionsOpen = false);
-        VersionsFoot = $"Your choice changes only {main.SelectedProfileName}. No version is deleted.";
+        VersionsFoot = I18n.Format($"Your choice changes only {main.SelectedProfileName}. No version is deleted.");
         OnlyVersionTip = main.HasOnlyVersion(Overview)
-            ? $"The library has only this version. After the next update the old one stays in the library (the last {Afterlife.Infrastructure.OldVersions.KeptBack} versions; every version with Settings → 03 Updates → “Ask which profiles get the new version”), and you choose here which one this profile uses."
+            ? I18n.Format($"The library has only this version. After the next update the old one stays in the library (the last {Afterlife.Infrastructure.OldVersions.KeptBack} versions; every version with Settings → 03 Updates → “Ask which profiles get the new version”), and you choose here which one this profile uses.")
             : null;
         CanRemoveFromProfile = main.CanEditProfile && !IsRemoved && p.LayerOfModId is null;
         CanAddToProfile = main.CanEditProfile && IsRemoved;
@@ -98,5 +98,5 @@ public sealed partial class DetailsVm
 /// nothing to switch, sort or move, only to fold. Its own type, so it gets its own look (Views/ModVersions.xaml).
 /// </summary>
 public sealed class RemovedChapterVm(string profile, int count, bool collapsed, ICommand fold)
-    : CollectionChapterVm(ChapterKind.Removed, MainViewModel.RemovedChapter, MainViewModel.RemovedChapter, $"Removed from {profile}",
+    : CollectionChapterVm(ChapterKind.Removed, MainViewModel.RemovedChapter, I18n.Text(MainViewModel.RemovedChapter), I18n.Format($"Removed from {profile}"),
         0, count, false, collapsed, null, null, fold);

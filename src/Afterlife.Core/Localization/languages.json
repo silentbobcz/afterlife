@@ -1,0 +1,19 @@
+[
+  { "Code": "en", "Name": "English", "Reviewed": true, "Credits": [] },
+  { "Code": "fr", "Name": "Français", "Reviewed": false, "Credits": [] },
+  { "Code": "it", "Name": "Italiano", "Reviewed": false, "Credits": [] },
+  { "Code": "de", "Name": "Deutsch", "Reviewed": false, "Credits": [] },
+  { "Code": "es-ES", "Name": "Español (España)", "Reviewed": false, "Credits": [] },
+  { "Code": "ja", "Name": "日本語", "Reviewed": false, "Credits": [] },
+  { "Code": "ko", "Name": "한국어", "Reviewed": false, "Credits": [] },
+  { "Code": "pl", "Name": "Polski", "Reviewed": false, "Credits": [] },
+  { "Code": "pt-BR", "Name": "Português (Brasil)", "Reviewed": false, "Credits": [] },
+  { "Code": "zh-Hans", "Name": "简体中文", "Reviewed": false, "Credits": [] },
+  { "Code": "ar", "Name": "العربية", "Reviewed": false, "Credits": [] },
+  { "Code": "hu", "Name": "Magyar", "Reviewed": false, "Credits": [] },
+  { "Code": "es-419", "Name": "Español (Latinoamérica)", "Reviewed": false, "Credits": [] },
+  { "Code": "th", "Name": "ไทย", "Reviewed": false, "Credits": [] },
+  { "Code": "zh-Hant", "Name": "繁體中文", "Reviewed": false, "Credits": [] },
+  { "Code": "tr", "Name": "Türkçe", "Reviewed": false, "Credits": [] },
+  { "Code": "uk", "Name": "Українська", "Reviewed": false, "Credits": [] }
+]

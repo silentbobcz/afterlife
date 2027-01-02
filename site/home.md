@@ -1,4 +1,4 @@
-# AFTERLIFE 1.0.2 for Cyberpunk 2077
+# AFTERLIFE 1.3.0 for Cyberpunk 2077
 
 Manage mods on Windows, keep different versions for different playthroughs and return to a setup that worked. AFTERLIFE keeps your mods in a separate library and records each change it makes to the game so you can recover after an interrupted install. Free and open source (MIT), with no telemetry.
 
@@ -23,6 +23,10 @@ Manage mods on Windows, keep different versions for different playthroughs and r
 <a href="screenshots/library-1-0-1664x1070.png"><img src="screenshots/library-1-0-1664x1070.png" alt="The AFTERLIFE window: profiles on the left, the mod library with core mods and deployed mods in the middle, details of the selected mod on the right" width="1664" height="1070"></a>
 <figcaption>AFTERLIFE 1.0.0 with a sample library. Compare profiles on the left or lock the selected mod’s version in Mod Details on the right.</figcaption>
 </figure>
+
+## Help review a translation
+
+I used AI to translate AFTERLIFE’s interface from English and drew on terminology from the Cyberpunk 2077 game files. I’m looking for volunteers to check the wording in their language. Even one clearer warning or a better name for a tool helps. [Open the review guide](guide-languages.html#review-a-translation) to compare the English and translated text side by side, then [email me your corrections](mailto:silentbob@silentbob.cz).
 
 ## Five ways to protect your setup in 1.0
 

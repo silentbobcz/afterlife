@@ -49,11 +49,11 @@ public sealed partial class FilterPanelVm : ObservableObject
         FilterItemVm Item(string key, string label, Tone tone, string? glyph = null) => new(key, label, tone, glyph, OnFiltersChanged);
         Groups =
         [
-            new("STATE", [Item(ModFilter.On, "Switched on", Tone.Brand), Item(ModFilter.Off, "Switched off", Tone.Neutral), Item(ModFilter.Pending, "Not applied yet", Tone.Info)]),
-            new("NEEDS ATTENTION", [Item(ModFilter.Update, "Update available", Tone.Info, "▲"), Item(ModFilter.Conflict, "Conflict", Tone.Warn, "⚠"), Item(ModFilter.Missing, "Missing requirement", Tone.Block, "✕")]),
-            new("BLOCK", [Item(ModFilter.Core, "Core mods", Tone.Brand), Item(ModFilter.Collection, "Collections", Tone.Info), Item(ModFilter.Mods, "My mods", Tone.Plain)]),
+            new(I18n.Text("STATE"), [Item(ModFilter.On, I18n.Text("Switched on"), Tone.Brand), Item(ModFilter.Off, I18n.Text("Switched off"), Tone.Neutral), Item(ModFilter.Pending, I18n.Text("Not applied yet"), Tone.Info)]),
+            new(I18n.Text("NEEDS ATTENTION"), [Item(ModFilter.Update, I18n.Text("Update available"), Tone.Info, "▲"), Item(ModFilter.Conflict, I18n.Text("Conflict"), Tone.Warn, "⚠"), Item(ModFilter.Missing, I18n.Text("Missing requirement"), Tone.Block, "✕")]),
+            new(I18n.Text("BLOCK"), [Item(ModFilter.Core, I18n.Text("Core mods"), Tone.Brand), Item(ModFilter.Collection, I18n.Text("Collections"), Tone.Info), Item(ModFilter.Mods, I18n.Text("My mods"), Tone.Plain)]),
         ];
-        _tags = new FilterGroupVm("TAGS", []);
+        _tags = new FilterGroupVm(I18n.Text("TAGS"), []);
         Groups.Add(_tags);
         QuickItems = Groups[1].Items;
     }
@@ -87,8 +87,8 @@ public sealed partial class FilterPanelVm : ObservableObject
     public int ActiveCount => _active.Count;
     public bool HasActive => ActiveCount > 0;
     public bool ButtonOn => Mode != FilterPanelMode.Hidden || HasActive;
-    public string ButtonLabel => HasActive ? $"⧩ FILTERS · {ActiveCount}" : "⧩ FILTERS";
-    public string Summary => HasActive ? $"{ActiveCount} filter{(ActiveCount == 1 ? "" : "s")} on" : "No filter on";
+    public string ButtonLabel => HasActive ? I18n.Format($"⧩ FILTERS · {ActiveCount}") : I18n.Text("⧩ FILTERS");
+    public string Summary => HasActive ? I18n.Format($"{Afterlife.Core.Plural.Of(ActiveCount, "filter")} on") : I18n.Text("No filter on");
 
     partial void OnMatchAllChanged(bool value) => OnFiltersChanged();
 

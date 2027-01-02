@@ -52,8 +52,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         ("r6/tweaks/", "r6/tweaks", "TWK"),
         ("bin/x64/plugins/", "bin/x64/plugins", "CET"),
         ("red4ext/", "red4ext", "R4X"),
-        ("mods/", "mods (REDmod)", "RED"),
-        ("", "other paths", "ETC"),
+        ("mods/", I18n.Text("mods (REDmod)"), "RED"),
+        ("", I18n.Text("other paths"), "ETC"),
     };
 
     public static IReadOnlyList<Controls.ScanFolder> ScanFoldersOf(IEnumerable<string> paths)
@@ -157,14 +157,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private bool _orderIsCustom;
 
-    [ObservableProperty] private string _nexusBadge = "NEXUS · no key";
+    [ObservableProperty] private string _nexusBadge = I18n.Text("NEXUS · no key");
 
     [ObservableProperty] private Tone _nexusTone = Tone.Neutral;
 
     private NexusAccount? _nexusAccount;
 
     // operation progress (footer)
-    [ObservableProperty] private string _phaseTitle = "READY";
+    [ObservableProperty] private string _phaseTitle = I18n.Text("READY");
 
     [ObservableProperty] private Tone _phaseTone = Tone.Neutral;
 
@@ -174,7 +174,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     [ObservableProperty] private Tone _seg3 = Tone.Neutral;
 
-    [ObservableProperty] private string _seg2Label = "Applying";
+    [ObservableProperty] private string _seg2Label = I18n.Text("Applying");
 
     partial void OnSearchTextChanged(string value) => OnListNarrowed();
 
@@ -231,32 +231,32 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private Task RefreshLibrary() => RunUiAsync(async () =>
     {
-        Say("Refreshing: reading the game folder and the library again…", Tone.Info);
+        Say(I18n.Text("Refreshing: reading the game folder and the library again…"), Tone.Info);
         await ReopenAfterFailedStartAsync();
         try { await _host.RunAsync(c => c.RefreshRequirements()); }
         catch (Exception ex) when (IsExpected(ex)) { }
         await RefreshAsync(rescan: true);
         ScanCompleted?.Invoke();
-        if (await OpenedLaterAsync("Refreshed. The library is open now; the list shows the game folder and the library as they are now.")) return;
+        if (await OpenedLaterAsync(I18n.Text("Refreshed. The library is open now; the list shows the game folder and the library as they are now."))) return;
         await FetchNexusInfoAsync(onlyMissing: true);
         await CheckUpdatesAsync(force: false);
-        Say("Refreshed. The list shows the game folder and the library as they are now.", Tone.Ok);
+        Say(I18n.Text("Refreshed. The list shows the game folder and the library as they are now."), Tone.Ok);
     });
 
     /// <summary>Links a manual import to its Nexus page by id or link.</summary>
     public Task LinkToNexusAsync(string packageId, string? guess) => RunUiAsync(async () =>
     {
-        var text = await AskAsync(new TextPromptVm("LINK TO NEXUS", "Nexus mod link or id (for example 107)", guess ?? ""));
+        var text = await AskAsync(new TextPromptVm(I18n.Text("LINK TO NEXUS"), I18n.Text("Nexus mod link or id (for example 107)"), guess ?? ""));
         if (text is null) return;
         var m = System.Text.RegularExpressions.Regex.Match(text, @"(?:mods/)?(\d+)\s*/?\s*$|mods/(\d+)");
         var id = m.Success ? (m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value) : "";
         await _host.RunAsync(c => c.LinkToNexus(packageId, id));
         await RefreshAsync();
-        if (AppEdition.Offline) { Say($"Linked to Nexus mod {id}: its page opens from the details.", Tone.Ok); return; }
-        if (NexusKeyStore.Load() is null) { Say("Linked. Add your Nexus key in Settings to show its description and requirements.", Tone.Info); return; }
-        Say($"Linked to Nexus mod {id}. Reading its page…", Tone.Info);
+        if (AppEdition.Offline) { Say(I18n.Format($"Linked to Nexus mod {id}: its page opens from the details."), Tone.Ok); return; }
+        if (NexusKeyStore.Load() is null) { Say(I18n.Text("Linked. Add your Nexus key in Settings to show its description and requirements."), Tone.Info); return; }
+        Say(I18n.Format($"Linked to Nexus mod {id}. Reading its page…"), Tone.Info);
         await FetchNexusInfoAsync(onlyMissing: false, onlyPackage: packageId);
-        Say($"Linked to Nexus mod {id}.", Tone.Ok);
+        Say(I18n.Format($"Linked to Nexus mod {id}."), Tone.Ok);
     });
 
     [RelayCommand]
@@ -291,8 +291,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var file = r.FileName.Length == 0 ? null : Path.Combine(folder, r.FileName);
             var canReimport = !inLibrary && file is not null && File.Exists(file);
             var url = r.Url;
-            return new DownloadVm(r.Name, $"{(r.Version is null ? "" : "v" + r.Version + " · ")}{(r.Item6 is { } at ? at.LocalDateTime.ToString("g") : "date unknown")}",
-                inLibrary ? "in library" : canReimport ? "deleted · file kept" : "deleted",
+            return new DownloadVm(r.Name, $"{(r.Version is null ? "" : "v" + r.Version + " · ")}{(r.Item6 is { } at ? at.LocalDateTime.ToString("g") : I18n.Text("date unknown"))}",
+                inLibrary ? I18n.Text("in library") : canReimport ? I18n.Text("deleted · file kept") : I18n.Text("deleted"),
                 inLibrary ? Tone.Ok : Tone.Neutral,
                 new RelayCommand(() => AppLinks.Open(url)),
                 canReimport ? new AsyncRelayCommand(async () => { Overlay = null; await ImportFilesCoreAsync([file!], new NexusSource(r.ModId, r.FileId, r.Name, r.Version), intoNew: true); }) : null);
@@ -342,8 +342,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 catch (NexusException ex) { await KeyRefusedAtSetupAsync(ex.Message); return; }
             }
             await LibraryOpenedAsync(DetectedCount > 0
-                ? $"Ready. Found {Plural.Of(DetectedCount, "mod")} installed outside AFTERLIFE; they are listed in Scan manual mods and left untouched."
-                : "Ready. Existing files in the game were scanned and left untouched.");
+                ? I18n.Format($"Ready. Found {Plural.Of(DetectedCount, "mod")} installed outside AFTERLIFE; they are listed in Scan manual mods and left untouched.")
+                : I18n.Text("Ready. Existing files in the game were scanned and left untouched."));
         }
         catch (Exception ex) when (IsExpected(ex))
         {
@@ -379,20 +379,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var st = o.Status;
             GameFolder = st.GameRoot;
             LogPrivacy.GameRoot = st.GameRoot;
-            GameBuild = st.Fingerprint?.FileVersion ?? "not found";
+            GameBuild = st.Fingerprint?.FileVersion ?? I18n.Text("not found");
             GameVersion = st.Fingerprint?.GameVersion;
             BuildChanged = st.BuildChanged;
-            BuildBannerTitle = $"GAME UPDATED TO {st.Fingerprint?.GameVersion ?? st.Fingerprint?.FileVersion ?? "?"}";
+            BuildBannerTitle = I18n.Format($"GAME UPDATED TO {st.Fingerprint?.GameVersion ?? st.Fingerprint?.FileVersion ?? "?"}");
             RecoveryRequired = st.Unfinished is not null;
             RecoveryText = st.Unfinished is null ? "" :
-                $"The last change to the game did not finish ({st.Unfinished.Status}, {st.Unfinished.CreatedAt.LocalDateTime:g}). Finish it, or return to the previous working state. Unknown files are never deleted.";
+                I18n.Format($"The last change to the game did not finish ({st.Unfinished.Status}, {st.Unfinished.CreatedAt.LocalDateTime:g}). Finish it, or return to the previous working state. Unknown files are never deleted.");
             IsModsOff = st.Selected.IsSystemModsOff;
 
             // Mods off first, then the own profiles alphabetically
             Profiles.Reset(o.Profiles.OrderBy(p => p.IsSystem ? 0 : 1).ThenBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase).Select(p => new ProfileVm(p,
-                p.IsSystem ? "no managed mods in game" : $"{p.Wanted} mod{(p.Wanted == 1 ? "" : "s")} wanted",
+                p.IsSystem ? I18n.Text("no managed mods in game") : I18n.Format($"{Afterlife.Core.Plural.Of(p.Wanted, "mod")} wanted"),
                 // a deployed profile with changes not applied yet is not "deployed" in the green sense
-                p.IsDeployed && p.Id == st.Selected.Id && o.PendingChanges > 0 ? "PENDING" : p.IsDeployed ? "DEPLOYED" : (p.IsSystem ? "SYSTEM" : null),
+                p.IsDeployed && p.Id == st.Selected.Id && o.PendingChanges > 0 ? I18n.Text("PENDING") : p.IsDeployed ? I18n.Text("DEPLOYED") : (p.IsSystem ? I18n.Text("SYSTEM") : null),
                 p.IsDeployed && p.Id == st.Selected.Id && o.PendingChanges > 0 ? Tone.Info : p.IsDeployed ? Tone.Ok : Tone.Neutral)));
             SelectedProfile = Profiles.FirstOrDefault(p => p.Id == st.Selected.Id);
 
@@ -447,12 +447,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var blocking = o.Preview.EnvironmentIssues.Where(i => i.Severity == Severity.Blocking).Concat(o.Preview.Plan.Blockers).ToList();
             var profileSwitch = !o.IsDeployedProfile;
             HasChanges = o.PendingChanges > 0 || profileSwitch || o.MembershipChanged;
-            ChangesSummary = o.PendingChanges > 0 ? o.ChangesSummary : profileSwitch ? $"Switch the game to {st.Selected.Name}"
-                : o.MembershipChanged ? "Update the deployed mod list · no file changes" : o.ChangesSummary;
+            ChangesSummary = o.PendingChanges > 0 ? o.ChangesSummary : profileSwitch ? I18n.Format($"Switch the game to {st.Selected.Name}")
+                : o.MembershipChanged ? I18n.Text("Update the deployed mod list · no file changes") : o.ChangesSummary;
             // changed files are decided in a dialog when APPLY runs (keep / discard); everything else blocks the button
             var decidable = blocking.All(b => b.Kind == IssueKind.ModifiedManagedFile);
             CanApply = HasChanges && decidable && !IsOperating;
-            ApplyBlockedReason = blocking.Count == 0 ? "" : blocking[0].Message + (blocking.Count > 1 ? $" (+{blocking.Count - 1} more)" : "") + (decidable ? " · APPLY asks" : "");
+            ApplyBlockedReason = blocking.Count == 0 ? "" : blocking[0].Message + (blocking.Count > 1 ? I18n.Format($" (+{blocking.Count - 1} more)") : "") + (decidable ? I18n.Text(" · APPLY asks") : "");
             // a blocker tied to a mod gets a SHOW button; environment issues (game running, ...) have none
             var blockedId = blocking.Select(b => b.PackageId).FirstOrDefault(id => id is not null && o.Mods.Any(m => m.Package.PackageId == id));
             BlockedPackageId = blockedId;

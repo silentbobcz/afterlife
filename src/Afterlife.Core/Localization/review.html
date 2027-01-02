@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Translation review · AFTERLIFE</title>
+<style>
+:root {
+  color-scheme:dark; --bg:#050508; --bg2:#0a0c12; --bg3:#11141d; --line:#2a3142; --text:#e8e6d9;
+  --secondary:#c9c7bb; --cyan:#00f0ff; --yellow:#fcee0a; --green:#39ff8a; --orange:#ff9f1c;
+  --mono:"JetBrains Mono","Cascadia Mono",Consolas,monospace;
+}
+* {box-sizing:border-box}
+body {font:16px/1.5 "Segoe UI",system-ui,sans-serif; margin:auto; max-width:76rem; padding:1.5rem; background:var(--bg); color:var(--text)}
+h1,button {font-family:"Chakra Petch",Bahnschrift,"Segoe UI",sans-serif}
+h1 {margin:.3rem 0 0; font-size:clamp(1.4rem,3vw,2rem)}
+small,code {font:14px/1.5 var(--mono); color:var(--cyan)}
+p {margin:.5rem 0; color:var(--secondary)}
+header,nav,footer,.line {display:flex; flex-wrap:wrap; gap:.75rem; align-items:center}
+header,footer,.line {justify-content:space-between}
+nav {margin-top:1.25rem; border-block:1px solid var(--line); background:var(--bg2); padding:.8rem 0}
+button,input,textarea,select {font:inherit; border:1px solid var(--line); border-radius:0; color:var(--text); background:var(--bg3); padding:.5rem .75rem; min-width:0; max-width:100%}
+button {cursor:pointer; color:var(--cyan); font-weight:600}
+button:disabled {color:var(--secondary); opacity:.5; cursor:default}
+button:hover:enabled {border-color:var(--cyan)}
+:focus-visible {outline:2px solid var(--cyan); outline-offset:2px}
+#save {background:var(--yellow); color:var(--bg); font-weight:bold}
+#search {flex:1 1 18rem}
+#status,.warning {color:var(--orange)}
+article {padding:1rem; margin:.9rem 0; background:var(--bg2); border-inline-start:3px solid var(--line); overflow-wrap:anywhere}
+article.checked {border-color:var(--green)}
+article label {display:block; color:var(--secondary); font-size:.9rem}
+article .line {font:14px/1.5 var(--mono); margin-bottom:.8rem}
+.columns {display:grid; grid-template-columns:1fr 1fr 1.15fr; gap:1.5rem}
+.columns>div {min-width:0}
+.original {white-space:pre-wrap; margin:.35rem 0 .7rem}
+textarea {display:block; margin-top:.4rem; width:100%; resize:vertical; line-height:1.45}
+input[type=checkbox] {width:1rem; height:1rem; vertical-align:middle; accent-color:var(--green)}
+@media(max-width:58rem) {.columns{grid-template-columns:1fr 1fr}.columns>div:last-child{grid-column:1/-1}}
+@media(max-width:35rem) {body{padding:.75rem}.columns{grid-template-columns:1fr;gap:0}article{padding:.75rem}}
+</style>
+</head>
+<body>
+<header>
+  <div><small>AFTERLIFE // TRANSLATION REVIEW</small><h1><bdi id="language"></bdi></h1></div>
+  <div class="line"><button id="resume">Resume from JSON</button><button id="save">Save JSON</button>
+    <input id="file" type="file" accept=".json,application/json" hidden></div>
+</header>
+<p>Compare the English text with the current wording. Edit the proposal if needed, then tick <strong>Checked</strong>.
+Keep placeholders like <code>{0}</code> and <code>{1:N0}</code>, commands like <code>@mods</code>, line breaks and spaces at the edges.</p>
+<p>Work offline. Save a JSON copy before closing. Reopen this page to resume, or send your latest JSON file to the maintainer. Nothing is sent automatically.</p>
+<noscript>Enable JavaScript in your browser to use this offline worksheet.</noscript>
+<nav aria-label="Review tools">
+  <input id="search" type="search" placeholder="Search text, context or ID" aria-label="Search text, context or ID">
+  <select id="filter" aria-label="Show entries">
+    <option value="all">All entries</option><option value="todo">Unchecked</option><option value="checked">Checked</option>
+    <option value="edited">Edited</option><option value="invalid">Formatting issues</option>
+  </select>
+  <button id="refresh" title="Update the list after editing or checking entries">Refresh filter</button>
+  <output id="summary"></output>
+</nav>
+<p id="status" role="status"></p>
+<div class="line">
+  <label>Page <input id="page" type="number" min="1" value="1" style="width:6rem"> <span id="count"></span></label>
+  <div><button class="prev">Previous</button> <button class="next">Next</button></div>
+</div>
+<main id="entries"></main>
+<footer><button class="prev">Previous</button><button id="top">Back to top</button><button class="next">Next</button></footer>
+<template id="row">
+  <article>
+    <div class="line">
+      <small></small>
+      <label><input type="checkbox"> Checked</label>
+    </div>
+    <div class="columns">
+      <div>
+        <label>English</label><div class="original"></div>
+      </div>
+      <div>
+        <label>Current wording</label><div class="original"></div>
+      </div>
+      <div>
+        <label>Proposal<textarea rows="4" maxlength="32768" dir="auto" translate="no"></textarea></label>
+        <div class="line"><span class="warning"></span><button>Reset wording</button></div>
+      </div>
+    </div>
+  </article>
+</template>
+<script id="data" type="application/json"><!--review-data--></script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId('data').textContent);
+const rows = data.Entries, size = 25;
+for (const row of rows) { row.Proposed = row.Current; row.Checked = false; }
+byId('language').textContent = data.Name + ' · ' + data.Language;
+document.title = data.Name + ' · ' + document.title;
+let page = 1, pages = 1, dirty = false, matches = rows;
+const breaks = text => JSON.stringify(text.match(/\r\n|[\n\r\t]/g));
+const start = text => text.slice(0, text.length - text.trimStart().length);
+const end = text => text.slice(text.trimEnd().length);
+const tokens = text => (text.match(/\{\{|\}\}|@(?:core|category|collection|mods|\{[^{}]*\})|\{[^{}]*\}|[{}]/g) || []).sort().join('\0');
+function issue(row) {
+  const value = row.Proposed;
+  if (value === row.Current) return '';
+  if (!value.trim()) return 'Enter a translation.';
+  if (tokens(value) !== tokens(row.Source)) return 'Check placeholders, braces and @ commands.';
+  if (breaks(value) !== breaks(row.Current)) return 'Check line breaks and tabs.';
+  if (start(value) !== start(row.Current) || end(value) !== end(row.Current)) return 'Check spaces at the edges.';
+  return '';
+}
+const filters = {
+  all: () => true, todo: row => !row.Checked, checked: row => row.Checked,
+  edited: row => row.Proposed !== row.Current, invalid: row => !!issue(row)
+};
+const counts = {checked:0, edited:0, invalid:0};
+function count(row, delta) {
+  for (const key of Object.keys(counts)) if (filters[key](row)) counts[key] += delta;
+}
+function summarize() {
+  byId('summary').textContent = counts.checked + ' of ' + rows.length + ' checked · ' +
+      counts.edited + ' edited · ' + counts.invalid + ' issues';
+}
+function makeRow(row) {
+  const article = byId('row').content.firstElementChild.cloneNode(true);
+  article.querySelector('small').textContent = row.Context + ' · ' + row.Id;
+  const [source, current] = article.querySelectorAll('.original');
+  source.textContent = row.Source;
+  current.textContent = row.Current;
+  const field = article.querySelector('textarea'), reset = article.querySelector('button');
+  current.lang = field.lang = data.Language;
+  current.dir = field.dir = data.Language === 'ar' ? 'rtl' : 'auto';
+  const check = article.querySelector('input');
+  check.checked = row.Checked;
+  field.value = row.Proposed;
+  function refresh() {
+    article.classList.toggle('checked', row.Checked);
+    article.querySelector('.warning').textContent = issue(row);
+    reset.disabled = !filters.edited(row);
+  }
+  function change(key, value) {
+    count(row, -1);
+    row[key] = value;
+    count(row, 1);
+    dirty = true;
+    byId('status').textContent = '';
+    refresh();
+    summarize();
+  }
+  field.oninput = () => {
+    change('Proposed', field.value.replace(/\n/g, row.Current.match(/\r\n?|\n/)?.[0] ?? '\n'));
+  };
+  check.onchange = () => change('Checked', check.checked);
+  reset.onclick = () => { field.value = row.Current; change('Proposed', row.Current); };
+  refresh();
+  return article;
+}
+// Keep page membership stable while checking rows. Re-filtering on Next would skip unseen rows.
+function refilter() {
+  const query = byId('search').value.toLowerCase(), show = filters[byId('filter').value];
+  matches = rows.filter(row => show(row) && (!query ||
+      [row.Id, row.Context, row.Source, row.Current, row.Proposed].some(text => text.toLowerCase().includes(query))));
+  render(1);
+}
+function render(target = 1) {
+  pages = Math.max(1, Math.ceil(matches.length / size));
+  page = Math.max(1, Math.min(Math.floor(target) || 1, pages));
+  byId('page').value = page;
+  byId('page').max = pages;
+  byId('count').textContent = 'of ' + pages + ' · ' + matches.length + ' entries';
+  for (const button of document.querySelectorAll('.prev')) button.disabled = page === 1;
+  for (const button of document.querySelectorAll('.next')) button.disabled = page === pages;
+  byId('entries').replaceChildren(...matches.slice((page - 1) * size, page * size).map(makeRow));
+  if (!matches.length) byId('entries').textContent = 'No matching entries.';
+  summarize();
+}
+function go(target) { render(target); window.scrollTo(0, 0); }
+for (const button of document.querySelectorAll('.prev')) button.onclick = () => go(page - 1);
+for (const button of document.querySelectorAll('.next')) button.onclick = () => go(page + 1);
+byId('top').onclick = () => window.scrollTo(0, 0);
+byId('search').oninput = byId('filter').onchange = byId('refresh').onclick = refilter;
+byId('page').onchange = () => go(byId('page').valueAsNumber);
+byId('save').onclick = () => {
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'AFTERLIFE-' + data.Language + '-review.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  dirty = false;
+  byId('status').textContent = rows.some(filters.invalid)
+    ? 'Draft download requested. Fix formatting issues before sending.'
+    : 'Check your downloads for the JSON file. You can continue working.';
+};
+byId('resume').onclick = () => byId('file').click();
+byId('file').onchange = async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file || (dirty && !confirm('Replace your unsaved changes with the saved draft?'))) return;
+  try {
+    if (file.size > 32 * 1024 * 1024) throw Error();
+    const draft = JSON.parse(await file.text());
+    if (draft.Schema !== data.Schema || draft.Language !== data.Language || !Array.isArray(draft.Entries) ||
+        draft.Entries.length !== rows.length || draft.Entries.some((r,i) =>
+          ['Id','Source','Context','Current'].some(key => r[key] !== rows[i][key]) ||
+          typeof r.Proposed !== 'string' || r.Proposed.length > 32768 || typeof r.Checked !== 'boolean')) throw Error();
+    counts.checked = counts.edited = counts.invalid = 0;
+    draft.Entries.forEach((r,i) => {
+      rows[i].Proposed = r.Proposed;
+      rows[i].Checked = r.Checked;
+      count(rows[i], 1);
+    });
+    dirty = false;
+    byId('search').value = '';
+    byId('filter').value = 'all';
+    refilter();
+    byId('status').textContent = 'Draft loaded. Filter by Unchecked to continue.';
+  } catch {
+    byId('status').textContent = 'Cannot load this draft. Choose a JSON file saved from this worksheet.';
+  }
+};
+window.onbeforeunload = event => { if (dirty) { event.preventDefault(); event.returnValue = true; } };
+render();
+</script>
+</body>
+</html>

@@ -20,6 +20,8 @@ In AFTERLIFE Offline the features of the full edition stay visible with a **lock
 
 ## First run
 
+When AFTERLIFE starts for the first time, choose your [interface language](languages.md#choose-a-language). English is the default. If you have already used AFTERLIFE, open **Settings → Languages** to change it.
+
 1. Put AFTERLIFE on your PC in one of two ways. Do not put it inside the game folder.
    - **Installer** (`…-Setup.exe`, full edition, on GitHub only): installs for your Windows user into `%LOCALAPPDATA%\Programs\AFTERLIFE` without admin rights, with a Start menu shortcut (a desktop shortcut if you tick it) and an entry in Windows *Installed apps*.
    - **Zip** (both editions): unzip the whole folder `AFTERLIFE` to any place you like, for example `C:\Tools\AFTERLIFE`, and keep its files together.

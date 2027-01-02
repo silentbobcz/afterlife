@@ -44,7 +44,7 @@ public sealed class CoordinatorHost : IDisposable
         await _gate.WaitAsync();
         try
         {
-            var c = _coordinator ?? throw new InvalidOperationException("no game install is open");
+            var c = _coordinator ?? throw new InvalidOperationException(I18n.Text("no game install is open"));
             return await Task.Run(() => work(c));
         }
         finally { _gate.Release(); }
@@ -62,7 +62,7 @@ public sealed class CoordinatorHost : IDisposable
         await _gate.WaitAsync();
         try
         {
-            var c = _coordinator ?? throw new InvalidOperationException("no game install is open");
+            var c = _coordinator ?? throw new InvalidOperationException(I18n.Text("no game install is open"));
             var source = c.Library.Root;
             await Task.Run(() => check(c));
             c.Dispose();

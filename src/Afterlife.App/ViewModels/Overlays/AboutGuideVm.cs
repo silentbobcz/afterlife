@@ -12,22 +12,22 @@ namespace Afterlife.App.ViewModels;
 
 public sealed class AboutVm : OverlayVm
 {
-    public override string Title => "ABOUT AFTERLIFE";
-    public string Version => AppEdition.Name + " · version " + AppInfo.DisplayVersion + " · unsigned";
-    public string Copyright => "© 2026 Silentbobcz · MIT License · free & open source";
-    public string Disclaimer => "This is an unofficial fan work and is not approved/endorsed by CD PROJEKT RED.";
-    public string Trademarks => "Cyberpunk 2077 and related marks are trademarks of CD PROJEKT S.A. AFTERLIFE uses no game assets.";
+    public override string Title => I18n.Text("ABOUT AFTERLIFE");
+    public string Version => AppEdition.Name + I18n.Text(" · version ") + AppInfo.DisplayVersion + I18n.Text(" · unsigned");
+    public string Copyright => I18n.Text("© 2026 Silentbobcz · MIT License · free & open source");
+    public string Disclaimer => I18n.Text("This is an unofficial fan work and is not approved/endorsed by CD PROJEKT RED.");
+    public string Trademarks => I18n.Text("Cyberpunk 2077 and related marks are trademarks of CD PROJEKT S.A. AFTERLIFE uses no game assets.");
     public string Contact => AppLinks.ContactEmail;
     public string License => Licenses.Mit;
     public IReadOnlyList<LineVm> Libraries { get; } =
     [
         new("SharpCompress", "MIT"),
         new("Microsoft.Data.Sqlite / SQLitePCLRaw", "MIT / Apache-2.0"),
-        new("SQLite", "public domain"),
+        new("SQLite", I18n.Text("public domain")),
         new("CommunityToolkit.Mvvm", "MIT"),
         new("System.IO.Hashing", "MIT"),
-        new("Chakra Petch font", "SIL OFL 1.1"),
-        new("JetBrains Mono font", "SIL OFL 1.1"),
+        new(I18n.Text("Chakra Petch font"), "SIL OFL 1.1"),
+        new(I18n.Text("JetBrains Mono font"), "SIL OFL 1.1"),
     ];
     public ICommand SourceCommand { get; } = new RelayCommand(() => AppLinks.Open(AppLinks.Source));
     public ICommand WebsiteCommand { get; } = new RelayCommand(() => AppLinks.Open(AppLinks.Website));
@@ -66,11 +66,11 @@ public static class Licenses
 /// <summary>Visual guide to the list; a short basic part, everything on request.</summary>
 public sealed partial class GuideVm : OverlayVm
 {
-    public override string Title => "QUICK GUIDE";
+    public override string Title => I18n.Text("QUICK GUIDE");
     [ObservableProperty] private bool _showAll;
     [RelayCommand] private void ToggleAll() => ShowAll = !ShowAll;
     [RelayCommand] private void OpenWebGuide() => AppLinks.Open(AppLinks.WebGuide);
-    public string ToggleLabel => ShowAll ? "‹ SHOW LESS" : "SHOW EVERYTHING ›";
+    public string ToggleLabel => ShowAll ? I18n.Text("‹ SHOW LESS") : I18n.Text("SHOW EVERYTHING ›");
     partial void OnShowAllChanged(bool value) => OnPropertyChanged(nameof(ToggleLabel));
 }
 

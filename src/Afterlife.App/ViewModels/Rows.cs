@@ -16,7 +16,7 @@ public sealed record LineVm(string Left, string Right, Tone Tone = Tone.Neutral)
 public sealed class ProfileVm(ProfileSummary s, string subtitle, string? badge, Tone badgeTone)
 {
     public string Id => s.Id;
-    public string Name => s.Name;
+    public string Name => s.IsSystem ? I18n.Text(s.Name) : s.Name;
     public bool IsSystem => s.IsSystem;
     public string Subtitle { get; } = subtitle;
     public string? Badge { get; } = badge;
@@ -52,10 +52,10 @@ public sealed partial class ModRowVm : ObservableObject
         if (o.Collections.Count > 0)
         {
             tags.InsertRange(0, o.Collections.Select(c => new TagVm(c, true)));
-            tags.Insert(o.Collections.Count, new TagVm(o.CollectionOptional ? "OPTIONAL" : "REQUIRED", false));
+            tags.Insert(o.Collections.Count, new TagVm(o.CollectionOptional ? I18n.Text("OPTIONAL") : I18n.Text("REQUIRED"), false));
         }
         Tags = tags;
-        VersionNote = o.HasOverride ? "enabled with override" : null;
+        VersionNote = o.HasOverride ? I18n.Text("enabled with override") : null;
         _facets = null;
         OnPropertyChanged(string.Empty);
     }
@@ -110,12 +110,12 @@ public sealed partial class ModRowVm : ObservableObject
     private string? _twinText;
     /// <summary>Newer version on Nexus.</summary>
     public bool HasUpdate => Overview.Update is not null;
-    public string? UpdateText => Overview.Update is { } u ? "UPDATE " + (u.Version is null ? "" : "v" + u.Version.TrimStart('v', 'V')) : null;
+    public string? UpdateText => Overview.Update is { } u ? I18n.Text("UPDATE ") + (u.Version is null ? "" : "v" + u.Version.TrimStart('v', 'V')) : null;
 
     /// <summary>A required mod is missing (files or Nexus page): name in the error colour and a short line.</summary>
     public bool HasMissing => Overview.Missing.Count > 0 && !IsRemoved;
     public string? MissingText => !HasMissing ? null
-        : "missing: " + string.Join(", ", Overview.Missing.Take(3)) + (Overview.Missing.Count > 3 ? $" +{Overview.Missing.Count - 3}" : "");
+        : I18n.Text("missing: ") + string.Join(", ", Overview.Missing.Take(3)) + (Overview.Missing.Count > 3 ? $" +{Overview.Missing.Count - 3}" : "");
     public string Version => Overview.Package.Version;
     public string? VersionNote { get; private set; }
     public string StateLabel => Overview.StateLabel;
@@ -148,7 +148,7 @@ public sealed partial class ModRowVm : ObservableObject
     /// <summary>What the filter panel can pick this mod by (state, what needs attention, block, tags).</summary>
     public IReadOnlySet<string> Facets => _facets ??= ModFilter.Facets(Overview,
         IsCore ? ModBlock.Core : InCollection ? ModBlock.Collection : ModBlock.Mods,
-        Tags.Where(t => !t.Mine && t.Label is not ("OPTIONAL" or "REQUIRED")).Select(t => t.Label));
+        Tags.Where(t => !t.Mine && t.Label != I18n.Text("OPTIONAL") && t.Label != I18n.Text("REQUIRED")).Select(t => t.Label));
 
     public bool Matches(string filter) =>
         filter.Length == 0
@@ -158,15 +158,15 @@ public sealed partial class ModRowVm : ObservableObject
     private static List<TagVm> BuildTags(PackageManifest p)
     {
         var tags = new List<TagVm>();
-        if (p.Provides.Count > 0) tags.Add(new TagVm("Framework", false));
-        if (p.LayerOfModId is not null) tags.Add(new TagVm("my edits", true));
+        if (p.Provides.Count > 0) tags.Add(new TagVm(I18n.Text("Framework"), false));
+        if (p.LayerOfModId is not null) tags.Add(new TagVm(I18n.Text("my edits"), true));
         if (!string.IsNullOrWhiteSpace(p.Category)) tags.Add(new TagVm(p.Category!, false));
         if (tags.Count == 0)
         {
             var kind = p.Files.Select(f => f.Target.ToLowerInvariant()).ToList();
-            if (kind.Any(k => k.StartsWith("archive/"))) tags.Add(new TagVm("Archive", false));
+            if (kind.Any(k => k.StartsWith("archive/"))) tags.Add(new TagVm(I18n.Text("Archive"), false));
             if (kind.Any(k => k.StartsWith("r6/scripts/"))) tags.Add(new TagVm("redscript", false));
-            if (kind.Any(k => k.StartsWith("r6/tweaks/"))) tags.Add(new TagVm("Tweak", false));
+            if (kind.Any(k => k.StartsWith("r6/tweaks/"))) tags.Add(new TagVm(I18n.Text("Tweak"), false));
             if (kind.Any(k => k.Contains("cyber_engine_tweaks/mods/"))) tags.Add(new TagVm("CET", false));
             if (kind.Any(k => k.StartsWith("mods/"))) tags.Add(new TagVm("REDmod", false));
             if (kind.Any(k => k.StartsWith("red4ext/plugins/"))) tags.Add(new TagVm("RED4ext", false));
@@ -179,7 +179,7 @@ public sealed record RequirementVm(string Name, string Status, Tone Tone, bool S
 {
     /// <summary>A visible link to the page (or a search on Nexus) for what is missing.</summary>
     public bool CanOpenPage => !Satisfied && Url is not null && Open is not null;
-    public string OpenPageLabel => Url is not null && Url.Contains("keyword=", StringComparison.Ordinal) ? "Search on Nexus ↗" : "Open page ↗";
+    public string OpenPageLabel => Url is not null && Url.Contains("keyword=", StringComparison.Ordinal) ? I18n.Text("Search on Nexus ↗") : I18n.Text("Open page ↗");
     public string Glyph => Satisfied ? "✓" : (Tone == Tone.Warn ? "!" : "×");
     /// <summary>Where it was found (files, scripts, Nexus page).</summary>
     public string Source { get; init; } = "";
@@ -189,7 +189,7 @@ public sealed record RequirementVm(string Name, string Status, Tone Tone, bool S
     public ICommand? Copy { get; init; }
     public string? Notes { get; init; }
     public bool CanCopy => !Satisfied;
-    public string NameTip => Url is null ? "Copy the name to the clipboard" : "Open its page on Nexus Mods";
+    public string NameTip => Url is null ? I18n.Text("Copy the name to the clipboard") : I18n.Text("Open its page on Nexus Mods");
 }
 
 public sealed partial class DetailsVm : ObservableObject
@@ -211,13 +211,14 @@ public sealed partial class DetailsVm : ObservableObject
         Title = p.ModName;
         var origin = p.Origin switch
         {
-            PackageOrigin.Nexus => "linked to Nexus",
-            PackageOrigin.Captured => "your captured edits",
-            _ => "manual import",
+            PackageOrigin.Nexus => I18n.Text("linked to Nexus"),
+            PackageOrigin.Captured => I18n.Text("your captured edits"),
+            _ => I18n.Text("manual import"),
         };
-        Subtitle = $"v{p.Version} · {origin} · {p.Files.Count} file{(p.Files.Count == 1 ? "" : "s")}";
+        SubtitleRest = $"{origin} · {Afterlife.Core.Plural.Of(p.Files.Count, "file")}";
+        Subtitle = $"v{p.Version} · {SubtitleRest}";
         Tags = new ModRowVm(o, false, (_, _) => Task.CompletedTask).Tags;
-        Source = p.SourceArchiveName is null ? null : $"{p.SourceArchiveName}{(p.ImportedAt is null ? "" : $" · imported {p.ImportedAt.Value.LocalDateTime:d}")}";
+        Source = p.SourceArchiveName is null ? null : $"{p.SourceArchiveName}{(p.ImportedAt is null ? "" : I18n.Format($" · imported {p.ImportedAt.Value.LocalDateTime:d}"))}";
         NexusId = null; // shown as a link instead
 
         Requirements = o.Requirements.Select(r =>
@@ -227,20 +228,20 @@ public sealed partial class DetailsVm : ObservableObject
             if (r.CanOverride && r.ProviderPackageId is not null && r.Status.StartsWith("in library"))
             {
                 action = new AsyncRelayCommand(() => main.SetWantAsync(r.ProviderPackageId, true));
-                label = $"Enable {r.Name}";
+                label = I18n.Format($"Enable {r.Name}");
             }
-            return new RequirementVm(r.Name, r.Status, r.Tone, r.Tone == Tone.Ok, action, label)
+            return new RequirementVm(r.Name, I18n.Text(r.Status), r.Tone, r.Tone == Tone.Ok, action, label)
             {
-                Source = "from " + r.Source,
+                Source = I18n.Text("from ") + r.Source,
                 Url = r.NexusUrl ?? NexusSearch(r.Name),
                 Open = OpenOrCopy(main, r.Name, r.NexusUrl ?? NexusSearch(r.Name)),
                 Copy = new RelayCommand(() => main.CopyToClipboard(r.Name)),
             };
         }).ToList();
         // requirements only the Nexus page lists, same look, after a gap
-        ExtraRequirements = o.RequirementLinks.Select(r => new RequirementVm(r.Name, r.Status, r.Tone, r.Tone == Tone.Ok, null, null)
+        ExtraRequirements = o.RequirementLinks.Select(r => new RequirementVm(r.Name, I18n.Text(r.Status), r.Tone, r.Tone == Tone.Ok, null, null)
         {
-            Source = r.External ? "from Nexus page · outside Nexus" : "from Nexus page",
+            Source = r.External ? I18n.Text("from Nexus page · outside Nexus") : I18n.Text("from Nexus page"),
             Url = PageOf(r),
             Notes = r.Notes,
             Open = OpenOrCopy(main, r.Name, PageOf(r)),
@@ -263,10 +264,10 @@ public sealed partial class DetailsVm : ObservableObject
                 var inGame = Path.Combine(main.GameFolder, folder.Replace('/', Path.DirectorySeparatorChar));
                 var libCopy = Path.GetDirectoryName(lib.PackageFile(p.PackageId, g.First().StoredPath)) ?? lib.PackageRoot(p.PackageId);
                 var size = g.Sum(f => f.Size);
-                return new FileFolderVm(g.Key, $"{g.Count()} file{(g.Count() == 1 ? "" : "s")} · {SizeText(size)}",
+                return new FileFolderVm(folder.Length == 0 ? I18n.Text("(game folder)") : g.Key, I18n.Format($"{Afterlife.Core.Plural.Of(g.Count(), "file")} · {SizeText(size)}"),
                     g.Select(f => { var i = f.Target.LastIndexOf('/'); return i < 0 ? f.Target : f.Target[(i + 1)..]; }).ToList(),
                     new RelayCommand(() => AppLinks.OpenFolder(Directory.Exists(inGame) && o.InGame ? inGame : libCopy)),
-                    o.InGame ? "Open in the game folder" : "Not in the game: opens the copy in the AFTERLIFE library");
+                    o.InGame ? I18n.Text("Open in the game folder") : I18n.Text("Not in the game: opens the copy in the AFTERLIFE library"));
             }).ToList();
         ForeignPaths = o.Issues.Where(i => i.Kind == IssueKind.ForeignFileAtTarget && i.Path is not null).Select(i => i.Path!).Distinct().ToList();
         ReplaceCommand = new AsyncRelayCommand(() => main.ReplaceForeignAsync(p.PackageId, p.ModName, ForeignPaths));
@@ -292,11 +293,11 @@ public sealed partial class DetailsVm : ObservableObject
         NexusConfirmed = o.NexusConfirmed;
         Summary = o.Nexus?.Summary;
         NexusMeta = o.Nexus is { } n
-            ? string.Join(" · ", new[] { n.Author is null ? null : "by " + n.Author, n.Endorsements > 0 ? $"{Compact(n.Endorsements)} endorsements" : null,
-                n.Downloads > 0 ? $"{Compact(n.Downloads)} downloads" : null }.Where(x => x is not null))
+            ? string.Join(" · ", new[] { n.Author is null ? null : I18n.Text("by ") + n.Author, n.Endorsements > 0 ? I18n.Format($"{Compact(n.Endorsements)} endorsements") : null,
+                n.Downloads > 0 ? I18n.Format($"{Compact(n.Downloads)} downloads") : null }.Where(x => x is not null))
             : null;
         OpenNexusCommand = new RelayCommand(() => { if (NexusUrl is not null) AppLinks.Open(NexusUrl); });
-        UpdateLine = o.Update is { } up ? $"Nexus candidate · {up.Describe(o.Nexus, main.GameVersion, DateTimeOffset.UtcNow)}" : null;
+        UpdateLine = o.Update is { } up ? I18n.Format($"Nexus candidate · {up.Describe(o.Nexus, main.GameVersion, DateTimeOffset.UtcNow)}") : null;
         UpdateCommand = new AsyncRelayCommand(() => main.UpdateModAsync(p.PackageId));
         LinkNexusCommand = new AsyncRelayCommand(() => main.LinkToNexusAsync(p.PackageId, o.NexusId));
         LinkAllCommand = main.LinkGuessedModsCommand;
@@ -317,9 +318,9 @@ public sealed partial class DetailsVm : ObservableObject
     public string? NexusUrl { get; }
     public bool HasNexusUrl => NexusUrl is not null;
     public bool NexusConfirmed { get; }
-    public string NexusLinkLabel => NexusConfirmed ? "Open on Nexus ↗" : "Open on Nexus ↗ (guessed from the file name)";
+    public string NexusLinkLabel => NexusConfirmed ? I18n.Text("Open on Nexus ↗") : I18n.Text("Open on Nexus ↗ (guessed from the file name)");
     public bool CanLinkNexus => !NexusConfirmed;
-    public string LinkNexusLabel => NexusUrl is null ? "Link to Nexus…" : "Not this mod? Link to Nexus…";
+    public string LinkNexusLabel => NexusUrl is null ? I18n.Text("Link to Nexus…") : I18n.Text("Not this mod? Link to Nexus…");
     public string? Summary { get; }
     /// <summary>Picture from the Nexus page, from the library cache.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasImage), nameof(ImageStretch))] private System.Windows.Media.ImageSource? _image;
@@ -365,8 +366,8 @@ public sealed partial class DetailsVm : ObservableObject
     public bool HasConflicts => ConflictsTab.HasConflicts;
     public bool HasIssues => Issues.Count > 0;
     public string RequirementsHeader => (Requirements.Count + ExtraRequirements.Count) == 0
-        ? (Overview.Nexus is null ? "No requirements found in the files. Link the mod to Nexus to read its page too." : "No requirements found in the files or on the Nexus page.")
-        : Overview.Nexus is null ? "Found in the files. Link the mod to Nexus to read its page too." : "Found in the files and on the Nexus page. Click a name to open it on Nexus.";
+        ? (Overview.Nexus is null ? I18n.Text("No requirements found in the files. Link the mod to Nexus to read its page too.") : I18n.Text("No requirements found in the files or on the Nexus page."))
+        : Overview.Nexus is null ? I18n.Text("Found in the files. Link the mod to Nexus to read its page too.") : I18n.Text("Found in the files and on the Nexus page. Click a name to open it on Nexus.");
     public ICommand OverrideCommand { get; }
     /// <summary>Files already in the game at this mod's paths, with REPLACE and DISCARD IMPORT.</summary>
     public IReadOnlyList<string> ForeignPaths { get; }
@@ -416,7 +417,7 @@ public sealed class CoreModVm(CoreModStatus s, NexusUpdate? update = null, IComm
     public NexusUpdate? Update { get; } = update;
     public bool HasUpdate => Update is not null;
     public ICommand? UpdateCommand { get; } = updateCommand;
-    public string UpdateTip => Update is null ? "" : $"Newer version on Nexus Mods: {Update.Version ?? Update.Name} · click to update";
+    public string UpdateTip => Update is null ? "" : I18n.Format($"Newer version on Nexus Mods: {Update.Version ?? Update.Name} · click to update");
     public bool Installed => Status.Source is CoreSource.InGame or CoreSource.Manual;
     public bool CanGet => !Installed && Status.NexusUrl is not null;
     public string Glyph => Installed ? "■" : Status.Source == CoreSource.Library ? "◩" : "□";
@@ -447,11 +448,11 @@ public class CollectionChapterVm(ChapterKind kind, string key, string label, str
     public bool CanSelect => _rows.Count > 0;
     public string SelectTip => Kind switch
     {
-        ChapterKind.Core => "Check all core mods (for MOVE TO CATEGORY, bulk on/off, ...)",
-        ChapterKind.Collection => "Check all mods of this collection",
-        ChapterKind.Category => "Check all mods of this category",
-        ChapterKind.New => "Check all freshly installed mods in NEW",
-        _ => "Check all mods of MODS (with its categories)",
+        ChapterKind.Core => I18n.Text("Check all core mods (for MOVE TO CATEGORY, bulk on/off, ...)"),
+        ChapterKind.Collection => I18n.Text("Check all mods of this collection"),
+        ChapterKind.Category => I18n.Text("Check all mods of this category"),
+        ChapterKind.New => I18n.Text("Check all freshly installed mods in NEW"),
+        _ => I18n.Text("Check all mods of MODS (with its categories)"),
     };
     public ICommand SelectAllCommand => _selectAll ??= new RelayCommand(() =>
     {
@@ -480,7 +481,7 @@ public class CollectionChapterVm(ChapterKind kind, string key, string label, str
     public bool IsCollapsed { get; } = collapsed;
     /// <summary>A category inside a folded MODS block is hidden with it.</summary>
     public bool IsHidden { get; init; }
-    public string CountText => $"{On} / {Total} ON";
+    public string CountText => I18n.Format($"{On} / {Total} ON");
     public Tone Tone => Kind switch { ChapterKind.Core => Tone.Brand, ChapterKind.Collection => Tone.Info, ChapterKind.Category => Tone.Category, ChapterKind.New => Tone.Ok, _ => Tone.Plain };
     /// <summary>Quickhack-like icon of the block in its colour (own drawing, not game art): chip, layers, cube, bookmark.</summary>
     public string IconData => Kind switch
@@ -491,16 +492,16 @@ public class CollectionChapterVm(ChapterKind kind, string key, string label, str
         ChapterKind.New => "M8,4 V12 M4,8 H12 M1.5,5 V1.5 H5 M11,1.5 H14.5 V5 M14.5,11 V14.5 H11 M5,14.5 H1.5 V11",
         _ => "M8,1.5 L14.5,4.8 V11.2 L8,14.5 L1.5,11.2 V4.8 Z M1.5,4.8 L8,8.1 L14.5,4.8 M8,8.1 V14.5",
     };
-    public string IconTip => BlockKey is null ? "CORE MODS always stay on top and load first" : MoveTip;
+    public string IconTip => BlockKey is null ? I18n.Text("CORE MODS always stay on top and load first") : MoveTip;
     public string ArrowData => IsCollapsed ? "M0,0 L6,5 L0,10 Z" : "M0,0 L10,0 L5,6 Z";
-    public string FoldTip => IsCollapsed ? "Show the mods" : "Hide the mods (fold)";
+    public string FoldTip => IsCollapsed ? I18n.Text("Show the mods") : I18n.Text("Hide the mods (fold)");
     public string ToggleTip => Kind switch
     {
-        ChapterKind.Core => "Switch all core mods on or off in this profile",
-        ChapterKind.Collection => "Switch the whole collection on or off in this profile",
-        ChapterKind.Category => "Switch all mods of this category on or off in this profile",
-        ChapterKind.New => "Switch all mods in NEW on or off in this profile",
-        _ => "Switch all mods of MODS (with its categories) on or off in this profile",
+        ChapterKind.Core => I18n.Text("Switch all core mods on or off in this profile"),
+        ChapterKind.Collection => I18n.Text("Switch the whole collection on or off in this profile"),
+        ChapterKind.Category => I18n.Text("Switch all mods of this category on or off in this profile"),
+        ChapterKind.New => I18n.Text("Switch all mods in NEW on or off in this profile"),
+        _ => I18n.Text("Switch all mods of MODS (with its categories) on or off in this profile"),
     };
     public ICommand? ToggleCommand { get; } = toggle;
     public ICommand? ManageCommand { get; } = manage;
@@ -513,8 +514,8 @@ public class CollectionChapterVm(ChapterKind kind, string key, string label, str
     public ICommand? MoveUpCommand { get; init; }
     public ICommand? MoveDownCommand { get; init; }
     public string MoveTip => IsCategory
-        ? "Drag to move the category inside MODS (or use the arrows). Categories higher up load first."
-        : "Drag to move the whole block (or use the arrows). Blocks higher up load first; CORE MODS always stay on top.";
+        ? I18n.Text("Drag to move the category inside MODS (or use the arrows). Categories higher up load first.")
+        : I18n.Text("Drag to move the whole block (or use the arrows). Blocks higher up load first; CORE MODS always stay on top.");
 
     // categories
     public ICommand? AddCategoryCommand { get; init; }
@@ -525,9 +526,9 @@ public class CollectionChapterVm(ChapterKind kind, string key, string label, str
     /// <summary>NEW only: every mod of NEW to the end of MODS without a category, in its current order.</summary>
     public ICommand? MoveAllCommand { get; init; }
     public string SortTip => IsCategory
-        ? "Sort the mods of this category by name, once. Afterwards you can drag them again."
-        : "Sort the mods of MODS without a category by name, once. Afterwards you can drag them again.";
-    public string EmptyHint => IsCategory ? "empty · drag mods here or check them and use MOVE TO CATEGORY" : "";
+        ? I18n.Text("Sort the mods of this category by name, once. Afterwards you can drag them again.")
+        : I18n.Text("Sort the mods of MODS without a category by name, once. Afterwards you can drag them again.");
+    public string EmptyHint => IsCategory ? I18n.Text("empty · drag mods here or check them and use MOVE TO CATEGORY") : "";
     public bool IsEmpty => Total == 0;
 
     // what needs attention inside, as small marks in the header (also when folded)
@@ -537,9 +538,9 @@ public class CollectionChapterVm(ChapterKind kind, string key, string label, str
     public bool HasUpdates => Updates > 0;
     public bool HasConflicts => Conflicts > 0;
     public bool HasMissing => Missing > 0;
-    public string UpdatesTip => $"{Plural.Of(Updates, "mod")} with a newer version on Nexus · click to show the first";
-    public string ConflictsTip => $"{Plural.Of(Conflicts, "mod")} with file conflicts · click to show the first";
-    public string MissingTip => $"{Plural.Of(Missing, "mod")} missing something they need · click to show the first";
+    public string UpdatesTip => I18n.Format($"{Plural.Of(Updates, "mod")} with a newer version on Nexus · click to show the first");
+    public string ConflictsTip => I18n.Format($"{Plural.Of(Conflicts, "mod")} with file conflicts · click to show the first");
+    public string MissingTip => I18n.Format($"{Plural.Of(Missing, "mod")} missing something they need · click to show the first");
     public ICommand? ShowUpdateCommand { get; set; }
     public ICommand? ShowConflictCommand { get; set; }
     public ICommand? ShowMissingCommand { get; set; }

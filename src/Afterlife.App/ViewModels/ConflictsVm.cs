@@ -38,8 +38,8 @@ public sealed class ConflictsVm
     public string UseThisForAllTip { get; }
 
     public string Header => Count == 0
-        ? "No direct file conflicts. Archive contents are not analyzed."
-        : "Same file path in more than one mod. Archive contents are not analyzed.";
+        ? I18n.Text("No direct file conflicts. Archive contents are not analyzed.")
+        : I18n.Text("Same file path in more than one mod. Archive contents are not analyzed.");
 }
 
 /// <summary>
