@@ -3,9 +3,9 @@
 Last change: 2 January 2027. When you settle something, write the number of the item (for example "A28 done" or "B12 variant 1") in any session. Written in English from 29 November 2026 (owner's decision), except the columns "Co mám udělat" and "Co mám rozhodnout", which are Czech (owner's decision, 29 November); the backlog `ZASOBNIK.md` outside the repository stays Czech.
 Next free numbers: A53 B17 C16 D8 · packages S7 O52 F20
 
-**[AFTERLIFE 1.3.1](https://github.com/silentbobcz/afterlife/releases/tag/v1.3.1)** rewrites all 16 translations in context. They keep the AI TRANSLATE mark until a person reviews them. Both editions use the existing library and settings.
+**[AFTERLIFE 1.4.0](https://github.com/silentbobcz/afterlife/releases/tag/v1.4.0)** adds Czech, restarts by itself after a language change and brings English back with RESET TO ENGLISH. All 17 translations keep the AI TRANSLATE mark until a person reviews them. Both editions use the existing library and settings.
 
-**Nexus Mods** Upload only `AFTERLIFE-Offline-1.3.1-win-x64.zip` from the 1.3.1 release. The login button stays hidden until the Client ID arrives (D7).
+**Nexus Mods** Upload only `AFTERLIFE-Offline-1.4.0-win-x64.zip` from the 1.4.0 release. The login button stays hidden until the Client ID arrives (D7).
 
 **Queue** No active batch. The backlog stays outside the repository.
 
